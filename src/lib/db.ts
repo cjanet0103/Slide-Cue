@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import type { Part } from "./parts";
+import { replaceSentence } from "./refine";
 
 /**
  * All presentation data lives only in this browser (PRD §4.5).
@@ -231,7 +232,30 @@ export function saveAllSlideScripts(projectId: string, texts: string[]): Promise
   });
 }
 
-async function updateScripts(projectId: string, edit: (slides: string[]) => void): Promise<void> {
+/**
+ * F2 (PRD §4.4): puts the wording the presenter actually said in place of one
+ * sentence of the CURRENT script. Only that sentence changes; a script used by
+ * a run becomes a new version, so past runs keep theirs. Returns "changed" (and
+ * saves nothing) when that sentence is no longer in the current script.
+ */
+export async function adoptSpokenSentence(
+  projectId: string,
+  slideIndex: number,
+  sentence: string,
+  replacement: string,
+): Promise<"applied" | "changed"> {
+  let result: "applied" | "changed" = "changed";
+  await updateScripts(projectId, (slides) => {
+    const next = replaceSentence(slides[slideIndex] ?? "", sentence, replacement);
+    if (next === null) return false;
+    slides[slideIndex] = next;
+    result = "applied";
+  });
+  return result;
+}
+
+/** `edit` returns false to leave the script untouched (no new version). */
+async function updateScripts(projectId: string, edit: (slides: string[]) => void | false): Promise<void> {
   await db.transaction("rw", db.projects, db.scriptVersions, async () => {
     const project = await db.projects.get(projectId);
     if (!project) throw new Error("project not found");
@@ -239,7 +263,7 @@ async function updateScripts(projectId: string, edit: (slides: string[]) => void
     if (!current) throw new Error("script version not found");
 
     const slides = [...current.slides];
-    edit(slides);
+    if (edit(slides) === false) return;
     const now = Date.now();
 
     if (current.locked) {

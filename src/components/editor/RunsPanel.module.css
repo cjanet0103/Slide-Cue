@@ -512,3 +512,28 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* 말한 내용: opens the script-vs-speech comparison under a slide row */
+.spokenBtn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--rounded-md);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+.spokenBtn:hover,
+.spokenBtnOpen {
+  color: var(--primary);
+}
+
+.caretDown {
+  transform: rotate(90deg);
+}

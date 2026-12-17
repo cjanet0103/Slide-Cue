@@ -7,6 +7,8 @@ import { formatDuration } from "@/lib/timing";
 import { partLabel, partResults, rangeLabel, targetDeltaText, type PartResult } from "@/lib/parts";
 import { slideLabel } from "@/hooks/useSlideTitles";
 import { ChevronRightIcon, MoreIcon, NoteIcon, TrashIcon } from "@/components/ui/Icons";
+import { spokenOnSlide } from "@/lib/refine";
+import { SpokenCompare } from "./SpokenCompare";
 import styles from "./RunsPanel.module.css";
 
 interface Props {
@@ -300,15 +302,45 @@ function RunDetail({ run, titles, onFocusSlide }: { run: Run; titles: string[]; 
       return n;
     });
 
-  const slideRow = (slide: number) => (
-    <li key={slide} className={styles.slideRow}>
-      <button type="button" className={styles.slideBtn} onClick={() => onFocusSlide(slide)}>
-        <span className={styles.slideNo}>{String(slide + 1).padStart(2, "0")}</span>
-        <span className={styles.slideName}>{slideLabel(titles, slide)}</span>
-      </button>
-      <span className={styles.slideTime}>{formatDuration(run.slideMs[slide])}</span>
-    </li>
-  );
+  // F2: slides with a transcript can open "what was said" next to the script.
+  const [openSpoken, setOpenSpoken] = useState<Set<number>>(new Set());
+  const toggleSpoken = (slide: number) =>
+    setOpenSpoken((s) => {
+      const n = new Set(s);
+      if (n.has(slide)) n.delete(slide);
+      else n.add(slide);
+      return n;
+    });
+
+  const slideRow = (slide: number) => {
+    const hasSpoken = spokenOnSlide(run.transcripts, slide) !== "";
+    const open = openSpoken.has(slide);
+    return (
+      <li key={slide}>
+        <div className={styles.slideRow}>
+          <button type="button" className={styles.slideBtn} onClick={() => onFocusSlide(slide)}>
+            <span className={styles.slideNo}>{String(slide + 1).padStart(2, "0")}</span>
+            <span className={styles.slideName}>{slideLabel(titles, slide)}</span>
+          </button>
+          {hasSpoken && (
+            <button
+              type="button"
+              className={`${styles.spokenBtn} ${open ? styles.spokenBtnOpen : ""}`}
+              onClick={() => toggleSpoken(slide)}
+              aria-expanded={open}
+            >
+              말한 내용
+              <span className={`${styles.caret} ${open ? styles.caretDown : ""}`}>
+                <ChevronRightIcon width={12} height={12} />
+              </span>
+            </button>
+          )}
+          <span className={styles.slideTime}>{formatDuration(run.slideMs[slide])}</span>
+        </div>
+        {open && <SpokenCompare run={run} slide={slide} />}
+      </li>
+    );
+  };
 
   const partResultText = (p: PartResult) => {
     if (p.status === "none") return <span className={styles.muted}>미연습</span>;

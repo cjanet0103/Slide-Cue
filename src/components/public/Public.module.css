@@ -1,0 +1,623 @@
+/*
+ * Public pages — direction from the frontend-design skill (.claude/skills/frontend-design):
+ * white paper, true black ink, one memorable thing (the mint tracking line + star from the
+ * product, run once under the hero headline), everything else quiet.
+ *
+ *   Paper    #FFFFFF   page
+ *   Ink      #000000   headlines, body
+ *   Graphite #5C5C5C   secondary copy
+ *   Rule     #E9E9E9   the few lines that carry structure
+ *   Mint     #00FCB4   ONLY the tracking line and star
+ *   Green    #08735B   links
+ *
+ * Type: one family for everything, the app's sans (Inter + Noto Sans KR), so the page and the app read as one;
+ * headlines get weight and tight tracking instead of a second face. Left aligned. No eyebrow labels, no card grid,
+ * no dark band, no pills, no middle-dot meta strings.
+ */
+.page {
+  --paper: #ffffff;
+  --ink-0: #000000;
+  --graphite: #5c5c5c;
+  --rule: #e9e9e9;
+  --mint: #00fcb4;
+  --green: #08735b;
+  --script: var(--font-sans);
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink-0);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+
+/* ---- header ---- */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+}
+
+.headerInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+}
+
+.logo {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--ink-0);
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.navLink {
+  font-size: 15px;
+  color: var(--graphite);
+  text-decoration: none;
+}
+
+.navLink:hover {
+  color: var(--ink-0);
+}
+
+.navButton {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-0);
+  text-decoration: none;
+}
+
+.navButton:hover {
+  color: var(--green);
+}
+
+/* ---- actions ---- */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 28px;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 10px;
+  background: var(--ink-0);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 120ms ease;
+}
+
+.primary:hover {
+  background: #262626;
+}
+
+.textLink {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--green);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.primary:focus-visible,
+.textLink:focus-visible,
+.navLink:focus-visible,
+.navButton:focus-visible,
+.logo:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+/* ---- hero: the headline is spoken once ---- */
+.hero {
+  padding-top: 112px;
+  padding-bottom: 88px;
+}
+
+.heroTitle {
+  max-width: 900px;
+  margin: 0 0 32px;
+  font-family: var(--script);
+  font-size: 60px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -2.4px;
+}
+
+/* the mint tracking line, drawn under the words left to right, line after line */
+.spoken {
+  background-image: linear-gradient(var(--mint), var(--mint));
+  background-repeat: no-repeat;
+  background-position: 0 90%;
+  background-size: 100% 3px;
+  animation: speak 2.6s cubic-bezier(0.45, 0, 0.25, 1) 0.4s both;
+}
+
+.heroStar {
+  display: inline-block;
+  margin-left: 6px;
+  font-family: var(--font-sans);
+  font-size: 0.45em;
+  vertical-align: 0.1em;
+  color: var(--mint);
+  animation: land 0.35s ease-out 3s both;
+}
+
+@keyframes speak {
+  from {
+    background-size: 0% 3px;
+  }
+  to {
+    background-size: 100% 3px;
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.heroText {
+  max-width: 560px;
+  margin: 0 0 40px;
+  font-size: 19px;
+  line-height: 1.65;
+  color: var(--graphite);
+}
+
+.fine {
+  margin: 28px 0 0;
+  font-size: 14px;
+  color: var(--graphite);
+}
+
+/* ---- the product frame ---- */
+.frame {
+  margin: 0;
+}
+
+.frameBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border: 1px solid var(--rule);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  font-size: 14px;
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+
+.frameBar strong {
+  color: var(--ink-0);
+  font-weight: 600;
+}
+
+.recDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+
+.frameSep {
+  width: 1px;
+  height: 14px;
+  margin: 0 6px;
+  background: var(--rule);
+}
+
+.frameBody {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  border: 1px solid var(--rule);
+  border-radius: 0 0 14px 14px;
+  overflow: hidden;
+}
+
+/* white like the rest; the slide itself is a thin-edged 16:9 page inside it */
+.frameSlide {
+  display: flex;
+  align-items: center;
+  padding: 40px;
+  background: var(--paper);
+}
+
+.slideFace {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0 40px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.frameSlideTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--graphite);
+}
+
+.frameSlideBig {
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -1.5px;
+}
+
+.frameSlideNote {
+  font-size: 15px;
+  color: var(--graphite);
+}
+
+.frameScript {
+  padding: 40px 40px 32px;
+  border-left: 1px solid var(--rule);
+}
+
+.scriptMuted {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--graphite);
+}
+
+.scriptText {
+  margin: 0;
+  font-family: var(--script);
+  font-size: 19px;
+  line-height: 2.1;
+  letter-spacing: -0.3px;
+  color: #8a8a8a;
+}
+
+.scriptNow {
+  padding: 4px 2px;
+  border-radius: 4px;
+  background: #e2fcf6;
+  color: var(--ink-0);
+}
+
+.scriptTrail {
+  background-image: linear-gradient(var(--mint), var(--mint));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 2px;
+}
+
+.scriptStar {
+  margin-left: 2px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: #00d79a;
+}
+
+.frameCaption {
+  max-width: 560px;
+  margin: 18px 0 0;
+  font-size: 15px;
+  color: var(--graphite);
+}
+
+/* ---- three rows: title left, words + example right ---- */
+.rows {
+  padding-top: 136px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 48px;
+  padding: 48px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.rowTitle {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.6px;
+}
+
+/* words first, then the example underneath, at a readable width */
+.rowBody {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-width: 620px;
+}
+
+.rowText {
+  margin: 0;
+  color: var(--graphite);
+}
+
+.times {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.times th,
+.times td {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  font-weight: 400;
+}
+
+.times thead th {
+  padding-top: 0;
+  font-size: 13px;
+  color: var(--graphite);
+}
+
+.times th:first-child {
+  text-align: left;
+}
+
+.times td {
+  color: var(--graphite);
+}
+
+.times .timeNew {
+  color: var(--ink-0);
+  font-weight: 600;
+}
+
+.example {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.exampleLabel {
+  padding-top: 3px;
+  font-size: 13px;
+  color: var(--graphite);
+}
+
+.exampleScript {
+  font-family: var(--script);
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--ink-0);
+}
+
+.exampleOld {
+  color: #9a9a9a;
+  text-decoration: line-through;
+  text-decoration-color: #c8c8c8;
+}
+
+/* ---- closing ---- */
+.closing {
+  padding-top: 120px;
+  padding-bottom: 136px;
+  border-top: 1px solid var(--rule);
+  margin-top: 0;
+}
+
+.closingTitle {
+  max-width: 720px;
+  margin: 0 0 16px;
+  font-family: var(--script);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -1.4px;
+}
+
+.closingText {
+  max-width: 520px;
+  margin: 0 0 36px;
+  color: var(--graphite);
+}
+
+/* ---- footer ---- */
+.footer {
+  margin-top: auto;
+  border-top: 1px solid var(--rule);
+}
+
+.footerInner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 28px;
+  padding-bottom: 28px;
+  font-size: 14px;
+  color: var(--graphite);
+}
+
+.footerName {
+  font-weight: 700;
+  color: var(--ink-0);
+}
+
+/* ---- guide (article) ---- */
+.article {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 96px 40px 120px;
+}
+
+.articleHead {
+  max-width: 760px;
+  margin-bottom: 72px;
+}
+
+.articleTitle {
+  margin: 0 0 24px;
+  font-family: var(--script);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -1.6px;
+}
+
+.articleLead {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.65;
+  color: var(--graphite);
+}
+
+.guideSteps {
+  margin: 0 0 96px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.guideStep {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 48px;
+  padding: 36px 0;
+  border-top: 1px solid var(--rule);
+  counter-increment: step;
+}
+
+/* a real sequence, so it is numbered */
+.guideStepTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.3px;
+}
+
+.guideStepTitle::before {
+  content: counter(step);
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+
+.guideStepText {
+  margin: 0;
+  max-width: 600px;
+  color: var(--graphite);
+}
+
+.faqTitle {
+  margin: 0 0 8px;
+  font-family: var(--script);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+}
+
+.faq {
+  margin: 0 0 96px;
+}
+
+.faqItem {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 48px;
+  padding: 32px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.faqItem dt {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.faqItem dd {
+  margin: 0;
+  max-width: 600px;
+  color: var(--graphite);
+}
+
+/* ---- iPad portrait / narrow windows ---- */
+@media (max-width: 900px) {
+  .wrap,
+  .article {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .heroTitle {
+    font-size: 44px;
+    letter-spacing: -1.6px;
+  }
+
+  .frameBody {
+    grid-template-columns: 1fr;
+  }
+
+  .frameScript {
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .row,
+  .guideStep,
+  .faqItem {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .rowBody {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spoken,
+  .heroStar {
+    animation: none;
+  }
+}
