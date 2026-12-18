@@ -1,32 +1,32 @@
 /*
- * Public pages — direction from the frontend-design skill (.claude/skills/frontend-design):
- * white paper, true black ink, one memorable thing (the mint tracking line + star from the
- * product, run once under the hero headline), everything else quiet.
+ * Public pages. Direction: frontend-design skill (.claude/skills/frontend-design) + the user's notes:
+ * white page, black ink, one sans family (the app's), left aligned, no eyebrow pills / dark band /
+ * card grid. Vivid mint marks only what moves or changed (tracking line and star, live dot, 2nd-run bars,
+ * adopted wording, 대본에 반영); picture panels and the closing band are one soft solid mint (#ECFAF5 —
+ * no gradient: the frontend-design skill lists gradient washes as a generated-page tell) with white
+ * cards lifted by a faint green shadow; icon dots and the flow line stay neutral grey.
  *
- *   Paper    #FFFFFF   page
- *   Ink      #000000   headlines, body
- *   Graphite #5C5C5C   secondary copy
- *   Rule     #E9E9E9   the few lines that carry structure
- *   Mint     #00FCB4   ONLY the tracking line and star
- *   Green    #08735B   links
- *
- * Type: one family for everything, the app's sans (Inter + Noto Sans KR), so the page and the app read as one;
- * headlines get weight and tight tracking instead of a second face. Left aligned. No eyebrow labels, no card grid,
- * no dark band, no pills, no middle-dot meta strings.
+ *   Ink       #000000        Graphite #5C5C5C      Rule #E9E9E9
+ *   Mint      #00FCB4  line, star, live bar       Green #08735B  icons, numbers, links
+ *   Mint 2    #D2F6EE  icon dots, 2nd-run bars     Mint 3 #ECFAF5  stages, band
  */
 .page {
-  --paper: #ffffff;
   --ink-0: #000000;
   --graphite: #5c5c5c;
   --rule: #e9e9e9;
   --mint: #00fcb4;
+  --mint-2: #d2f6ee;
+  --mint-3: #ecfaf5;
   --green: #08735b;
-  --script: var(--font-sans);
+  --faded: #a3a3a3;
+  --panel: var(--mint-3);
+  /* white cards on the mint panels: a faint green-tinted lift instead of a gradient */
+  --lift: 0 1px 2px rgba(8, 115, 91, 0.06), 0 8px 24px rgba(8, 115, 91, 0.07);
 
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--paper);
+  background: #fff;
   color: var(--ink-0);
   font-family: var(--font-sans);
   font-size: 17px;
@@ -59,6 +59,9 @@
 }
 
 .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.2px;
@@ -104,6 +107,7 @@
 .primary {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   height: 48px;
   padding: 0 22px;
   border-radius: 10px;
@@ -137,47 +141,44 @@
   outline-offset: 3px;
 }
 
-/* ---- hero: the headline is spoken once ---- */
+/* ---- hero ---- */
 .hero {
-  padding-top: 112px;
-  padding-bottom: 88px;
+  padding-top: 104px;
+  padding-bottom: 56px;
 }
 
 .heroTitle {
-  max-width: 900px;
-  margin: 0 0 32px;
-  font-family: var(--script);
-  font-size: 60px;
+  margin: 0 0 28px;
+  font-size: 68px;
   font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -2.4px;
+  line-height: 1.22;
+  letter-spacing: -2.8px;
 }
 
-/* the mint tracking line, drawn under the words left to right, line after line */
+/* the tracking line, drawn once under "발표 연습" */
 .spoken {
   background-image: linear-gradient(var(--mint), var(--mint));
   background-repeat: no-repeat;
-  background-position: 0 90%;
-  background-size: 100% 3px;
-  animation: speak 2.6s cubic-bezier(0.45, 0, 0.25, 1) 0.4s both;
+  background-position: 0 88%;
+  background-size: 100% 6px;
+  animation: speak 1.4s cubic-bezier(0.45, 0, 0.25, 1) 0.4s both;
 }
 
 .heroStar {
   display: inline-block;
-  margin-left: 6px;
-  font-family: var(--font-sans);
-  font-size: 0.45em;
-  vertical-align: 0.1em;
+  margin-left: 8px;
+  font-size: 0.42em;
+  vertical-align: 0.15em;
   color: var(--mint);
-  animation: land 0.35s ease-out 3s both;
+  animation: land 0.35s ease-out 1.8s both;
 }
 
 @keyframes speak {
   from {
-    background-size: 0% 3px;
+    background-size: 0% 6px;
   }
   to {
-    background-size: 100% 3px;
+    background-size: 100% 6px;
   }
 }
 
@@ -193,272 +194,538 @@
 }
 
 .heroText {
-  max-width: 560px;
+  max-width: 540px;
   margin: 0 0 40px;
   font-size: 19px;
   line-height: 1.65;
   color: var(--graphite);
 }
 
-.fine {
-  margin: 28px 0 0;
-  font-size: 14px;
-  color: var(--graphite);
+/* ---- hero demo: only the script being followed, with the rehearsal clocks above ---- */
+.demoStage {
+  padding: 48px;
+  border-radius: 24px;
+  background: var(--panel);
 }
 
-/* ---- the product frame ---- */
-.frame {
-  margin: 0;
+.demo {
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--lift);
+  overflow: hidden;
 }
 
-.frameBar {
+.demoBar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px 20px;
-  border: 1px solid var(--rule);
-  border-bottom: 0;
-  border-radius: 14px 14px 0 0;
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--rule);
   font-size: 14px;
   color: var(--graphite);
   font-variant-numeric: tabular-nums;
 }
 
-.frameBar strong {
+.demoBar strong {
   color: var(--ink-0);
   font-weight: 600;
 }
 
-.recDot {
+.demoDot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--mint);
 }
 
-.frameSep {
+.demoSep {
   width: 1px;
   height: 14px;
   margin: 0 6px;
   background: var(--rule);
 }
 
-.frameBody {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  border: 1px solid var(--rule);
-  border-radius: 0 0 14px 14px;
-  overflow: hidden;
+.demoScript {
+  position: relative;
+  padding: 36px 44px 44px;
 }
 
-/* white like the rest; the slide itself is a thin-edged 16:9 page inside it */
-.frameSlide {
-  display: flex;
-  align-items: center;
-  padding: 40px;
-  background: var(--paper);
-}
-
-.slideFace {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  padding: 0 40px;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-}
-
-.frameSlideTitle {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--graphite);
-}
-
-.frameSlideBig {
-  font-size: 56px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -1.5px;
-}
-
-.frameSlideNote {
-  font-size: 15px;
-  color: var(--graphite);
-}
-
-.frameScript {
-  padding: 40px 40px 32px;
-  border-left: 1px solid var(--rule);
-}
-
-.scriptMuted {
-  margin: 0 0 14px;
-  font-size: 14px;
-  color: var(--graphite);
-}
-
-.scriptText {
+.demoText {
+  position: relative;
   margin: 0;
-  font-family: var(--script);
-  font-size: 19px;
-  line-height: 2.1;
-  letter-spacing: -0.3px;
-  color: #8a8a8a;
+  font-size: 24px;
+  line-height: 2.25;
+  letter-spacing: -0.5px;
 }
 
-.scriptNow {
-  padding: 4px 2px;
-  border-radius: 4px;
-  background: #e2fcf6;
+/* every sentence has the same box at all times; only colours change, so text never moves */
+.demoPhrase {
+  border-radius: 5px;
+  background-color: transparent;
+  box-shadow: 0 0 0 3px transparent;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition:
+    color 200ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.demoDone {
+  color: var(--faded);
+}
+
+.demoNow {
+  color: var(--ink-0);
+  background-color: #e2fcf6;
+  box-shadow: 0 0 0 3px #e2fcf6;
+}
+
+.demoNext {
+  color: #c4c4c4;
+}
+
+/* the line: one segment per text line, a fixed gap under the text */
+.demoLine {
+  position: absolute;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--mint);
+  pointer-events: none;
+}
+
+/* the star, centred on the line just after its end (rotated each frame) */
+.demoStar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 17px;
+  line-height: 1;
+  color: #00d79a;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* ---- section rhythm ---- */
+.block {
+  padding-top: 128px;
+}
+
+.blockTitle {
+  margin: 0 0 40px;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -1.3px;
+}
+
+/* icon in a quiet grey dot (problems, features) */
+.iconDot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #f1f1f0;
   color: var(--ink-0);
 }
 
-.scriptTrail {
-  background-image: linear-gradient(var(--mint), var(--mint));
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  background-size: 100% 2px;
+/* problems: three short lines with icons, no boxes */
+.problems {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.scriptStar {
-  margin-left: 2px;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  color: #00d79a;
+.problem p {
+  margin: 16px 0 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: -0.3px;
 }
 
-.frameCaption {
-  max-width: 560px;
-  margin: 18px 0 0;
-  font-size: 15px;
+/* features: words on one side, a picture on the other, alternating */
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 72px;
+  align-items: center;
+  padding-top: 128px;
+}
+
+.featureFlip .featureWords {
+  order: 2;
+}
+
+.featureTitle {
+  margin: 20px 0 14px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -1.1px;
+}
+
+.featureText {
+  margin: 0;
+  max-width: 460px;
   color: var(--graphite);
 }
 
-/* ---- three rows: title left, words + example right ---- */
-.rows {
-  padding-top: 136px;
-}
-
-.row {
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: 48px;
-  padding: 48px 0;
-  border-top: 1px solid var(--rule);
-}
-
-.rowTitle {
+.featureArt {
   margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: -0.6px;
+  padding: 36px;
+  border-radius: 20px;
+  background: var(--panel);
 }
 
-/* words first, then the example underneath, at a readable width */
-.rowBody {
+/* feature 1: paired bars per slide */
+.legend {
+  display: flex;
+  gap: 18px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: var(--graphite);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.keyA,
+.keyB {
+  width: 12px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.keyA {
+  background: #d6d6d6;
+}
+
+.keyB {
+  background: var(--mint);
+}
+
+.compareBars {
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  max-width: 620px;
-}
-
-.rowText {
+  gap: 22px;
   margin: 0;
-  color: var(--graphite);
+  padding: 22px 24px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--lift);
+  list-style: none;
 }
 
-.times {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 15px;
+.compareBars li {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 
-.times th,
-.times td {
-  padding: 9px 0;
-  border-bottom: 1px solid var(--rule);
-  text-align: right;
-  font-weight: 400;
-}
-
-.times thead th {
-  padding-top: 0;
-  font-size: 13px;
+.compareName {
   color: var(--graphite);
+  white-space: nowrap;
 }
 
-.times th:first-child {
-  text-align: left;
+.comparePair {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
-.times td {
-  color: var(--graphite);
+.barA,
+.barB {
+  height: 9px;
+  border-radius: 5px;
 }
 
-.times .timeNew {
-  color: var(--ink-0);
+.barA {
+  background: #dcdcdc;
+}
+
+.barB {
+  background: var(--mint);
+}
+
+.compareDelta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   font-weight: 600;
+  line-height: 1.3;
 }
 
-.example {
+.compareDelta em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+/* feature 2: laptop (script) and projector (slide only) */
+.screens {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  gap: 10px 16px;
-  margin: 0;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
 }
 
-.exampleLabel {
-  padding-top: 3px;
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 22px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--lift);
+}
+
+.screenLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
+  font-weight: 600;
   color: var(--graphite);
 }
 
-.exampleScript {
-  font-family: var(--script);
+.screenScript {
+  margin: 0;
   font-size: 17px;
-  line-height: 1.6;
+  line-height: 2;
+  letter-spacing: -0.3px;
+}
+
+.screenDone {
+  color: var(--faded);
+}
+
+.screenNow {
+  padding: 3px 2px;
+  border-radius: 5px;
+  background: var(--mint-3);
+  box-shadow: inset 0 -2px 0 var(--mint);
+}
+
+.screenStar {
+  margin-left: 2px;
+  font-size: 12px;
+  color: #00d79a;
+}
+
+.screenSlide {
+  background: #fff;
+}
+
+/* keep the star on the same line as its last word */
+.nowrap {
+  white-space: nowrap;
+}
+
+.slideThumb {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 96px;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.slideThumb span {
+  height: 8px;
+  border-radius: 4px;
+  background: #ececec;
+}
+
+.slideThumb span:first-child {
+  width: 55%;
+  height: 12px;
+  background: var(--ink-0);
+}
+
+.slideThumb span:last-child {
+  width: 70%;
+}
+
+/* feature 3: written → said → applied */
+.refine {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bubbleOld,
+.bubbleNew {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 16px 20px;
+  border-radius: 14px;
+  font-size: 17px;
+  line-height: 1.55;
+  letter-spacing: -0.3px;
+}
+
+.bubbleOld {
+  margin-right: 48px;
+  background: #fff;
+  box-shadow: var(--lift);
+  color: var(--faded);
+  text-decoration: line-through;
+  text-decoration-color: #cfcfcf;
+}
+
+.bubbleNew {
+  margin-left: 48px;
+  background: var(--mint-2);
   color: var(--ink-0);
 }
 
-.exampleOld {
-  color: #9a9a9a;
-  text-decoration: line-through;
-  text-decoration-color: #c8c8c8;
+.bubbleLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--graphite);
+  text-decoration: none;
 }
 
-/* ---- closing ---- */
-.closing {
-  padding-top: 120px;
-  padding-bottom: 136px;
-  border-top: 1px solid var(--rule);
-  margin-top: 0;
+.bubbleNew .bubbleLabel {
+  color: var(--green);
 }
 
-.closingTitle {
-  max-width: 720px;
-  margin: 0 0 16px;
-  font-family: var(--script);
-  font-size: 40px;
+.applied {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-end;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: var(--mint);
+  font-size: 14px;
+  font-weight: 600;
+  color: #04261d;
+}
+
+/* flow: four icons joined by a hairline */
+.flow {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow::before {
+  content: "";
+  position: absolute;
+  top: 27px;
+  left: 28px;
+  right: calc(25% - 4px);
+  height: 1px;
+  background: #dcdcdc;
+}
+
+.flowStep {
+  position: relative;
+}
+
+.flowIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid #dcdcdc;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink-0);
+}
+
+.flowTitle {
+  margin: 18px 0 6px;
+  font-size: 19px;
   font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -1.4px;
+  letter-spacing: -0.4px;
 }
 
-.closingText {
-  max-width: 520px;
-  margin: 0 0 36px;
+.flowText {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--graphite);
+}
+
+/* closing: one quiet band */
+.band {
+  margin-top: 136px;
+  background: var(--panel);
+}
+
+.bandInner {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding-top: 56px;
+  padding-bottom: 56px;
+}
+
+.bandIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink-0);
+}
+
+.bandWords {
+  flex: 1;
+}
+
+.bandTitle {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+
+.bandText {
+  margin: 0;
+  font-size: 16px;
   color: var(--graphite);
 }
 
 /* ---- footer ---- */
 .footer {
   margin-top: auto;
+}
+
+.band + .footer,
+.footer {
   border-top: 1px solid var(--rule);
 }
 
@@ -493,7 +760,6 @@
 
 .articleTitle {
   margin: 0 0 24px;
-  font-family: var(--script);
   font-size: 44px;
   font-weight: 700;
   line-height: 1.3;
@@ -529,17 +795,26 @@
   font-size: 20px;
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.4px;
 }
 
 .guideStepTitle::before {
   content: counter(step);
-  display: block;
-  margin-bottom: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--green);
-  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: #f1f1f0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-0);
+}
+
+.guideStepTitle::before {
+  display: flex;
 }
 
 .guideStepText {
@@ -550,7 +825,6 @@
 
 .faqTitle {
   margin: 0 0 8px;
-  font-family: var(--script);
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.8px;
@@ -581,7 +855,7 @@
 }
 
 /* ---- iPad portrait / narrow windows ---- */
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .wrap,
   .article {
     padding-left: 24px;
@@ -589,29 +863,46 @@
   }
 
   .heroTitle {
-    font-size: 44px;
-    letter-spacing: -1.6px;
+    font-size: 52px;
+    letter-spacing: -2px;
   }
 
-  .frameBody {
+  .demoStage {
+    padding: 24px;
+  }
+
+
+
+  .feature {
     grid-template-columns: 1fr;
+    gap: 32px;
   }
 
-  .frameScript {
-    border-left: 0;
-    border-top: 1px solid var(--rule);
+  .featureFlip .featureWords {
+    order: 0;
   }
 
-  .row,
+  .problems {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .flow::before {
+    display: none;
+  }
+
+  .bandInner {
+    flex-wrap: wrap;
+  }
+
   .guideStep,
   .faqItem {
     grid-template-columns: 1fr;
     gap: 16px;
-  }
-
-  .rowBody {
-    grid-template-columns: 1fr;
-    gap: 28px;
   }
 }
 
@@ -620,4 +911,5 @@
   .heroStar {
     animation: none;
   }
+
 }

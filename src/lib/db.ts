@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import type { Part } from "./parts";
-import { replaceSentence } from "./refine";
+import { replaceSentence, type DismissedWording } from "./refine";
 
 /**
  * All presentation data lives only in this browser (PRD §4.5).
@@ -24,6 +24,8 @@ export interface Project {
   parts?: Part[];
   /** Where the talk is given, e.g. { kind: "contest", name: "캡스톤 디자인 공모전" }. */
   context?: PresentationContext;
+  /** Settled-wording suggestions the presenter answered with 그대로 둘게요 (PRD F2). Not indexed. */
+  dismissedWordings?: DismissedWording[];
 }
 
 export type ContextKind = "contest" | "class" | "pitch" | "other";
@@ -252,6 +254,15 @@ export async function adoptSpokenSentence(
     result = "applied";
   });
   return result;
+}
+
+/** 그대로 둘게요: keep the script; this wording is not suggested again. */
+export async function dismissWording(projectId: string, d: DismissedWording): Promise<void> {
+  await db.transaction("rw", db.projects, async () => {
+    const project = await db.projects.get(projectId);
+    if (!project) throw new Error("project not found");
+    await db.projects.update(projectId, { dismissedWordings: [...(project.dismissedWordings ?? []), d] });
+  });
 }
 
 /** `edit` returns false to leave the script untouched (no new version). */

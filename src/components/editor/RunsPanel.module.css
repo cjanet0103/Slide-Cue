@@ -537,3 +537,34 @@
 .caretDown {
   transform: rotate(90deg);
 }
+
+/* one line on top: sentences whose wording has settled (PRD F2) */
+.settled {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 var(--space-sm);
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--rounded-md);
+  background: var(--brand-softer);
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.settledDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+
+.settledLink {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--primary);
+}

@@ -154,3 +154,79 @@ export function replaceSentence(slideText: string, sentence: string, replacement
   if (end && !/[.!?。？！]$/.test(next)) next += end;
   return slideText.slice(0, at) + next + slideText.slice(at + sentence.length);
 }
+
+/* ---------------- Settled wording (PRD F2, 자리 잡은 말투 제안, T4-1) ---------------- */
+
+/** Runs looked at, newest first. */
+export const SETTLE_WINDOW = 3;
+/** How many of them must share the wording. */
+export const SETTLE_MIN = 2;
+/** Two spoken wordings count as "the same way of saying it" at this resemblance. */
+const SAME_WORDING = 0.75;
+
+export interface DismissedWording {
+  slide: number;
+  sentence: string;
+  wording: string;
+}
+
+export interface WordingSuggestion {
+  slide: number;
+  /** The sentence as it is in the current script. */
+  sentence: string;
+  /** How it was said, from the most recent run that said it this way. */
+  wording: string;
+  /** Runs (of the last ones that said something on this slide) that said it this way, and how many were looked at. */
+  count: number;
+  outOf: number;
+}
+
+/**
+ * Sentences of the current script that the presenter has said differently from
+ * the script, but alike each other, in at least 2 of their last 3 runs on that
+ * slide. Recognition mistakes differ from run to run, so they fall out; a wording
+ * the presenter chose to keep the script over (dismissed) is not suggested again.
+ */
+export function settledWordings(
+  currentSlides: string[],
+  runs: { transcripts?: { slide: number; text: string }[] }[],
+  dismissed: DismissedWording[] = [],
+): WordingSuggestion[] {
+  const out: WordingSuggestion[] = [];
+  currentSlides.forEach((script, slide) => {
+    if (!script.trim()) return;
+    const recent = runs
+      .map((r) => spokenOnSlide(r.transcripts, slide))
+      .filter((t) => t !== "")
+      .slice(0, SETTLE_WINDOW);
+    if (recent.length < SETTLE_MIN) return;
+
+    // For each sentence: what each recent run said for it (newest first), when it differed.
+    const said = new Map<string, string[]>();
+    for (const spoken of recent) {
+      const c = compareSpoken(script, spoken);
+      if (c.mode !== "sentences") continue;
+      for (const p of c.pairs) {
+        if (!p.spoken || p.same) continue;
+        said.set(p.sentence, [...(said.get(p.sentence) ?? []), p.spoken]);
+      }
+    }
+
+    said.forEach((wordings, sentence) => {
+      const pick = wordings.find((w) => wordings.filter((o) => resemblance(w, o) >= SAME_WORDING).length >= SETTLE_MIN);
+      if (!pick) return;
+      const isDismissed = dismissed.some(
+        (d) => d.slide === slide && d.sentence === sentence && resemblance(d.wording, pick) >= SAME_WORDING,
+      );
+      if (isDismissed) return;
+      out.push({
+        slide,
+        sentence,
+        wording: pick,
+        count: wordings.filter((o) => resemblance(pick, o) >= SAME_WORDING).length,
+        outOf: recent.length,
+      });
+    });
+  });
+  return out;
+}

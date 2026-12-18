@@ -114,7 +114,12 @@ export function Library({ projects, onNew, onOpen }: Props) {
                 <Cover project={p} />
                 <span className={styles.cardName}>{p.name}</span>
                 <span className={styles.cardMeta}>
-                  <span className={styles.badge}>{p.context ? contextLabel(p.context.kind) : "PDF"}</span>{" "}
+                  {/* green = the presentation's situation only (every deck is a PDF, so no file type here) */}
+                  {p.context && (
+                    <>
+                      <span className={styles.badge}>{contextLabel(p.context.kind)}</span>{" "}
+                    </>
+                  )}
                   {p.context?.name ? `${p.context.name} · ` : ""}
                   {p.pageCount}장 · {formatDate(p.updatedAt)}
                 </span>

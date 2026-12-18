@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareSpoken, replaceSentence, resemblance, spokenOnSlide } from "./refine";
+import { compareSpoken, replaceSentence, resemblance, settledWordings, spokenOnSlide } from "./refine";
 
 describe("refine: pairing script sentences with what was said", () => {
   it("pairs each sentence with its spoken wording, in order", () => {
@@ -78,5 +78,51 @@ describe("refine: adopting one sentence", () => {
 
   it("returns null when the sentence was already changed", () => {
     expect(replaceSentence("새 문장입니다.", "옛 문장입니다.", "x")).toBeNull();
+  });
+});
+
+describe("refine: settled wording suggestions (T4-1)", () => {
+  const script = ["경험을 몇 줄 메모하는 것만으로 이력서를 만들 수 있습니다. 지금부터 시작하겠습니다."];
+  const run = (text: string) => ({ transcripts: [{ slide: 0, text }] });
+
+  it("suggests a wording said alike in 2 of the last 3 runs", () => {
+    const runs = [
+      run("경험을 몇 줄만 메모하면 이력서를 만들어 드려요 지금부터 시작하겠습니다"),
+      run("경험을 몇 줄 메모하는 것만으로 이력서를 만들 수 있습니다 지금부터 시작하겠습니다"),
+      run("경험을 몇 줄만 메모하면 이력서를 만들어 드려요 지금부터 시작하겠습니다"),
+    ];
+    const s = settledWordings(script, runs);
+    expect(s).toHaveLength(1);
+    expect(s[0]).toMatchObject({
+      slide: 0,
+      sentence: "경험을 몇 줄 메모하는 것만으로 이력서를 만들 수 있습니다.",
+      wording: "경험을 몇 줄만 메모하면 이력서를 만들어 드려요",
+      count: 2,
+      outOf: 3,
+    });
+  });
+
+  it("ignores a sentence said differently only once (e.g. a recognition slip)", () => {
+    const runs = [
+      run("경험을 몇 줄만 메모하면 이력서를 만들어 드려요 지금부터 시작할게요"),
+      run("경험을 몇 줄 메모하는 것만으로 이력서를 만들 수 있습니다 지금부터 시작하겠습니다"),
+      run("경험을 몇 줄 결제 외모하는 방법으로 이력서를 받을 수 있습니다 지금부터 시작하겠습니다"),
+    ];
+    expect(settledWordings(script, runs)).toEqual([]);
+  });
+
+  it("needs at least two runs on the slide", () => {
+    expect(settledWordings(script, [run("경험을 몇 줄만 메모하면 이력서를 만들어 드려요")])).toEqual([]);
+  });
+
+  it("does not suggest a wording the presenter dismissed again", () => {
+    const runs = [
+      run("경험을 몇 줄만 메모하면 이력서를 만들어 드려요 지금부터 시작하겠습니다"),
+      run("경험을 몇 줄만 메모하면 이력서를 만들어 드려요 지금부터 시작하겠습니다"),
+    ];
+    const dismissed = [
+      { slide: 0, sentence: "경험을 몇 줄 메모하는 것만으로 이력서를 만들 수 있습니다.", wording: "경험을 몇 줄만 메모하면 이력서를 만들어 드려요" },
+    ];
+    expect(settledWordings(script, runs, dismissed)).toEqual([]);
   });
 });

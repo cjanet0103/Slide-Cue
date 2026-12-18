@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_KR } from "next/font/google";
 import { IS_PREVIEW, SITE_NAME, SITE_URL } from "@/lib/site";
+// The fonts ship with the app (Fontsource, OFL) instead of being fetched from Google
+// at build/dev time: when that download failed, every page fell back to the system font.
+// Noto Sans KR is split into unicode-range pieces, so a page loads only the glyphs it shows.
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/noto-sans-kr/wght.css";
 import "./globals.css";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const notoKr = Noto_Sans_KR({
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-kr",
-  preload: false,
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -21,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" className={`${inter.variable} ${notoKr.variable}`}>
+    <html lang="ko">
       <body>{children}</body>
     </html>
   );

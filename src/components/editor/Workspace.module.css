@@ -1,4 +1,5 @@
 .workspace {
+  position: relative;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -329,6 +330,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   transition: color 150ms ease;
+}
+
+/* while the PDF's titles are read: a quiet grey bar where the heading will be */
+.titlePending {
+  display: inline-block;
+  height: 14px;
+  max-width: 100%;
+  border-radius: 4px;
+  background: #eeedeb;
+  vertical-align: middle;
 }
 
 .titleRow {
@@ -927,4 +938,87 @@
 /* 청중 화면 연결됨 (실전): deep green text, no fill */
 .audienceOn {
   color: var(--brand-deep);
+}
+
+/* Settled wording (PRD F2): a small mint dot after the sentence, a card under the paragraph */
+.suggestDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 2px 0 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--brand);
+  vertical-align: 0.15em;
+  cursor: pointer;
+  box-shadow: 0 0 0 3px transparent;
+  transition: box-shadow 120ms ease;
+}
+
+.suggestDot:hover,
+.suggestDotOpen {
+  box-shadow: 0 0 0 3px var(--brand-pill);
+}
+
+.suggestCard {
+  margin: 10px 0 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--rounded-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.suggestHead {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.suggestWording {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.suggestActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.suggestKeep {
+  padding: 5px 10px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.suggestKeep:hover {
+  color: var(--ink);
+}
+
+.suggestApply {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: var(--rounded-md);
+  background: var(--brand);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--on-brand);
+  cursor: pointer;
+}
+
+.suggestApply:disabled,
+.suggestKeep:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

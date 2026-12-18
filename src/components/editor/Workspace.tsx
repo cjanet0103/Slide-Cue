@@ -2,7 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { contextLabel, db, saveAllSlideScripts, saveSlideTitle, updateProjectInfo, updateProjectTiming } from "@/lib/db";
+import {
+  adoptSpokenSentence,
+  contextLabel,
+  db,
+  dismissWording,
+  listRuns,
+  saveAllSlideScripts,
+  saveSlideTitle,
+  updateProjectInfo,
+  updateProjectTiming,
+} from "@/lib/db";
+import { settledWordings, type WordingSuggestion } from "@/lib/refine";
 import { formatClock, formatDuration } from "@/lib/timing";
 import { useRehearsal } from "@/hooks/useRehearsal";
 import { useAudienceLink } from "@/hooks/useAudienceLink";
@@ -101,6 +112,8 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   const { doc, error } = usePdfDocument(projectId);
   // Runs so far (with no script yet, the run history tab still shows if there are any).
   const runCount = useLiveQuery(() => db.runs.where("projectId").equals(projectId).count(), [projectId]) ?? 0;
+  // Newest first; used for settled-wording suggestions (PRD F2).
+  const runs = useLiveQuery(() => listRuns(projectId), [projectId]);
 
   const [current, setCurrent] = useState(0);
   const [mode, setMode] = useState<ScriptMode>(initialRunId ? "runs" : "slides");
@@ -134,7 +147,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   };
 
   // Section headings: the presenter's own, else each slide's first line of text.
-  const titles = useSlideTitles(doc, project?.slideTitles);
+  const { titles, ready: titlesReady } = useSlideTitles(doc, project?.slideTitles);
 
   // Rehearsal runs right here in the editor: same slide view, timers in the top bar.
   const rehearsal = useRehearsal({
@@ -263,8 +276,27 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     }
   }, [current, mode]);
 
+  // Sentences said alike (but not as written) in 2 of the last 3 runs: suggested in the script tab.
+  const suggestions: WordingSuggestion[] =
+    version && runs ? settledWordings(appliedSlides ?? version.slides, runs, project?.dismissedWordings) : [];
+
+  const adoptSuggestion = async (sg: WordingSuggestion) => {
+    if (!project) return;
+    await adoptSpokenSentence(project.id, sg.slide, sg.sentence, sg.wording);
+    // script cards keep their own text: reload them from the new version
+    const fresh = await db.projects.get(project.id);
+    const v = fresh && (await db.scriptVersions.get(fresh.currentScriptVersionId));
+    if (v) setAppliedSlides(v.slides);
+    setCardsKey((k) => k + 1);
+  };
+
+  const dismissSuggestion = async (sg: WordingSuggestion) => {
+    if (!project) return;
+    await dismissWording(project.id, { slide: sg.slide, sentence: sg.sentence, wording: sg.wording });
+  };
+
   if (project === undefined || (versionId && version === undefined)) {
-    return <p className={styles.status}>불러오는 중…</p>;
+    return <div className={styles.workspace} />;
   }
   if (project === null || !version) {
     return <p className={styles.status}>발표를 찾을 수 없어요. 내 발표 목록에서 다시 선택해 주세요.</p>;
@@ -514,6 +546,11 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
               selectedRunId={selectedRunId}
               onSelect={setSelectedRunId}
               onFocusSlide={setCurrent}
+              suggestionCount={suggestions.length}
+              onShowSuggestions={() => {
+                setMode("slides");
+                if (suggestions[0]) setCurrent(suggestions[0].slide);
+              }}
             />
           ) : (
             <>
@@ -579,12 +616,16 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                         index={i}
                         initialText={appliedSlides?.[i] ?? version.slides[i] ?? ""}
                         title={titles[i] ?? ""}
+                        titlePending={!titlesReady && !error}
                         active={i === current}
                         onFocusSlide={changeSlide}
                         readOnly={rehearsing}
                         trackedIndex={rehearsing && i === current ? tracking.segmentIndex : null}
                         onSelectSegment={tracking.selectSegment}
                         trackChar={tracking.charIndex}
+                        suggestions={rehearsing ? [] : suggestions.filter((sg) => sg.slide === i)}
+                        onAdopt={adoptSuggestion}
+                        onDismiss={dismissSuggestion}
                         onRename={(index, title) => {
                           saveSlideTitle(project.id, index, title).catch(() => {});
                         }}

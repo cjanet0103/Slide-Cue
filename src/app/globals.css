@@ -53,7 +53,7 @@
   --shadow-2: rgba(0, 0, 0, 0.01) 0 1px 3px, rgba(0, 0, 0, 0.02) 0 3px 7px,
     rgba(0, 0, 0, 0.02) 0 7px 15px, rgba(0, 0, 0, 0.04) 0 14px 28px, rgba(0, 0, 0, 0.05) 0 23px 52px;
 
-  --font-sans: var(--font-inter), var(--font-noto-kr), -apple-system, system-ui, "Segoe UI",
+  --font-sans: "Inter Variable", "Noto Sans KR Variable", -apple-system, system-ui, "Segoe UI",
     "Apple SD Gothic Neo", "Malgun Gothic", Helvetica, Arial, sans-serif;
 }
 

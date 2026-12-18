@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { saveSlideScript } from "@/lib/db";
 import { TrackedScript } from "./TrackedScript";
+import type { WordingSuggestion } from "@/lib/refine";
 import { PencilIcon } from "@/components/ui/Icons";
 import styles from "./Workspace.module.css";
 
@@ -14,6 +15,8 @@ interface Props {
   initialText: string;
   /** Heading: the presenter's own, else the slide's PDF text; "" shows "슬라이드 N". */
   title: string;
+  /** The PDF's titles are still being read: show a quiet grey bar instead of "슬라이드 N". */
+  titlePending?: boolean;
   active: boolean;
   onFocusSlide: (index: number) => void;
   /** Save a new heading; "" restores the automatic one. */
@@ -26,6 +29,10 @@ interface Props {
   onSelectSegment?: (index: number) => void;
   /** Last spoken character in the tracked phrase (-1 = not started). */
   trackChar?: number;
+  /** Settled wordings for this slide (PRD F2): a mint dot after each sentence; none while rehearsing. */
+  suggestions?: WordingSuggestion[];
+  onAdopt?: (s: WordingSuggestion) => Promise<void>;
+  onDismiss?: (s: WordingSuggestion) => Promise<void>;
 }
 
 const SAVE_DELAY_MS = 500;
@@ -37,6 +44,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
     index,
     initialText,
     title,
+    titlePending = false,
     active,
     onFocusSlide,
     onRename,
@@ -44,6 +52,9 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
     trackedIndex = null,
     onSelectSegment,
     trackChar = -1,
+    suggestions = [],
+    onAdopt,
+    onDismiss,
   },
   ref,
 ) {
@@ -114,6 +125,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
 
   const [editingTitle, setEditingTitle] = useState(false);
   // Enter/Escape end editing; the blur that follows must not save again.
+  const [openSuggestion, setOpenSuggestion] = useState<number | null>(null);
   const titleDone = useRef(false);
 
   const startTitle = () => {
@@ -164,7 +176,17 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
               onDoubleClick={readOnly ? undefined : startTitle}
               title="두 번 클릭하면 제목을 바꿀 수 있어요"
             >
-              {title || `슬라이드 ${slideNo}`}
+              {title ||
+                (titlePending ? (
+                  // widths vary a little per slide so the list doesn't look stamped
+                  <span
+                    className={styles.titlePending}
+                    style={{ width: `${130 + ((index * 37) % 100)}px` }}
+                    aria-label="제목 불러오는 중"
+                  />
+                ) : (
+                  `슬라이드 ${slideNo}`
+                ))}
             </button>
           )}
           <span className={styles.saveState} aria-live="polite">
@@ -229,13 +251,104 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
             }}
           >
             {text.trim() ? (
-              text
+              withSuggestionDots(text, readOnly ? [] : suggestions, openSuggestion, setOpenSuggestion)
             ) : (
               <span className={styles.scriptPlaceholder}>{readOnly ? "" : "두 번 클릭해 대본을 붙여 넣으세요"}</span>
             )}
           </div>
         )}
+        {!editingScript && trackedIndex === null && !readOnly && openSuggestion !== null && suggestions[openSuggestion] && (
+          <SuggestionCard
+            suggestion={suggestions[openSuggestion]}
+            onAdopt={async () => {
+              await onAdopt?.(suggestions[openSuggestion]);
+              setOpenSuggestion(null);
+            }}
+            onDismiss={async () => {
+              await onDismiss?.(suggestions[openSuggestion]);
+              setOpenSuggestion(null);
+            }}
+          />
+        )}
       </div>
     </li>
   );
 });
+
+/** The script text with a small mint dot right after each sentence that has a settled wording. */
+function withSuggestionDots(
+  text: string,
+  suggestions: WordingSuggestion[],
+  open: number | null,
+  setOpen: (i: number | null) => void,
+) {
+  if (suggestions.length === 0) return text;
+  const parts: React.ReactNode[] = [];
+  let rest = text;
+  let key = 0;
+  // in script order, so each sentence is found after the previous one
+  const ordered = suggestions
+    .map((sg, i) => ({ sg, i, at: text.indexOf(sg.sentence) }))
+    .filter((x) => x.at >= 0)
+    .sort((a, b) => a.at - b.at);
+  for (const { sg, i } of ordered) {
+    const at = rest.indexOf(sg.sentence);
+    if (at < 0) continue;
+    const end = at + sg.sentence.length;
+    parts.push(rest.slice(0, end));
+    parts.push(
+      <button
+        key={`dot-${key++}`}
+        type="button"
+        className={`${styles.suggestDot} ${open === i ? styles.suggestDotOpen : ""}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen(open === i ? null : i);
+        }}
+        onDoubleClick={(e) => e.stopPropagation()}
+        aria-label="이 문장을 다르게 말한 표현 보기"
+        aria-expanded={open === i}
+      />,
+    );
+    rest = rest.slice(end);
+  }
+  parts.push(rest);
+  return parts;
+}
+
+/** Under the paragraph: how it was said, and keep it or not. */
+function SuggestionCard({
+  suggestion,
+  onAdopt,
+  onDismiss,
+}: {
+  suggestion: WordingSuggestion;
+  onAdopt: () => Promise<void>;
+  onDismiss: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const run = (fn: () => Promise<void>) => async () => {
+    setBusy(true);
+    try {
+      await fn();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className={styles.suggestCard} role="group" aria-label="자리 잡은 말투">
+      <p className={styles.suggestHead}>
+        최근 {suggestion.outOf}번 중 {suggestion.count}번 이렇게 말했어요
+      </p>
+      <p className={styles.suggestWording}>{suggestion.wording}</p>
+      <div className={styles.suggestActions}>
+        <button type="button" className={styles.suggestKeep} onClick={run(onDismiss)} disabled={busy}>
+          그대로 둘게요
+        </button>
+        <button type="button" className={styles.suggestApply} onClick={run(onAdopt)} disabled={busy}>
+          대본에 반영
+        </button>
+      </div>
+    </div>
+  );
+}
