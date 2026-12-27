@@ -12,9 +12,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 6. **설치나 명령 실행이 필요하면** 무엇을 왜 하는지 한 줄로 먼저 설명한 뒤 실행한다.
 7. **API 키 같은 비밀 값은 코드와 대화에 쓰지 않는다.** 필요하면 사용자가 직접 `.env.local`에 넣도록 안내한다.
 
+## 함께 보는 문서
+
+작업 전에 아래를 읽는다. 서로 부딪히면 **PRD → 운영 원칙 → 디자인 원칙** 순서로 따른다. 문서 속 "대표"는 저장소 주인(`cjanet0103`)이다.
+
+- `docs/ops/01-운영원칙.md` — 일하는 방식, 승인 규칙(합치기·배포·설치·삭제·결제·외부 발송은 대표 승인), 완료 보고 형식
+- `docs/ops/02-디자인원칙.md` — 색(민트는 움직이거나 바뀐 것에만), 글꼴, AI 티 금지 목록, 움직임, 화면·문구 규칙. 새로 정한 디자인 결정은 여기에 더한다.
+- `.claude/skills/slidecue-*` — PRD 판정, 코드 규칙, 디자인·브라우저·인수 테스트·검색 노출 점검, 문구 다듬기, 결정 기록 절차
+
 ## Project state
 
-Project setup (Next.js 16, React 19, TypeScript, ESLint 9 flat config, Vitest 3) is done. The PRD is split into 5 stages, built one at a time per the rules above. Stages 1–4 are committed and deployed; stage 5 (F2 script refinement + public pages) is built and awaiting the user's check. The user decided audio recording isn't needed for now (PRD moved it to Could Have): "what was said" comes from the on-device recognition transcript instead.
+Project setup (Next.js 16, React 19, TypeScript, ESLint 9 flat config, Vitest 3) is done. The PRD is split into 5 stages, built one at a time per the rules above. All 5 stages are committed and deployed (Vercel, deployed by hand from the CLI — pushing to GitHub does not deploy). The user decided audio recording isn't needed for now (PRD moved it to Could Have): "what was said" comes from the on-device recognition transcript instead.
 
 | 단계 | 내용 | PRD 근거 / 인수 테스트 |
 |---|---|---|
@@ -31,8 +39,6 @@ Commands (once dependencies are installed with `npm install`): `npm run dev`, `n
 - `SlideCue_MVP_PRD.md` — the product spec (Korean, v0.5). Source of truth for features, processing rules (§4) and acceptance tests T1–T9 (§5.1). Read the relevant section before implementing a feature.
 - `DESIGN-notion (1).md` — visual design tokens (Notion-style: warm `#f6f5f4` canvas, Inter, single blue `#0075de` accent for CTAs/links only, sticker colors decorative only, hairline + barely-there shadows, pill CTAs vs 8px utility buttons vs 4px inputs). Use its front-matter tokens for UI styling.
 
-Note: git resolves to a repo rooted at the user's home directory (`C:\Users\cjane`), not this folder. Don't commit from here without checking with the user; a project-local `git init` is likely wanted first.
-
 ## What the product is
 
 A presentation rehearsal + live-delivery web app for university students and startup founders. Three features:
@@ -47,7 +53,7 @@ Laptop and iPad (landscape/portrait) only; smartphones are out of scope. No logi
 - **Next.js App Router + React + TypeScript + CSS Modules, deployed as one Vercel project.** Public pages (`/`, `/guides/presentation-rehearsal`) are statically generated and must be readable with JS disabled. App routes: `/app` (list + editor + in-place rehearsal + run history) and, from stage 4, `/app/audience` (audience window). There is no separate presenter page: the user found leaving the editor tiring, so rehearsal (and later live mode) switches the editor in place, keeping slide/script positions and with 연습 시작 as one round mic button in the editor's bottom-right corner that turns into round 일시정지 · 종료 buttons while rehearsing. App routes get `noindex` but must **not** be blocked in `robots.txt`.
 - **Everything runs client-side.** PDF.js renders slides (current + adjacent first). IndexedDB via Dexie.js stores projects, script versions, runs, transcripts and opt-in audio chunks. getUserMedia + MediaRecorder for recording, saved in chunks.
 - **Presenter ↔ audience sync** uses `BroadcastChannel` (same origin, same machine), sending session id + slide number only (`src/lib/audience.ts`: `slide` presenter→audience, `hello` audience→presenter on open, `step` ±1 from a key/clicker pressed in the audience window, `bye` when either closes; `readMessage` drops anything else). The audience window must never receive script, transcript, notes or recording state; it reads the PDF from IndexedDB itself. Presenter side: `useAudienceLink` (session id kept in sessionStorage per project so an open audience window reconnects after a reload; it follows `current`, so manual moves and auto-advance both reach it). Audience: `/app/audience?project=<id>&session=<id>` → `src/components/audience/AudienceScreen.tsx` (black, slide centred, one click anywhere or F = full screen (browsers need a click in that window), cursor and hint hide when idle, closes itself on `end`, notes for connecting / presenter closed / PDF missing). **No 연습/실전 split** (the user found it complicated; like PowerPoint's presenter view instead of Canva's two loose windows): one start menu; only when a second display is connected (`screen.isExtended`, Chromium) it shows a `프로젝터에 슬라이드 띄우기` switch (default on, remembered). Starting with it on opens the audience window placed on the projector via the Window Management API (`getScreenDetails` → `pickAudienceScreen` → `window.open` with that screen's box; permission asked when the menu opens, falls back to a normal window), the top bar says `발표 중` and `프로젝터 연결됨 / 프로젝터에 다시 띄우기`, and 종료 sends `end` and **saves no run** (`rehearsal.discard`; the user doesn't want talks kept — revisit when recording exists). Without a projector everything is the plain rehearsal. `Run.mode` stays `"rehearsal"`; old `"live"` runs still show `N회차 실전`.
-- **Speech recognition**: Web Speech API with `processLocally = true` only. If on-device recognition isn't available, fall back to "수동 진행" (manual mode) — **never silently fall back to a cloud speech API**. whisper.cpp WASM in a Web Worker is a candidate fallback, lazy-loaded and cached per version.
+- **Speech recognition**: Web Speech API with `processLocally = true` only. If on-device recognition isn't available, fall back to "수동 진행" (manual mode) — **never silently fall back to a cloud speech API**. `SpeechRecognition.available()/install()` and `processLocally` exist in desktop Chrome/Edge 139+ but not in Safari (Mac or iPad; MDN compat data, checked 2026-12-27), so script following is always manual there; other Chromium-based browsers may have the API but report `unavailable`. whisper.cpp WASM in a Web Worker is a candidate fallback, lazy-loaded and cached per version.
 - PDF engine and speech models must load only when their feature opens (public homepage first load: zero such requests).
 
 ## Invariants that span multiple features
