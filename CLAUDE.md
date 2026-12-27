@@ -32,17 +32,17 @@ Project setup (Next.js 16, React 19, TypeScript, ESLint 9 flat config, Vitest 3)
 | 4 | **프로젝터 발표(청중 화면)** — 연습/실전 구분 없이, 프로젝터가 연결되면 슬라이드만 프로젝터에 띄우는 발표자 보기, `/app/audience` 청중 화면(BroadcastChannel), 자동 넘김을 청중 화면까지 연결, 프로젝터 발표는 기록 안 남김 | F3, §4.3, T6·T7 |
 | 5 | **실제 발화로 대본 다듬기 + 공개 페이지** — 원문/인식문/반영 문장 비교, 선택 문장만 반영, 회고 메모, `/`·`/guides/presentation-rehearsal`, robots·sitemap | F2, §4.4·4.5, T4 |
 
-Out of scope until asked: audio recording and per-slide replay (Could; PRD T3), file export/import between devices (Should), long-pause detection and keywords (Could), GA4, whisper.cpp, payments. Payments, when added, go through Groble hosted payment links (see the PRD tech-stack table); what is paid for is still undecided, and how a no-login app verifies a purchase must be checked against what Groble offers first.
+Feature list with status: PRD §2 `기능 우선순위` (v0.6). Next up: speech recognition accuracy/speed and script following on every device (compare an on-device model with an external speech server on the same recording before choosing; on-device only until then). Out of scope until asked: audio recording and per-slide replay (Could; PRD T3), long-pause detection (Could), delivery marks in the script (Could), AI slide titles, the audience analysis features (priority undecided; first version = criteria table + external AI with consent, no in-house algorithm yet), GA4, payments. Dropped by the user, do not build: automatic run-to-run difference, basic file export/import, next-point keywords, current-part display while rehearsing. Payments, when added, go through Groble hosted payment links (see the PRD tech-stack table); what is paid for is still undecided, and how a no-login app verifies a purchase must be checked against what Groble offers first.
 
 Commands (once dependencies are installed with `npm install`): `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (single file: `npx vitest run src/lib/timing.test.ts`), `npm run gen:fixture` (3-page test PDF).
 
-- `SlideCue_MVP_PRD.md` — the product spec (Korean, v0.5). Source of truth for features, processing rules (§4) and acceptance tests T1–T9 (§5.1). Read the relevant section before implementing a feature.
+- `SlideCue_MVP_PRD.md` — the product spec (Korean, v0.6). Source of truth for features, processing rules (§4) and acceptance tests T1–T10 (§5.1; T8 removed). Read the relevant section before implementing a feature.
 - `DESIGN-notion (1).md` — visual design tokens (Notion-style: warm `#f6f5f4` canvas, Inter, single blue `#0075de` accent for CTAs/links only, sticker colors decorative only, hairline + barely-there shadows, pill CTAs vs 8px utility buttons vs 4px inputs). Use its front-matter tokens for UI styling.
 
 ## What the product is
 
 A presentation rehearsal + live-delivery web app for university students and startup founders. Three features:
-- **F1** — rehearsal timer (total + per-slide), runs (회차) compared side by side, optional recording with per-slide playback.
+- **F1** — rehearsal timer (total + per-slide), runs (회차) opened and compared by eye, optional recording with per-slide playback.
 - **F2** — compare the written script against the speech-recognition transcript of what was actually said; user picks sentences to apply to the script, creating a new script version.
 - **F3** — live script tracking: highlight the current phrase as the speaker talks; optional `자동 넘김` (auto-advance) moves presenter + audience windows to the next slide.
 
