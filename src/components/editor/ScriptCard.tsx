@@ -258,7 +258,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
                 }}
               />
             ) : (
-              <span className={styles.scriptPlaceholder}>{readOnly ? "" : "두 번 클릭해 대본을 붙여 넣으세요"}</span>
+              <span className={styles.scriptPlaceholder}>{readOnly ? "" : "두 번 클릭해 대본을 입력해 주세요"}</span>
             )}
           </div>
         )}

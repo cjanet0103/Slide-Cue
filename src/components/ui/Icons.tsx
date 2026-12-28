@@ -61,6 +61,14 @@ export const PlayIcon = (p: P) => (
   </svg>
 );
 
+/** Play after a bar: start from this slide, not the first. */
+export const PlayFromHereIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 5v14" />
+    <path d="M10 6.5v11a1 1 0 0 0 1.5.86l8.5-5.5a1 1 0 0 0 0-1.72l-8.5-5.5A1 1 0 0 0 10 6.5z" fill="currentColor" stroke="none" />
+  </svg>
+);
+
 export const PauseIcon = (p: P) => (
   <svg {...base(p)}>
     <rect x="6.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none" />

@@ -218,7 +218,45 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   // This session shows the slides on the projector: it isn't saved as a run (the user's choice).
   const [presenting, setPresenting] = useState(false);
 
+  // 종료 asks first, with the clock stopped. `resume`: it was running, so going on starts it again.
+  const [ending, setEnding] = useState<{ resume: boolean } | null>(null);
+  const askToFinish = () => {
+    // Already ended but not saved: nothing left to ask, save it again.
+    if (rehearsal.saveError) return rehearsal.retry();
+    setEnding({ resume: !rehearsal.paused });
+    if (!rehearsal.paused) rehearsal.togglePause();
+  };
+  const keepRehearsing = () => {
+    if (ending?.resume) rehearsal.togglePause();
+    setEnding(null);
+  };
+  // 재개 (button or P) also answers an open 종료 question.
+  const togglePause = () => {
+    setEnding(null);
+    rehearsal.togglePause();
+  };
+  const endingRef = useRef<HTMLDivElement>(null);
+  const keepRef = useRef(keepRehearsing);
+  useEffect(() => {
+    keepRef.current = keepRehearsing;
+  });
+  // Clicking elsewhere or Escape closes the question and goes on.
+  useEffect(() => {
+    if (!ending) return;
+    const onDown = (e: MouseEvent) => {
+      if (!endingRef.current?.contains(e.target as Node)) keepRef.current();
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && keepRef.current();
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [ending]);
+
   const finishRehearsal = () => {
+    setEnding(null);
     const transcripts = tracking.stop();
     if (presenting) {
       rehearsal.discard();
@@ -239,13 +277,12 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     if (options.tracking)
       tracking.start(fromSlide, {
         lang: options.lang,
-        engine: options.engine,
         autoAdvance: options.autoAdvance,
       });
     rehearsal.start(fromSlide);
   };
 
-  // Paused: stop listening too, so nothing said meanwhile is heard or sent.
+  // Paused: stop listening too, so nothing said meanwhile is heard.
   const { setPaused } = tracking;
   const setTrackingPaused = useRef(setPaused);
   useEffect(() => {
@@ -254,9 +291,9 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   useEffect(() => setTrackingPaused.current(rehearsal.paused), [rehearsal.paused]);
 
   // While rehearsing, arrow keys / presentation clicker move slides and P pauses.
-  const keys = useRef({ changeSlide, current, pageCount, rehearsal });
+  const keys = useRef({ changeSlide, current, pageCount, togglePause });
   useEffect(() => {
-    keys.current = { changeSlide, current, pageCount, rehearsal };
+    keys.current = { changeSlide, current, pageCount, togglePause };
   });
   useEffect(() => {
     if (!rehearsing) return;
@@ -270,7 +307,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
         e.preventDefault();
         if (k.current > 0) k.changeSlide(k.current - 1);
       } else if (e.key === "p" || e.key === "P") {
-        k.rehearsal.togglePause();
+        k.togglePause();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -320,10 +357,26 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     return <p className={styles.status}>발표를 찾을 수 없어요. 내 발표 목록에서 다시 선택해 주세요.</p>;
   }
 
-  // Before any script: the top row offers 슬라이드별로 / 전체 붙여넣기. After: 대본 / 시간 기록.
+  // With a script: 대본 / 연습 기록. Without one: 슬라이드별 대본 / 전체 대본 (and 연습 기록 if there are runs).
   const hasScript = script.slides.some((t) => t.trim());
-  const showTabs = hasScript || runCount > 0 || rehearsing;
-  const pasteView = pasting && !showTabs;
+  const pasteView = pasting && mode === "slides" && !hasScript && !rehearsing;
+  const tabs: { label: string; active: boolean; select: () => void; disabled?: boolean }[] = [
+    ...(hasScript || rehearsing
+      ? [{ label: "대본", active: mode === "slides", select: () => setMode("slides") }]
+      : [false, true].map((paste) => ({
+          label: paste ? "전체 대본" : "슬라이드별 대본",
+          active: mode === "slides" && pasting === paste,
+          select: () => {
+            setMode("slides");
+            setPasting(paste);
+          },
+        }))),
+    ...(hasScript || rehearsing || runCount > 0
+      ? [{ label: "연습 기록", active: mode === "runs", select: () => setMode("runs"), disabled: rehearsing }]
+      : []),
+  ];
+
+  const overTarget = !!project.targetSec && rehearsal.totalMs > project.targetSec * 1000;
 
   return (
     <div className={styles.workspace}>
@@ -351,7 +404,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
             <span className={styles.clockLabel}>{rehearsal.paused ? "일시정지" : presenting ? "발표 중" : "연습 중"}</span>
             {/* Hidden = masked in place: same widths, nothing moves or ticks. */}
             <MaskedClock
-              className={`${styles.clockMain} ${!clocksHidden && project.targetSec && rehearsal.totalMs > project.targetSec * 1000 ? styles.clockOver : ""}`}
+              className={`${styles.clockMain} ${!clocksHidden && overTarget ? styles.clockOver : ""}`}
               value={formatClock(rehearsal.totalMs)}
               masked={clocksHidden}
             />
@@ -378,15 +431,11 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
               role="status"
               title={
                 tracking.status === "listening"
-                  ? tracking.engine === "server"
-                    ? "대본 따라가는 중 (Google 서버에서 음성 인식)"
-                    : "대본 따라가는 중 (이 기기에서 음성 인식)"
+                  ? "대본 따라가는 중 (이 기기에서 음성 인식)"
                   : tracking.status === "manual"
                     ? tracking.manualReason === "denied"
                       ? "수동 진행: 마이크 권한이 꺼져 있어요"
-                      : tracking.manualReason === "network"
-                        ? "수동 진행: 인터넷이 끊겨 음성 인식이 멈췄어요"
-                        : "수동 진행: 음성 인식이 멈췄어요"
+                      : "수동 진행: 음성 인식이 멈췄어요"
                     : "수동 진행: 대본 따라가기 꺼짐"
               }
               aria-label={tracking.status === "listening" ? "대본 따라가는 중" : "수동 진행"}
@@ -512,49 +561,21 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
             >
               <PanelRightIcon />
             </button>
-            {showTabs ? (
-              <div className={styles.segmented} role="tablist" aria-label="대본 보기 방식">
-                {(
-                  [
-                    ["slides", "대본"],
-                    ["runs", "연습 기록"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === value}
-                    disabled={rehearsing && value !== "slides"}
-                    className={`${styles.segment} ${mode === value ? styles.segmentActive : ""}`}
-                    onClick={() => setMode(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              // No script yet: 슬라이드별 대본 / 전체 대본. Once there is one, this row becomes 대본 · 시간 기록.
-              <div className={styles.segmented} role="radiogroup" aria-label="대본 넣는 방식">
-                {(
-                  [
-                    [false, "슬라이드별 대본"],
-                    [true, "전체 대본"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={label}
-                    type="button"
-                    role="radio"
-                    aria-checked={pasting === value}
-                    className={`${styles.segment} ${pasting === value ? styles.segmentActive : ""}`}
-                    onClick={() => setPasting(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className={styles.segmented} role="tablist" aria-label="대본과 연습 기록">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.label}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab.active}
+                  disabled={tab.disabled}
+                  className={`${styles.segment} ${tab.active ? styles.segmentActive : ""}`}
+                  onClick={tab.select}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {mode === "runs" ? (
@@ -664,13 +685,44 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
         {/* One round button in the bottom-right corner: 연습 시작 (mic), or
             일시정지/재개 · 종료 while rehearsing. Hidden only on the paste screen. */}
         {!pasteView && (
-          <div className={styles.fab}>
+          <div ref={endingRef} className={styles.fab}>
             {rehearsing ? (
               <>
+                {ending && (
+                  // Right above the buttons, so the hand is already there. Keys pressed in it don't move slides.
+                  <div
+                    className={styles.endCard}
+                    role="dialog"
+                    aria-labelledby="end-title"
+                    onKeyDown={(e) => {
+                      if (e.key !== "Escape") e.stopPropagation();
+                    }}
+                  >
+                    <p id="end-title" className={styles.endTitle}>
+                      {presenting ? "발표를 종료하시겠어요?" : "연습을 종료하시겠어요?"}
+                    </p>
+                    <p className={styles.endTime}>
+                      <span className={`${styles.clockMain} ${overTarget ? styles.clockOver : ""}`}>
+                        {formatClock(rehearsal.totalMs)}
+                      </span>
+                      {project.targetSec ? (
+                        <span className={styles.endTarget}>/ {formatClock(project.targetSec * 1000)}</span>
+                      ) : null}
+                    </p>
+                    <div className={styles.endActions}>
+                      <Button variant="soft" onClick={keepRehearsing} autoFocus>
+                        계속하기
+                      </Button>
+                      <Button variant="accept" onClick={finishRehearsal}>
+                        종료하기
+                      </Button>
+                    </div>
+                  </div>
+                )}
                 <button
                   type="button"
                   className={`${styles.fabBtn} ${styles.fabBtnQuiet}`}
-                  onClick={rehearsal.togglePause}
+                  onClick={togglePause}
                   disabled={rehearsal.saving}
                   aria-label={rehearsal.paused ? "재개" : "일시정지"}
                   title={rehearsal.paused ? "재개" : "일시정지"}
@@ -680,7 +732,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                 <button
                   type="button"
                   className={styles.fabBtn}
-                  onClick={finishRehearsal}
+                  onClick={ending ? keepRehearsing : askToFinish}
                   disabled={rehearsal.saving}
                   aria-label={rehearsal.saving ? "저장 중" : "종료"}
                   title={rehearsal.saving ? "저장 중…" : "종료"}

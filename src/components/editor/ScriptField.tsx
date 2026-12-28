@@ -120,7 +120,7 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
         role="textbox"
         aria-multiline="true"
         aria-label={label}
-        data-placeholder={text ? undefined : "대본을 붙여 넣으세요"}
+        data-placeholder={text ? undefined : "대본을 입력해 주세요"}
         onInput={(e) => {
           const next = read(e.currentTarget);
           onChange(next.text, next.marks);

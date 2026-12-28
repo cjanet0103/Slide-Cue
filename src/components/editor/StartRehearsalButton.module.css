@@ -67,28 +67,86 @@
   }
 }
 
-.item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: var(--rounded-md);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
+/* Start buttons: the first thing seen in the menu. Soft tiles; the full mint stays on the round button. */
+.starts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  padding: 6px 6px 12px;
 }
 
-.item:hover,
-.item:focus-visible {
-  background: var(--brand-pill);
-  outline: none;
+.start {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 12px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--canvas-soft);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: keep-all;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.start svg {
+  margin-left: -3px;
+  color: var(--brand-deep);
+}
+
+.start:hover {
+  background: #eeedeb;
+}
+
+.start:focus-visible {
+  outline: 2px solid var(--brand-deep);
+  outline-offset: 2px;
+}
+
+.startMain {
+  background: var(--brand-softer);
+}
+
+.startMain:hover {
+  background: var(--brand-soft);
+}
+
+/* What the language pack is, line by line */
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: var(--space-xs) 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.facts dt {
+  color: var(--ink-faint);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+.settingsTitle {
+  margin: 0 6px;
+  padding: 10px 6px 0;
+  border-top: 1px solid var(--hairline);
+  font-size: 12px;
+  color: var(--ink-faint);
 }
 
 .itemTitle {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--ink);
 }
 
@@ -194,35 +252,21 @@
   box-shadow: var(--shadow-1);
 }
 
-/* 음성 인식 방식: on the browser maker's server or on this device */
-.engine {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 0 12px 10px;
-}
-
-.engineText {
-  margin: 0;
-  word-break: keep-all;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--ink-muted);
-}
-
-.agree {
-  padding: 7px 14px;
+/* Installing comes before following can work, so it stands out */
+.install {
+  margin: 0 12px 10px;
+  padding: 9px 14px;
   border: 0;
   border-radius: var(--rounded-md);
-  background: var(--brand);
-  color: var(--on-brand);
-  font-size: 13px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--brand-deep);
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.install {
+.copy {
   border: 0;
   background: transparent;
   padding: 3px 4px;
@@ -232,14 +276,8 @@
   cursor: pointer;
 }
 
-.install:hover {
+.copy:hover {
   text-decoration: underline;
-}
-
-.divider {
-  height: 1px;
-  margin: 2px 6px 4px;
-  background: var(--hairline);
 }
 
 .rowDisabled .itemTitle {

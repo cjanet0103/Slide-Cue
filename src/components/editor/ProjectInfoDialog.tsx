@@ -131,7 +131,7 @@ export function ProjectInfoDialog({ mode, initial, onClose, onSubmit }: Props) {
                     </span>
                     <span className={styles.dropText}>
                       <strong>{reading ? "PDF 여는 중…" : "PDF 선택"}</strong>
-                      <span>PowerPoint는 PDF로 내보내 올려 주세요</span>
+                      <span>PowerPoint 파일은 PDF로 저장한 뒤 올려 주세요</span>
                     </span>
                   </>
                 )}

@@ -2,18 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Lang } from "@/lib/matching";
-import { checkOnDevice, installOnDevice, serverCompany, usesLocal, type Engine, type OnDeviceSupport } from "@/lib/speech";
+import { checkOnDevice, installOnDevice, usesLocal, type OnDeviceSupport } from "@/lib/speech";
 import { prepareSemantic } from "@/lib/semantic";
 import { Button } from "@/components/ui/Button";
-import { MicIcon } from "@/components/ui/Icons";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { MicIcon, PlayFromHereIcon, PlayIcon } from "@/components/ui/Icons";
+import { CopyAddressButton } from "./CopyAddressButton";
 import styles from "./StartRehearsalButton.module.css";
 
 export interface StartOptions {
   /** Live script tracking on, and confirmed to work here. */
   tracking: boolean;
   lang: Lang;
-  /** Where speech is recognized; "server" only after the presenter agreed. */
-  engine: Engine;
   /** Move to the next slide when its opening is said (only with tracking). */
   autoAdvance: boolean;
   /** Show the slides on the projector (only offered when one is connected). Such talks aren't saved. */
@@ -54,23 +54,6 @@ function readAutoAdvancePref(): boolean {
     return false;
   }
 }
-const ENGINE_KEY = "slidecue.speechEngine";
-const CONSENT_KEY = "slidecue.speechServerAgreed";
-const agreedToServer = () => {
-  try {
-    return localStorage.getItem(CONSENT_KEY) === "1";
-  } catch {
-    return false;
-  }
-};
-// Speech stays on this device until the presenter picks the server and agrees.
-function readEnginePref(): Engine {
-  try {
-    return localStorage.getItem(ENGINE_KEY) === "server" && agreedToServer() ? "server" : "device";
-  } catch {
-    return "device";
-  }
-}
 function readTrackingPref(): boolean {
   try {
     return localStorage.getItem(TRACKING_KEY) !== "0";
@@ -82,20 +65,19 @@ function readTrackingPref(): boolean {
 type Support = OnDeviceSupport | "checking" | "installing" | "install-failed";
 
 const SUPPORT_TEXT: Record<Support, string> = {
-  checking: "이 기기에서 쓸 수 있는지 확인하는 중…",
-  available: "말하는 구절을 대본에서 강조해요",
-  "needs-install": "처음 한 번 음성 인식 파일을 받아야 해요",
-  installing: "음성 인식 파일을 받는 중…",
-  "install-failed": "받지 못했어요. 인터넷 연결과 저장 공간을 확인해 주세요",
-  "other-browser": "컴퓨터용 Chrome에서 열면 쓸 수 있어요. 발표 자료는 새로 넣어야 해요",
-  "chrome-unsupported": "Chrome을 최신 버전으로 업데이트해 주세요. 그래도 안 되면 직접 넘기며 진행해요",
-  ipad: "아이패드에서는 아직 쓸 수 없어요. 직접 넘기며 진행해요",
+  checking: "사용할 수 있는지 확인하는 중…",
+  available: "말하는 위치를 대본에 표시해요",
+  "needs-install": "언어팩을 설치하면 사용할 수 있어요",
+  installing: "언어팩 설치 중…",
+  "install-failed": "언어팩을 설치하지 못했어요. 인터넷 연결과 저장 공간을 확인해 주세요",
+  "other-browser": "Chrome 브라우저에서 사용할 수 있어요",
+  "chrome-unsupported": "Chrome을 최신 버전으로 업데이트해 주세요",
+  ipad: "아이패드는 아직 지원하지 않아요",
 };
 
 /**
  * 연습 시작: choose where to start, and whether to follow the script by voice.
- * Speech is recognized on this device, or on the browser maker's server once the
- * presenter agreed (PRD §4.3); otherwise rehearsal runs manually.
+ * Speech is recognized on this device only (PRD §4.3); otherwise rehearsal runs manually.
  */
 export function StartRehearsalButton({
   current,
@@ -112,17 +94,11 @@ export function StartRehearsalButton({
   const [autoAdvancePref, setAutoAdvancePref] = useState(readAutoAdvancePref);
   const [lang, setLang] = useState<Lang>(defaultLang);
   const [support, setSupport] = useState<Support>("checking");
-  const [enginePref, setEnginePref] = useState(readEnginePref);
   const [asking, setAsking] = useState(false);
+  const [justInstalled, setJustInstalled] = useState(false);
   const [installPct, setInstallPct] = useState(0);
-  const [copyLabel, setCopyLabel] = useState("주소 복사");
   const wrapRef = useRef<HTMLDivElement>(null);
-  // Only read once the menu is open, so the server-rendered page never asks for `navigator`.
-  const company = open ? serverCompany(navigator) : null;
-  const engine: Engine = company ? enginePref : "device";
-  // The server needs nothing installed; `support` is about this device.
-  const shown: Support = engine === "server" ? "available" : support;
-  const trackingUsable = shown === "available";
+  const trackingUsable = support === "available";
   const trackingOn = trackingPref && trackingUsable;
 
   useEffect(() => {
@@ -144,7 +120,7 @@ export function StartRehearsalButton({
     checkOnDevice(l).then((result) => {
       setSupport(result);
       // Fetch the meaning model ahead of time so it's ready when speaking starts.
-      if ((result === "available" || readEnginePref() === "server") && readTrackingPref()) prepareSemantic();
+      if (result === "available" && readTrackingPref()) prepareSemantic();
     });
   };
 
@@ -152,25 +128,13 @@ export function StartRehearsalButton({
     if (!open && support !== "installing") check(lang);
     // Ask for screen permission now (a click), so the start click opens the window at once.
     if (!open && audienceOn) onPrepareAudience?.();
-    setAsking(false);
+    setJustInstalled(false);
     setOpen(!open);
-  };
-
-  const chooseEngine = (next: Engine, agreed = agreedToServer()) => {
-    setAsking(next === "server" && !agreed);
-    if (next === "server" && !agreed) return;
-    setEnginePref(next);
-    if (next === "server" && trackingPref) prepareSemantic();
-    try {
-      localStorage.setItem(ENGINE_KEY, next);
-      if (next === "server") localStorage.setItem(CONSENT_KEY, "1");
-    } catch {
-      // Storage blocked: the choice lasts until reload.
-    }
   };
 
   const chooseLang = (l: Lang) => {
     setLang(l);
+    setJustInstalled(false);
     check(l);
   };
 
@@ -207,24 +171,18 @@ export function StartRehearsalButton({
   };
 
   const install = async () => {
+    setAsking(false);
     setSupport("installing");
     setInstallPct(0);
     const ok = await installOnDevice(lang, setInstallPct);
+    setJustInstalled(ok);
     if (ok) check(lang);
     else setSupport("install-failed");
   };
 
-  // The project id means nothing in another browser, so copy the app's address only.
-  const copyAddress = () =>
-    navigator.clipboard.writeText(`${location.origin}/app`).then(
-      () => setCopyLabel("복사했어요"),
-      () => setCopyLabel("복사하지 못했어요"),
-    );
-
-
   const start = (from: number) => {
     setOpen(false);
-    onStart(from, { tracking: trackingOn, lang, engine, autoAdvance: trackingOn && autoAdvancePref, audience: audienceOn });
+    onStart(from, { tracking: trackingOn, lang, autoAdvance: trackingOn && autoAdvancePref, audience: audienceOn });
   };
 
   return (
@@ -250,11 +208,29 @@ export function StartRehearsalButton({
 
       {open && (
         <div className={`${styles.menu} ${variant === "fab" ? styles.menuUp : ""}`} role="menu" aria-label="연습 시작 설정">
+          {/* What the menu is for: two buttons side by side, as in PowerPoint. Everything below only sets how. */}
+          <div className={styles.starts}>
+            <button type="button" role="menuitem" className={`${styles.start} ${styles.startMain}`} onClick={() => start(0)}>
+              <PlayIcon width={20} height={20} />
+              <span>첫 슬라이드부터 연습하기</span>
+            </button>
+            {current > 0 && (
+              <button type="button" role="menuitem" className={styles.start} onClick={() => start(current)}>
+                <PlayFromHereIcon width={20} height={20} />
+                <span>현재 슬라이드부터 연습하기</span>
+              </button>
+            )}
+          </div>
+
+          <p className={styles.settingsTitle}>연습 설정</p>
+
           <div className={styles.trackRow}>
             <div className={styles.trackText}>
               <span className={styles.itemTitle}>대본 따라가기</span>
-              <span className={styles.itemSub}>{SUPPORT_TEXT[shown]}
-                {shown === "installing" && installPct > 0 && ` ${installPct}%`}
+              <span className={styles.itemSub} aria-live="polite">
+                {justInstalled && trackingUsable && "설치를 마쳤어요. "}
+                {SUPPORT_TEXT[support]}
+                {support === "installing" && installPct > 0 && ` ${installPct}%`}
               </span>
             </div>
             <button
@@ -291,62 +267,20 @@ export function StartRehearsalButton({
                 </button>
               ))}
             </div>
-            {(shown === "needs-install" || shown === "install-failed") && (
-              <button type="button" className={styles.install} onClick={install}>
-                {usesLocal(lang) ? "받기 (약 130MB)" : "언어팩 설치"}
-              </button>
-            )}
-            {shown === "other-browser" && (
-              <button type="button" className={styles.install} onClick={copyAddress}>
-                {copyLabel}
-              </button>
-            )}
+            {support === "other-browser" && <CopyAddressButton className={styles.copy} />}
           </div>
 
-          {company && (
-            <div className={styles.engine}>
-              <div className={styles.langs} role="radiogroup" aria-label="음성 인식 방식">
-                {(
-                  [
-                    ["server", "정확한 인식"],
-                    ["device", "기기 안에서만"],
-                  ] as const
-                ).map(([value, label]) => {
-                  const on = (asking ? "server" : engine) === value;
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      className={`${styles.lang} ${on ? styles.langActive : ""}`}
-                      onClick={() => chooseEngine(value)}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className={styles.engineText} aria-live="polite">
-                {asking
-                  ? `말소리를 ${company} 서버로 보내 글로 바꿔요. SlideCue는 말소리를 저장하지 않아요. 인터넷이 필요해요.`
-                  : engine === "server"
-                    ? `말소리를 ${company} 서버로 보내 글로 바꿔요`
-                    : "말소리가 이 기기 밖으로 나가지 않아요"}
-              </p>
-              {asking && (
-                <button type="button" className={styles.agree} onClick={() => chooseEngine("server", true)}>
-                  동의하고 쓰기
-                </button>
-              )}
-            </div>
+          {(support === "needs-install" || support === "install-failed") && (
+            <button type="button" className={styles.install} onClick={() => setAsking(true)}>
+              {support === "install-failed" ? "언어팩 다시 설치하기" : "언어팩 설치하기"}
+            </button>
           )}
 
           <div className={`${styles.trackRow} ${trackingOn ? "" : styles.rowDisabled}`}>
             <div className={styles.trackText}>
               <span className={styles.itemTitle}>슬라이드 자동 넘김</span>
               <span className={styles.itemSub}>
-                {trackingOn ? "마지막 문장을 말하면 다음 슬라이드로 넘어가요" : "대본 따라가기를 켜면 쓸 수 있어요"}
+                {trackingOn ? "장 끝까지 말하면 자동으로 넘겨요" : "대본 따라가기와 함께 사용해요"}
               </span>
             </div>
             <button
@@ -367,7 +301,7 @@ export function StartRehearsalButton({
             <div className={styles.trackRow}>
               <div className={styles.trackText}>
                 <span className={styles.itemTitle}>프로젝터에 슬라이드 띄우기</span>
-                <span className={styles.itemSub}>대본은 이 화면에만 보여요 · 기록은 남지 않아요</span>
+                <span className={styles.itemSub}>대본은 이 화면에만 보이고, 기록은 남지 않아요</span>
               </div>
               <button
                 type="button"
@@ -382,17 +316,26 @@ export function StartRehearsalButton({
             </div>
           )}
 
-          <div className={styles.divider} />
-
-          <button type="button" role="menuitem" className={styles.item} onClick={() => start(0)}>
-            <span className={styles.itemTitle}>처음부터</span>
-          </button>
-          {current > 0 && (
-            <button type="button" role="menuitem" className={styles.item} onClick={() => start(current)}>
-              <span className={styles.itemTitle}>현재 슬라이드부터</span>
-            </button>
-          )}
         </div>
+      )}
+
+      {asking && (
+        <ConfirmDialog
+          title="언어팩을 설치하시겠어요?"
+          confirmLabel="동의하고 설치하기"
+          onConfirm={install}
+          onCancel={() => setAsking(false)}
+        >
+          {/* Sizes: Chrome's Korean pack + recognizer measured at ~90 MB, our model ~130 MB, the meaning model ~120 MB */}
+          <dl className={styles.facts}>
+            <dt>용도</dt>
+            <dd>발표 음성을 인식해 대본의 현재 위치를 표시</dd>
+            <dt>용량</dt>
+            <dd>약 {usesLocal(lang) ? 250 : 200}MB, 처음 한 번만 설치</dd>
+            <dt>개인정보</dt>
+            <dd>음성은 기기에서만 처리, 외부 전송 없음</dd>
+          </dl>
+        </ConfirmDialog>
       )}
     </div>
   );

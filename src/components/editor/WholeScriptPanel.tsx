@@ -8,10 +8,9 @@ import { Button } from "@/components/ui/Button";
 import styles from "./WholeScriptPanel.module.css";
 
 const PLACEHOLDER = [
-  "대본 전체를 붙여 넣으세요. 붙여 넣으면 바로 슬라이드별로 나눠요.",
+  "대본 전체를 붙여 넣어 주세요. 슬라이드별로 자동으로 나눠 드려요.",
   "",
-  "슬라이드 구분은 번호([1], 1번)나 / 로 표시할 수 있어요.",
-  "구분이 없으면 슬라이드 글자와 대조해 자동으로 나눠 드려요.",
+  "슬라이드 번호([1], 1번)나 / 로 구분하면 더 정확하게 나뉘어요.",
 ].join("\n");
 
 interface Props {

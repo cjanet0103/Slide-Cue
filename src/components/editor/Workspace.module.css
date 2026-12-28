@@ -586,7 +586,7 @@
 
 .clockTarget {
   font-size: 14px;
-  color: var(--ink-faint);
+  color: var(--ink-muted);
 }
 
 .clockDivider {
@@ -760,6 +760,25 @@
   }
 }
 
+/* Narrow script pane: the tabs shrink and leave room for the pane toggle */
+.tabsRow {
+  container-type: inline-size;
+}
+
+@container (max-width: 400px) {
+  .segmented {
+    margin: 0 auto 0 38px;
+  }
+
+  .segment {
+    padding: 4px 8px;
+    font-size: 13px;
+    word-break: keep-all;
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+
 /* Script: read view by default, double-click to edit (mirrors title editing).
    View and edit share padding + negative margin so the text never moves. */
 .scriptView {
@@ -799,6 +818,7 @@
 
 /* Right after a split: how many pages, and undo */
 .splitBar {
+  word-break: keep-all;
   display: flex;
   align-items: center;
   gap: var(--space-xs);
@@ -814,6 +834,7 @@
 
 .splitUndo {
   margin-left: auto;
+  flex-shrink: 0;
   padding: 2px 6px;
   border: 0;
   background: transparent;
@@ -887,6 +908,44 @@
 .fabBtn:focus-visible {
   outline: 2px solid var(--brand-deep);
   outline-offset: 2px;
+}
+
+/* 종료 question: a small card right above the round buttons */
+.endCard {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: 248px;
+  padding: var(--space-md);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--rounded-lg);
+  box-shadow: var(--shadow-2);
+}
+
+.endTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.endTime {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  margin: 10px 0 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.endTarget {
+  font-size: 14px;
+  color: var(--ink-faint);
+}
+
+.endActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-xs);
 }
 
 /* 일시정지 / 재개: white with a hairline, beside the mint 종료 */

@@ -3,16 +3,19 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { contextLabel, db, type Project } from "@/lib/db";
 import { openPdf, renderThumbnail } from "@/lib/pdf";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { FileIcon, PlusIcon } from "@/components/ui/Icons";
+import { unsupportedReason } from "@/lib/speech";
+import { CopyAddressButton } from "./CopyAddressButton";
 import styles from "./Library.module.css";
 
 const NOTICE_KEY = "slidecue.storageNoticeDismissed";
+const CHROME_NOTICE_KEY = "slidecue.chromeNoticeDismissed";
 const listeners = new Set<() => void>();
 
-function readDismissed(): boolean {
+function readDismissed(key: string): boolean {
   try {
-    return localStorage.getItem(NOTICE_KEY) === "1";
+    return localStorage.getItem(key) === "1";
   } catch {
     return false;
   }
@@ -23,9 +26,9 @@ function subscribe(cb: () => void) {
   return () => listeners.delete(cb);
 }
 
-function dismiss() {
+function dismiss(key: string) {
   try {
-    localStorage.setItem(NOTICE_KEY, "1");
+    localStorage.setItem(key, "1");
   } catch {
     // Storage blocked: the notice shows again next time.
   }
@@ -80,7 +83,13 @@ interface Props {
 }
 
 export function Library({ projects, onNew, onOpen }: Props) {
-  const dismissed = useSyncExternalStore(subscribe, readDismissed, () => true);
+  const dismissed = useSyncExternalStore(subscribe, () => readDismissed(NOTICE_KEY), () => true);
+  // Computers with another browser only: on an iPad, Chrome runs on Safari's engine and changes nothing.
+  const suggestChrome = useSyncExternalStore(
+    subscribe,
+    () => unsupportedReason(navigator) === "other-browser" && !readDismissed(CHROME_NOTICE_KEY),
+    () => false,
+  );
 
   return (
     <div className={styles.page}>
@@ -89,13 +98,24 @@ export function Library({ projects, onNew, onOpen }: Props) {
       </header>
 
       <div className={styles.body}>
-        {projects.length > 0 && !dismissed && (
+        {suggestChrome && (
           <div className={styles.notice} role="note">
             <p>
-              발표 자료와 대본은 <strong>이 브라우저에만</strong> 저장돼요. 같은 브라우저에서 다시 열 수 있고,
-              브라우저의 사이트 데이터를 지우면 함께 사라질 수 있어요.
+              SlideCue는 <strong>Chrome 브라우저</strong>에 최적화되어 있어요. 주소를 복사해 Chrome에 붙여 넣어 주세요.
             </p>
-            <Button variant="ghost" onClick={dismiss}>
+            <CopyAddressButton className={buttonClass("utility")} />
+            <Button variant="ghost" onClick={() => dismiss(CHROME_NOTICE_KEY)}>
+              닫기
+            </Button>
+          </div>
+        )}
+        {/* One notice at a time */}
+        {projects.length > 0 && !dismissed && !suggestChrome && (
+          <div className={styles.notice} role="note">
+            <p>
+              발표 자료와 대본은 <strong>이 브라우저에만</strong> 저장돼요. 사이트 데이터를 지우면 함께 삭제돼요.
+            </p>
+            <Button variant="ghost" onClick={() => dismiss(NOTICE_KEY)}>
               확인
             </Button>
           </div>
@@ -130,7 +150,7 @@ export function Library({ projects, onNew, onOpen }: Props) {
 
         {projects.length === 0 && (
           <p className={styles.hint}>
-            발표 PDF를 올리고 장마다 대본을 붙여 넣어 시작하세요. PowerPoint 자료는 PDF로 내보내 가져오세요.
+            발표 PDF를 올려 시작해 주세요. PowerPoint 파일은 PDF로 저장한 뒤 올릴 수 있어요.
           </p>
         )}
       </div>

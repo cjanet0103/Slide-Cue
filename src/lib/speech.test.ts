@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { serverCompany, startRecognition, unsupportedReason, type Engine } from "./speech";
+import { startRecognition, unsupportedReason } from "./speech";
 
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
 const brands = (...names: string[]) => ({ brands: names.map((brand) => ({ brand })) });
@@ -13,15 +13,12 @@ describe("unsupportedReason", () => {
     ["Edge without on-device speech", { userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/150.0 Edg/150.0", maxTouchPoints: 10, userAgentData: brands("Chromium", "Microsoft Edge") }, "other-browser"],
   ])("%s", (_, nav, reason) => {
     expect(unsupportedReason(nav)).toBe(reason);
-    expect(serverCompany(nav)).toBe(reason === "chrome-unsupported" ? "Google" : null);
   });
 });
 
 describe("startRecognition", () => {
   class FakeRecognition {
     static made: FakeRecognition[] = [];
-    static onDevice = "available";
-    static available = async () => FakeRecognition.onDevice;
     processLocally?: boolean;
     onresult: ((e: unknown) => void) | null = null;
     onerror: ((e: { error: string }) => void) | null = null;
@@ -43,14 +40,11 @@ describe("startRecognition", () => {
     }
   }
   const last = () => FakeRecognition.made[FakeRecognition.made.length - 1];
-  const settle = () => new Promise((r) => setTimeout(r));
-  const begin = (engine: Engine) => {
-    const calls = { text: [] as string[], engines: [] as Engine[], stops: [] as string[] };
+  const begin = () => {
+    const calls = { text: [] as string[], stops: [] as string[] };
     const handle = startRecognition({
       lang: "en",
-      engine,
       onResult: (finals, interim) => calls.text.push(`${finals}|${interim}`),
-      onEngine: (e) => calls.engines.push(e),
       onStop: (r) => calls.stops.push(r),
     })!;
     return { ...calls, handle };
@@ -58,46 +52,20 @@ describe("startRecognition", () => {
 
   beforeEach(() => {
     FakeRecognition.made = [];
-    FakeRecognition.onDevice = "available";
     vi.stubGlobal("window", { SpeechRecognition: FakeRecognition });
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("stays on the device when chosen, whatever goes wrong", async () => {
-    const r = begin("device");
+  it("stays on the device, whatever goes wrong", () => {
+    const r = begin();
     last().breakWith("no-speech");
     last().breakWith("network");
-    await settle();
     expect(FakeRecognition.made.map((m) => m.processLocally)).toEqual([true, true]);
     expect(r.stops).toEqual(["error"]);
   });
 
-  it("goes on on the device when the internet drops", async () => {
-    const r = begin("server");
-    expect(last().processLocally).toBeUndefined();
-    last().hear("hello", true);
-    last().breakWith("network");
-    expect(last().processLocally).toBeUndefined(); // one hiccup: try the server again
-    last().breakWith("network");
-    await settle();
-    expect(last().processLocally).toBe(true);
-    expect(r.engines).toEqual(["device"]);
-    last().hear("there", true);
-    expect(r.text.at(-1)).toBe(" hello there|");
-  });
-
-  it("falls back to manual when the device can't recognize either", async () => {
-    FakeRecognition.onDevice = "downloadable";
-    const r = begin("server");
-    last().breakWith("network");
-    last().breakWith("network");
-    await settle();
-    expect(r.stops).toEqual(["network"]);
-    expect(FakeRecognition.made).toHaveLength(2);
-  });
-
   it("keeps words that were never confirmed when a session ends", () => {
-    const r = begin("server");
+    const r = begin();
     last().hear("almost done", false);
     last().onend?.();
     last().hear("next", false);
@@ -105,7 +73,7 @@ describe("startRecognition", () => {
   });
 
   it("keeps going through many short sentences, but gives up when nothing is ever heard", () => {
-    const r = begin("server");
+    const r = begin();
     for (let i = 0; i < 60; i++) {
       last().hear("sentence", true);
       last().onend?.();
@@ -116,7 +84,7 @@ describe("startRecognition", () => {
   });
 
   it("doesn't listen while paused", () => {
-    const { handle } = begin("server");
+    const { handle } = begin();
     handle.setPaused!(true);
     expect(FakeRecognition.made).toHaveLength(1);
     handle.setPaused!(false);

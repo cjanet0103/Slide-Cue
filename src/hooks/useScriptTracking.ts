@@ -13,7 +13,7 @@ import {
   type Lang,
   type TrackerState,
 } from "@/lib/matching";
-import { startRecognition, type Engine, type RecognitionHandle, type StopReason } from "@/lib/speech";
+import { startRecognition, type RecognitionHandle, type StopReason } from "@/lib/speech";
 import { cosine, embed, embedOnce, semanticState } from "@/lib/semantic";
 import { splitScript } from "@/lib/scriptSegments";
 
@@ -55,7 +55,6 @@ const LATE_WORDS_MS = 600;
 
 export interface TrackingOptions {
   lang: Lang;
-  engine: Engine;
   /** Move to the next slide when its opening is said (PRD 자동 넘김). */
   autoAdvance: boolean;
 }
@@ -68,7 +67,6 @@ export interface TrackingOptions {
  */
 export function useScriptTracking(slides: string[], onAdvance: (nextSlide: number) => void) {
   const [status, setStatus] = useState<TrackingStatus>("off");
-  const [engine, setEngine] = useState<Engine>("device");
   const [manualReason, setManualReason] = useState<StopReason | null>(null);
   const [tracker, setTracker] = useState<TrackerState | null>(null);
   // Last spoken character of the highlighted phrase (display index; -1 = not started).
@@ -234,7 +232,7 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
   };
 
   /** Begin tracking at `slide`. Call from the 연습 시작 click. */
-  const start = (slide: number, { lang: language, engine: chosen, autoAdvance: advance }: TrackingOptions) => {
+  const start = (slide: number, { lang: language, autoAdvance: advance }: TrackingOptions) => {
     handle.current?.stop();
     lang.current = language;
     autoAdvance.current = advance;
@@ -245,14 +243,11 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
     interim.current = "";
     visits.current = [{ slide, start: 0 }];
     setManualReason(null);
-    setEngine(chosen);
     commit(createTracker(segmentsOf(slide), language, 0));
     prepareSlideVectors(slide);
     const h = startRecognition({
       lang: language,
-      engine: chosen,
       onResult: onSpeech,
-      onEngine: setEngine,
       onStop: (reason) => {
         handle.current = null;
         setManualReason(reason);
@@ -310,7 +305,7 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
     return transcripts;
   };
 
-  /** Rehearsal paused: don't listen (or send anything) until it goes on. */
+  /** Rehearsal paused: don't listen until it goes on. */
   const setPaused = (paused: boolean) => handle.current?.setPaused?.(paused);
 
   // Stop the microphone if the editor goes away mid-rehearsal.
@@ -345,8 +340,6 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
 
   return {
     status,
-    /** Where speech is recognized now (can go from "server" to "device" when the internet drops). */
-    engine,
     manualReason,
     /** Highlighted phrase on the current slide, or null when not tracking. */
     segmentIndex: tracker ? tracker.index : null,

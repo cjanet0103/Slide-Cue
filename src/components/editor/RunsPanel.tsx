@@ -275,7 +275,7 @@ function RunActions({ run, label, onDeleted }: { run: Run; label: string; onDele
         )}
         {confirmDelete && (
           <div className={styles.card} role="dialog" aria-label={`${label} 기록 삭제`}>
-            <p className={styles.cardText}>{label} 기록을 삭제할까요? 되돌릴 수 없어요.</p>
+            <p className={styles.cardText}>{label} 기록을 삭제하시겠어요? 되돌릴 수 없어요.</p>
             <div className={styles.cardActions}>
               <button type="button" className={styles.cardAction} onClick={() => setConfirmDelete(false)}>
                 취소

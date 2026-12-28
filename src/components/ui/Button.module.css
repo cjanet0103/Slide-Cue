@@ -67,6 +67,34 @@
   padding: 4px 14px;
 }
 
+/* A question's two answers (종료, 설치): go back in grey, go ahead in mint */
+.soft,
+.accept {
+  min-height: 38px;
+  padding: 4px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.soft {
+  background: var(--canvas-soft);
+  color: var(--ink);
+}
+
+.soft:hover:not(:disabled) {
+  background: #eeedeb;
+}
+
+.accept {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.accept:hover:not(:disabled) {
+  background: var(--brand-active);
+}
+
 .ghost {
   background: transparent;
   color: var(--ink-muted);
