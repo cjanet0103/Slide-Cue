@@ -46,10 +46,10 @@ function readAudiencePref(): boolean {
 
 const TRACKING_KEY = "slidecue.tracking";
 const AUTO_ADVANCE_KEY = "slidecue.autoAdvance";
-// PRD: auto-advance defaults to off (manual) until the presenter turns it on.
+// PRD: auto-advance is on until the presenter turns it off.
 function readAutoAdvancePref(): boolean {
   try {
-    return localStorage.getItem(AUTO_ADVANCE_KEY) === "1";
+    return localStorage.getItem(AUTO_ADVANCE_KEY) !== "0";
   } catch {
     return false;
   }
@@ -346,7 +346,7 @@ export function StartRehearsalButton({
             <div className={styles.trackText}>
               <span className={styles.itemTitle}>슬라이드 자동 넘김</span>
               <span className={styles.itemSub}>
-                {trackingOn ? "다음 장 설명을 시작하면 슬라이드를 넘겨요" : "대본 따라가기를 켜면 쓸 수 있어요"}
+                {trackingOn ? "마지막 문장을 말하면 다음 슬라이드로 넘어가요" : "대본 따라가기를 켜면 쓸 수 있어요"}
               </span>
             </div>
             <button

@@ -12,11 +12,12 @@
   min-width: 0;
   min-height: 56px;
   margin: -6px 0 -6px -10px;
-  padding: 6px 10px;
+  padding: 2px 10px;
   border-radius: var(--rounded-md);
   background: var(--canvas-soft);
-  font-size: 17px;
-  line-height: 1.85;
+  font-size: 18px;
+  line-height: 41.8px; /* one line + the gap between sentences in TrackedScript.module.css */
+  word-break: keep-all;
   color: var(--ink);
   white-space: pre-wrap;
   overflow-wrap: break-word;

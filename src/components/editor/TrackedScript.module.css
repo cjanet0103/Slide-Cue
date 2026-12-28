@@ -5,9 +5,10 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-height: 48px; /* as tall as an empty script when not following */
 }
 
-/* A little bigger than while editing, dark grey: still to come. Same size and weight in every state, so lines never move. */
+/* Dark grey: still to come. Same size and weight in every state, so lines never move. */
 .phrase {
   display: block;
   width: 100%;
@@ -29,6 +30,14 @@
   background: #fafaf9;
 }
 
+/* Not following: just text. */
+.still,
+.still:hover {
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: inherit;
+}
+
 /* The phrase being spoken; its current screen line is tinted (.tint). */
 .now,
 .now:hover {
@@ -43,6 +52,10 @@
 .past,
 .said {
   color: var(--ink-faint);
+}
+
+.said {
+  transition: color 120ms linear;
 }
 
 .word {
@@ -104,6 +117,7 @@
 }
 
 .empty {
+  min-height: 44px;
   margin: 0;
   font-size: 15px;
   color: var(--ink-faint);

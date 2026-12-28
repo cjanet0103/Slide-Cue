@@ -2,10 +2,10 @@
 
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { saveSlideScript } from "@/lib/db";
-import { sliceMarks, type Mark } from "@/lib/marks";
+import { type Mark } from "@/lib/marks";
+import { sentencePerLine } from "@/lib/scriptSegments";
 import { ScriptField } from "./ScriptField";
-import { StyledText } from "./StyledText";
-import { TrackedScript, WaitingScript } from "./TrackedScript";
+import { ScriptLines, TrackedScript, WaitingScript } from "./TrackedScript";
 import type { WordingSuggestion } from "@/lib/refine";
 import { PencilIcon } from "@/components/ui/Icons";
 import styles from "./Workspace.module.css";
@@ -211,7 +211,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
           <ScriptField
             id={`script-${index}`}
             label={`${slideNo}번 슬라이드 대본`}
-            text={text}
+            text={sentencePerLine(text)}
             marks={marks}
             onChange={(t, m) => onChange({ text: t, marks: m })}
             onFocus={() => onFocusSlide(index)}
@@ -227,7 +227,9 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
             onSelect={onSelectSegment}
           />
         ) : waiting ? (
-          <WaitingScript text={text} marks={marks} past={waiting === "past"} onSelect={() => onFocusSlide(index)} />
+          <div onClick={() => onFocusSlide(index)}>
+            <WaitingScript text={text} marks={marks} past={waiting === "past"} />
+          </div>
         ) : (
           <div
             className={`${styles.scriptView} ${readOnly ? "" : styles.scriptViewEditable}`}
@@ -245,7 +247,16 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
             }}
           >
             {text.trim() ? (
-              withSuggestionDots(text, marks, readOnly ? [] : suggestions, openSuggestion, setOpenSuggestion)
+              <ScriptLines
+                text={text}
+                marks={marks}
+                after={(sentence) => {
+                  const i = readOnly ? -1 : suggestions.findIndex((sg) => sg.sentence === sentence);
+                  if (i < 0) return null;
+                  const open = openSuggestion === i;
+                  return <SuggestionDot open={open} onToggle={() => setOpenSuggestion(open ? null : i)} />;
+                }}
+              />
             ) : (
               <span className={styles.scriptPlaceholder}>{readOnly ? "" : "두 번 클릭해 대본을 붙여 넣으세요"}</span>
             )}
@@ -269,49 +280,21 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
   );
 });
 
-/** The script text with a small mint dot right after each sentence that has a settled wording. */
-function withSuggestionDots(
-  text: string,
-  marks: Mark[],
-  suggestions: WordingSuggestion[],
-  open: number | null,
-  setOpen: (i: number | null) => void,
-) {
-  const piece = (from: number, to: number) => (
-    <StyledText key={from} text={text.slice(from, to)} marks={sliceMarks(marks, from, to)} />
+/** A small mint dot right after a sentence that has a settled wording. */
+function SuggestionDot({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`${styles.suggestDot} ${open ? styles.suggestDotOpen : ""}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
+      onDoubleClick={(e) => e.stopPropagation()}
+      aria-label="이 문장을 다르게 말한 표현 보기"
+      aria-expanded={open}
+    />
   );
-  if (suggestions.length === 0) return piece(0, text.length);
-  const parts: React.ReactNode[] = [];
-  let done = 0;
-  let key = 0;
-  // in script order, so each sentence is found after the previous one
-  const ordered = suggestions
-    .map((sg, i) => ({ sg, i, at: text.indexOf(sg.sentence) }))
-    .filter((x) => x.at >= 0)
-    .sort((a, b) => a.at - b.at);
-  for (const { sg, i } of ordered) {
-    const at = text.indexOf(sg.sentence, done);
-    if (at < 0) continue;
-    const end = at + sg.sentence.length;
-    parts.push(piece(done, end));
-    parts.push(
-      <button
-        key={`dot-${key++}`}
-        type="button"
-        className={`${styles.suggestDot} ${open === i ? styles.suggestDotOpen : ""}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen(open === i ? null : i);
-        }}
-        onDoubleClick={(e) => e.stopPropagation()}
-        aria-label="이 문장을 다르게 말한 표현 보기"
-        aria-expanded={open === i}
-      />,
-    );
-    done = end;
-  }
-  parts.push(piece(done, text.length));
-  return parts;
 }
 
 /** Under the paragraph: how it was said, and keep it or not. */

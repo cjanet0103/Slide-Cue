@@ -11,8 +11,8 @@ const BUTTONS = [
   { style: "underline", label: "밑줄", key: "u", Icon: UnderlineIcon },
 ] as const;
 const TAG: Record<MarkStyle, string> = { bold: "b", italic: "i", underline: "u" };
-// The gap is measured from the letters; the blue selection reaches about 4px past them.
-const TOOLBAR = { width: 116, height: 40, gap: 12 };
+// The gap is measured from the letters; the blue selection reaches about 10px past them.
+const TOOLBAR = { width: 116, height: 40, gap: 18 };
 
 interface Props {
   id: string;

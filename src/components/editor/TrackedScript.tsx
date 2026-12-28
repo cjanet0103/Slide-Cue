@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { sliceMarks, stylesAt, type Mark } from "@/lib/marks";
 import { segmentStarts, splitScript } from "@/lib/scriptSegments";
 import { markCss, StyledText } from "./StyledText";
@@ -23,14 +23,26 @@ interface Props {
 /** Words and the spaces between them. keep-all still breaks "30%로" after the %, so each word is a block. */
 const splitWords = (text: string) => text.split(/(\s+)/);
 
-/** The script's phrases, each with its own marks. */
+/** One line of script plus the gap under it, as in the CSS; a blank line in the script takes this much. */
+const LINE_STEP = 41.8;
+
+/** The script's phrases, each with its own marks and the blank lines the presenter left above it. */
 const splitMarked = (text: string, marks: Mark[]) => {
   const starts = segmentStarts(text);
-  return splitScript(text).map((seg, i) => ({ seg, marks: sliceMarks(marks, starts[i], starts[i] + seg.length) }));
+  return splitScript(text).map((seg, i, segs) => {
+    const from = i ? starts[i - 1] + segs[i - 1].length : 0;
+    const breaks = text.slice(from, starts[i]).split("\n").length - 1;
+    const blank = Math.max(0, i ? breaks - 1 : breaks);
+    return {
+      seg,
+      marks: sliceMarks(marks, starts[i], starts[i] + seg.length),
+      space: blank ? { marginTop: blank * LINE_STEP } : undefined,
+    };
+  });
 };
 
 /** A phrase that isn't being spoken, laid out exactly like the one that is. */
-function PlainPhrase({ text, marks }: { text: string; marks: Mark[] }) {
+const PlainPhrase = memo(function PlainPhrase({ text, marks }: { text: string; marks: Mark[] }) {
   return splitWords(text).map((word, i, words) => {
     const from = words.slice(0, i).join("").length;
     const styled = <StyledText text={word} marks={sliceMarks(marks, from, from + word.length)} />;
@@ -42,40 +54,67 @@ function PlainPhrase({ text, marks }: { text: string; marks: Mark[] }) {
       </span>
     );
   });
+});
+
+const NO_MARKS: Mark[] = [];
+
+/** The script when not following: the same layout, so starting a rehearsal moves nothing. */
+export function ScriptLines({
+  text,
+  marks,
+  after,
+}: {
+  text: string;
+  marks: Mark[];
+  /** Something small right after a sentence (the suggestion dot). */
+  after?: (sentence: string) => ReactNode;
+}) {
+  return (
+    <div className={styles.list}>
+      {splitMarked(text, marks).map(({ seg, marks: own, space }, i) => (
+        <div key={i} className={`${styles.phrase} ${styles.still}`} style={space}>
+          <PlainPhrase text={seg} marks={own} />
+          {after?.(seg)}
+        </div>
+      ))}
+    </div>
+  );
 }
 
-/** The other slides' scripts while following, so nothing changes size when a slide becomes current. */
-export function WaitingScript({
+/**
+ * The other slides' scripts while following, so nothing changes size when a slide becomes current.
+ * memo: the editor renders again on every recognized word, and drawing every slide's script
+ * each time froze the screen for up to 0.2 s. Clicks are handled by the parent, so props stay the same.
+ */
+export const WaitingScript = memo(function WaitingScript({
   text,
   marks,
   past,
-  onSelect,
 }: {
   text: string;
   marks: Mark[];
   past: boolean;
-  onSelect: () => void;
 }) {
   return (
     <ol className={styles.list} aria-label="대본 구절">
-      {splitMarked(text, marks).map(({ seg, marks: own }, i) => (
-        <li key={i}>
-          <button type="button" className={`${styles.phrase} ${past ? styles.past : ""}`} onClick={onSelect}>
+      {splitMarked(text, marks).map(({ seg, marks: own, space }, i) => (
+        <li key={i} style={space}>
+          <button type="button" className={`${styles.phrase} ${past ? styles.past : ""}`}>
             <PlainPhrase text={seg} marks={own} />
           </button>
         </li>
       ))}
     </ol>
   );
-}
+});
 
 /**
  * The script while tracking. On the phrase being spoken, the screen line the
  * speaker is on is tinted and a thick mint line runs under the words said so
  * far, with the star at its end. What was said is light grey, what comes is dark grey.
  */
-export function TrackedScript({ text, marks = [], current, charIndex, onSelect, drawn }: Props) {
-  const segments = splitMarked(text, marks);
+export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSelect, drawn }: Props) {
+  const segments = useMemo(() => splitMarked(text, marks), [text, marks]);
   const currentRef = useRef<HTMLButtonElement>(null);
 
   // When a phrase was said to its end, the star first finishes it, then the emphasis
@@ -114,8 +153,8 @@ export function TrackedScript({ text, marks = [], current, charIndex, onSelect, 
 
   return (
     <ol className={styles.list} aria-label="대본 구절">
-      {segments.map(({ seg, marks: own }, i) => (
-        <li key={i}>
+      {segments.map(({ seg, marks: own, space }, i) => (
+        <li key={i} style={space}>
           <button
             ref={i === shown ? currentRef : undefined}
             type="button"
@@ -146,12 +185,17 @@ export function TrackedScript({ text, marks = [], current, charIndex, onSelect, 
 /**
  * Motion, drawn every animation frame (no stepping), so the line grows and the
  * star glides continuously.
- * Speed: the star closes the gap to the recognized position in about CATCH_UP_S,
- * so fast speech moves it fast, but never slower than MIN_SPEED — about how fast
- * people talk, so it flows through a word instead of darting and waiting.
+ * Words are recognized in bursts, 0.3-0.9 s apart. The star closes the gap in about
+ * CATCH_UP_S and changes speed softly (SPEED_EASE_S), so it is still gliding when the
+ * next burst comes instead of darting, stopping and darting again. On a real recording's
+ * timing 29 stops became 6, for 0.1 s more delay; a slower catch-up lags too much.
+ * Finishing a phrase is quicker: the next one is already being said.
  */
-const CATCH_UP_S = 0.22;
-const MIN_SPEED = 8; // characters per second
+const CATCH_UP_S = 0.3;
+const SPEED_EASE_S = 0.08;
+const MIN_SPEED = 2; // characters per second
+const FINISH_S = 0.22;
+const FINISH_MIN_SPEED = 8;
 /** A phrase with no more than this unsaid (its last word) is finished before moving on. */
 const WORD_LEFT = 8;
 /** Spin: one turn per 2.4 s while moving, easing in and out of motion. */
@@ -220,6 +264,7 @@ function SpokenPhrase({
   // Animation state, kept outside React so each frame only touches styles.
   const anim = useRef({
     pos: drawn ? goal : 0,
+    speed: 0,
     angle: 0,
     spin: 0,
     last: 0,
@@ -286,16 +331,8 @@ function SpokenPhrase({
       tint.style.width = `${now.right - now.left + 2 * TINT}px`;
       tint.style.height = `${now.bottom - now.top + 2 * TINT}px`;
 
-      // Words said to their end turn grey (only the colour changes, so nothing moves).
-      let said = a.said;
-      while (said < Math.floor(a.pos)) {
-        let end = said;
-        while (end < boxes.length && charRefs.current[end]?.textContent?.trim()) end++;
-        if (end > Math.floor(a.pos)) break;
-        for (let k = said; k < end; k++) charRefs.current[k]?.classList.add(styles.said);
-        said = Math.min(boxes.length, end + 1);
-      }
-      a.said = said;
+      // Letters turn grey as the line passes under them (only the colour changes, so nothing moves).
+      for (; a.said < Math.floor(a.pos); a.said++) charRefs.current[a.said]?.classList.add(styles.said);
 
       // The line: under the words said on this screen line.
       const rows = a.pos > 0 ? [{ ...now, right: Math.max(now.left, endX) }] : [];
@@ -337,11 +374,12 @@ function SpokenPhrase({
       const gap = goalRef.current - a.pos;
       const moving = gap > 0;
       if (moving) {
-        const speed = Math.max(MIN_SPEED, gap / CATCH_UP_S);
-        a.pos = Math.min(goalRef.current, a.pos + speed * dt);
+        if (finishRef.current) a.speed = Math.max(FINISH_MIN_SPEED, gap / FINISH_S);
+        else a.speed += (Math.max(MIN_SPEED, gap / CATCH_UP_S) - a.speed) * Math.min(1, dt / SPEED_EASE_S);
+        a.pos = Math.min(goalRef.current, a.pos + a.speed * dt);
         // Land exactly on the goal instead of creeping toward it.
         if (goalRef.current - a.pos < 0.01) a.pos = goalRef.current;
-      }
+      } else a.speed = 0;
       // Spin speed eases toward its target, so starting and stopping are soft.
       a.spin += ((moving ? SPIN_DEG_PER_S : 0) - a.spin) * Math.min(1, SPIN_EASE * dt);
       a.angle = (a.angle + a.spin * dt) % 360;
