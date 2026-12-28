@@ -87,6 +87,7 @@
   top: 0;
   width: 14px;
   height: 14px;
+  transform: translate(-31px, 12px); /* until it is placed: where it waits */
   pointer-events: none;
   will-change: transform;
 }

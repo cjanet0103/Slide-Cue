@@ -250,60 +250,9 @@
   padding: 36px 44px 44px;
 }
 
-.demoText {
-  position: relative;
-  margin: 0;
-  font-size: 24px;
-  line-height: 2.25;
-  letter-spacing: -0.5px;
-}
-
-/* every sentence has the same box at all times; only colours change, so text never moves */
-.demoPhrase {
-  border-radius: 5px;
-  background-color: transparent;
-  box-shadow: 0 0 0 3px transparent;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  transition:
-    color 200ms ease,
-    background-color 200ms ease,
-    box-shadow 200ms ease;
-}
-
-.demoDone {
-  color: var(--faded);
-}
-
-.demoNow {
-  color: var(--ink-0);
-  background-color: #e2fcf6;
-  box-shadow: 0 0 0 3px #e2fcf6;
-}
-
-.demoNext {
-  color: #c4c4c4;
-}
-
-/* the line: one segment per text line, a fixed gap under the text */
-.demoLine {
-  position: absolute;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--mint);
-  pointer-events: none;
-}
-
-/* the star, centred on the line just after its end (rotated each frame) */
-.demoStar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  font-size: 17px;
-  line-height: 1;
-  color: #00d79a;
-  transform: translateY(-50%);
-  pointer-events: none;
+/* the app's own script view, a little larger for the page */
+.demoScript button {
+  font-size: 20px;
 }
 
 /* ---- section rhythm ---- */

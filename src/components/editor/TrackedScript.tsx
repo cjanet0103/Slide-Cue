@@ -12,6 +12,8 @@ interface Props {
   charIndex: number;
   /** Click a phrase to correct the position. */
   onSelect?: (index: number) => void;
+  /** Start with the line already at charIndex instead of growing to it (the landing page's still frame). */
+  drawn?: boolean;
 }
 
 /** Words and the spaces between them. keep-all still breaks "30%로" after the %, so each word is a block. */
@@ -50,7 +52,7 @@ export function WaitingScript({ text, past, onSelect }: { text: string; past: bo
  * speaker is on is tinted and a thick mint line runs under the words said so
  * far, with the star at its end. What was said is light grey, what comes is dark grey.
  */
-export function TrackedScript({ text, current, charIndex, onSelect }: Props) {
+export function TrackedScript({ text, current, charIndex, onSelect, drawn }: Props) {
   const segments = splitScript(text);
   const currentRef = useRef<HTMLButtonElement>(null);
 
@@ -106,6 +108,7 @@ export function TrackedScript({ text, current, charIndex, onSelect }: Props) {
                 text={seg}
                 target={finishing ? seg.length - 1 : charIndex}
                 onFinished={finishing ? () => setShownIndex(current) : undefined}
+                drawn={drawn}
               />
             ) : (
               <PlainPhrase text={seg} />
@@ -158,11 +161,13 @@ function SpokenPhrase({
   text,
   target,
   onFinished,
+  drawn = false,
 }: {
   text: string;
   target: number;
   /** Set while finishing the phrase: called once the star reaches the end. */
   onFinished?: () => void;
+  drawn?: boolean;
 }) {
   // Characters with their string index (target is a string index).
   const chars = Array.from(text).reduce<{ ch: string; at: number }[]>((acc, ch) => {
@@ -189,7 +194,7 @@ function SpokenPhrase({
 
   // Animation state, kept outside React so each frame only touches styles.
   const anim = useRef({
-    pos: 0,
+    pos: drawn ? goal : 0,
     angle: 0,
     spin: 0,
     last: 0,
@@ -344,7 +349,15 @@ function SpokenPhrase({
       draw();
     });
     ro.observe(root);
+    // Late-loading fonts change letter widths without changing the box.
+    let gone = false;
+    document.fonts.ready.then(() => {
+      if (gone) return;
+      measure();
+      draw();
+    });
     return () => {
+      gone = true;
       ro.disconnect();
       cancelAnimationFrame(a.frame);
       a.frame = 0;
