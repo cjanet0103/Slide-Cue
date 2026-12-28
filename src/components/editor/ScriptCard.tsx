@@ -2,7 +2,7 @@
 
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { saveSlideScript } from "@/lib/db";
-import { TrackedScript } from "./TrackedScript";
+import { TrackedScript, WaitingScript } from "./TrackedScript";
 import type { WordingSuggestion } from "@/lib/refine";
 import { PencilIcon } from "@/components/ui/Icons";
 import styles from "./Workspace.module.css";
@@ -25,6 +25,8 @@ interface Props {
   readOnly?: boolean;
   /** Live tracking: the phrase being spoken on this slide (null = not tracking here). */
   trackedIndex?: number | null;
+  /** While following on another slide: this one was already spoken ("past") or comes later. */
+  waiting?: "past" | "next" | null;
   /** Clicking a phrase while tracking corrects the position. */
   onSelectSegment?: (index: number) => void;
   /** Last spoken character in the tracked phrase (-1 = not started). */
@@ -50,6 +52,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
     onRename,
     readOnly = false,
     trackedIndex = null,
+    waiting = null,
     onSelectSegment,
     trackChar = -1,
     suggestions = [],
@@ -234,6 +237,8 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
             charIndex={trackChar}
             onSelect={onSelectSegment}
           />
+        ) : waiting ? (
+          <WaitingScript text={text} past={waiting === "past"} onSelect={() => onFocusSlide(index)} />
         ) : (
           <div
             className={`${styles.scriptView} ${readOnly ? "" : styles.scriptViewEditable}`}

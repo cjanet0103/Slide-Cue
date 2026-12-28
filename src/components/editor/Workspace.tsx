@@ -638,6 +638,9 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                         onFocusSlide={changeSlide}
                         readOnly={rehearsing}
                         trackedIndex={rehearsing && i === current ? tracking.segmentIndex : null}
+                        waiting={
+                          rehearsing && tracking.segmentIndex !== null && i !== current ? (i < current ? "past" : "next") : null
+                        }
                         onSelectSegment={tracking.selectSegment}
                         trackChar={tracking.charIndex}
                         suggestions={rehearsing ? [] : suggestions.filter((sg) => sg.slide === i)}

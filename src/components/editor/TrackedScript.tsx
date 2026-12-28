@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { splitScript } from "@/lib/scriptSegments";
 import styles from "./TrackedScript.module.css";
 
@@ -14,10 +14,41 @@ interface Props {
   onSelect?: (index: number) => void;
 }
 
+/** Words and the spaces between them. keep-all still breaks "30%로" after the %, so each word is a block. */
+const splitWords = (text: string) => text.split(/(\s+)/);
+
+/** A phrase that isn't being spoken, laid out exactly like the one that is. */
+function PlainPhrase({ text }: { text: string }) {
+  return splitWords(text).map((word, i) =>
+    i % 2 ? (
+      <Fragment key={i}>{word}</Fragment>
+    ) : (
+      <span key={i} className={styles.word}>
+        {word}
+      </span>
+    ),
+  );
+}
+
+/** The other slides' scripts while following, so nothing changes size when a slide becomes current. */
+export function WaitingScript({ text, past, onSelect }: { text: string; past: boolean; onSelect: () => void }) {
+  return (
+    <ol className={styles.list} aria-label="대본 구절">
+      {splitScript(text).map((seg, i) => (
+        <li key={i}>
+          <button type="button" className={`${styles.phrase} ${past ? styles.past : ""}`} onClick={onSelect}>
+            <PlainPhrase text={seg} />
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /**
- * The script while tracking. Exactly one phrase is emphasized (soft mint);
- * inside it a mint line runs from the first character to the one being
- * spoken, with the star marker under that character. Everything else is plain.
+ * The script while tracking. On the phrase being spoken, the screen line the
+ * speaker is on is tinted and a thick mint line runs under the words said so
+ * far, with the star at its end. What was said is light grey, what comes is dark grey.
  */
 export function TrackedScript({ text, current, charIndex, onSelect }: Props) {
   const segments = splitScript(text);
@@ -38,15 +69,21 @@ export function TrackedScript({ text, current, charIndex, onSelect }: Props) {
   const finishing = shownIndex !== current;
   const shown = shownIndex;
 
-  // Keep the spoken phrase in the middle of the script list, so the presenter's
-  // eyes can stay in one place (scrolls only that list).
+  // Keep the slide's title and script together in the middle, level with the slide
+  // picture; a script too long to show whole keeps the spoken phrase there instead.
+  // The first slides simply start at the top: there is nothing above to scroll to.
   useEffect(() => {
     const el = currentRef.current;
     const box = el?.closest("[data-script-scroll]") as HTMLElement | null;
     if (!el || !box) return;
-    const boxRect = box.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    box.scrollTo({ top: box.scrollTop + (r.top - boxRect.top) - (boxRect.height - r.height) / 2, behavior: "smooth" });
+    const pane = (box.closest("section") ?? box).getBoundingClientRect();
+    const middle = pane.top + pane.height / 2;
+    // Room above and below the middle that is really visible.
+    const room = 2 * (middle - box.getBoundingClientRect().top);
+    const card = el.closest("ol")?.closest("li");
+    const whole = card && card.getBoundingClientRect().height <= room ? card : el;
+    const r = whole.getBoundingClientRect();
+    box.scrollTo({ top: box.scrollTop + r.top + r.height / 2 - middle, behavior: "smooth" });
   }, [shown]);
 
   if (segments.length === 0) return <p className={styles.empty}>연결된 대본 없음</p>;
@@ -58,7 +95,7 @@ export function TrackedScript({ text, current, charIndex, onSelect }: Props) {
           <button
             ref={i === shown ? currentRef : undefined}
             type="button"
-            className={`${styles.phrase} ${i === shown ? styles.now : ""}`}
+            className={`${styles.phrase} ${i === shown ? styles.now : i < shown ? styles.past : ""}`}
             aria-current={i === shown ? "true" : undefined}
             onClick={() => onSelect?.(i)}
             title="이 구절부터 따라가기"
@@ -71,7 +108,7 @@ export function TrackedScript({ text, current, charIndex, onSelect }: Props) {
                 onFinished={finishing ? () => setShownIndex(current) : undefined}
               />
             ) : (
-              seg
+              <PlainPhrase text={seg} />
             )}
           </button>
         </li>
@@ -95,16 +132,20 @@ const WORD_LEFT = 8;
 const SPIN_DEG_PER_S = 150;
 const SPIN_EASE = 6; // per second; higher = quicker start/stop
 /** Star size. */
-const STAR = 15;
+const STAR = 14;
 /** Progress line thickness and its gap below the text. */
-const LINE = 2;
-const LINE_GAP = 7;
+const LINE = 4;
+const LINE_GAP = 3;
 /** Gap between the end of the line and the star ahead of it. */
 const STAR_GAP = 3;
-/** Gap between the emphasized box and the star waiting on its left. */
-const WAIT_GAP = 6;
+/** Tint around the current screen line: the same on every side, so the text sits in its middle. */
+const TINT = 12;
+/** Gap between the tint and the star waiting on its left. */
+const WAIT_GAP = 5;
 
 type Box = { left: number; right: number; top: number; bottom: number };
+/** One screen line of the phrase: its box and its last character. */
+type Row = Box & { to: number };
 
 /**
  * The phrase being spoken, with the progress line and the star.
@@ -134,6 +175,7 @@ function SpokenPhrase({
   const goal = targetPos < 0 ? 0 : targetPos + 1;
 
   const rootRef = useRef<HTMLSpanElement>(null);
+  const tintRef = useRef<HTMLSpanElement>(null);
   const linesRef = useRef<HTMLSpanElement>(null);
   const starRef = useRef<HTMLSpanElement>(null);
   const spinRef = useRef<HTMLSpanElement>(null);
@@ -153,17 +195,20 @@ function SpokenPhrase({
     last: 0,
     frame: 0,
     boxes: [] as Box[],
-    waitAt: { x: 0, y: 0 },
+    rows: [] as Row[],
+    said: 0,
+    row: null as Row | null,
     done: false,
   });
   const kickRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const root = rootRef.current;
+    const tint = tintRef.current;
     const lines = linesRef.current;
     const star = starRef.current;
     const spin = spinRef.current;
-    if (!root || !lines || !star || !spin) return;
+    if (!root || !tint || !lines || !star || !spin) return;
     const a = anim.current;
 
     const measure = () => {
@@ -174,38 +219,56 @@ function SpokenPhrase({
           ? { left: r.left - base.left, right: r.right - base.left, top: r.top - base.top, bottom: r.bottom - base.top }
           : { left: 0, right: 0, top: 0, bottom: 0 };
       });
-      // Waiting spot: left of the emphasized box, vertically centred on it.
-      const box = (root.closest("button") ?? root).getBoundingClientRect();
-      a.waitAt = {
-        x: box.left - base.left - WAIT_GAP - STAR,
-        y: box.top - base.top + box.height / 2 - STAR / 2,
-      };
+      // Whole screen lines, so digits and Latin letters (another font) don't change their height.
+      a.rows = [];
+      a.boxes.forEach((b, k) => {
+        if (b.right <= b.left) return; // a space at the end of a screen line
+        const row = a.rows[a.rows.length - 1];
+        if (row && b.top < row.bottom - 8) {
+          row.right = Math.max(row.right, b.right);
+          row.top = Math.min(row.top, b.top);
+          row.bottom = Math.max(row.bottom, b.bottom);
+          row.to = k;
+        } else a.rows.push({ ...b, to: k });
+      });
     };
 
     const draw = () => {
       const boxes = a.boxes;
-      if (boxes.length === 0) return;
+      if (a.rows.length === 0) return;
       // The character being drawn and how far into it the line has reached.
       const i = a.pos <= 0 ? 0 : Math.min(boxes.length - 1, Math.ceil(a.pos) - 1);
       const f = a.pos <= 0 ? 0 : Math.min(1, a.pos - i);
       const at = boxes[i];
-      const endX = at.left + f * (at.right - at.left);
 
-      // One bar per screen line, from the first character to the line's end.
-      const rows: Box[] = [];
-      if (a.pos > 0) {
-        for (let k = 0; k <= i; k++) {
-          const b = boxes[k];
-          const right = k === i ? endX : b.right;
-          const row = rows[rows.length - 1];
-          if (row && Math.abs(b.top - row.top) < 4) {
-            row.right = Math.max(row.right, right);
-            row.bottom = Math.max(row.bottom, b.bottom);
-          } else {
-            rows.push({ ...b, right });
-          }
-        }
+      const found = a.rows.findIndex((row) => i <= row.to);
+      const r = found < 0 ? a.rows.length - 1 : found;
+      const now = a.rows[r];
+      // At the end of a screen line the star stays inside the tint.
+      const endX = Math.min(at.left + f * (at.right - at.left), now.right + TINT - STAR - STAR_GAP - 2);
+      if (now !== a.row) {
+        a.row = now;
+        const from = r > 0 ? a.rows[r - 1].to : -1;
+        charRefs.current.forEach((el, k) => el?.classList.toggle(styles.current, k > from && k <= now.to));
       }
+      tint.style.left = `${now.left - TINT}px`;
+      tint.style.top = `${now.top - TINT}px`;
+      tint.style.width = `${now.right - now.left + 2 * TINT}px`;
+      tint.style.height = `${now.bottom - now.top + 2 * TINT}px`;
+
+      // Words said to their end turn grey (only the colour changes, so nothing moves).
+      let said = a.said;
+      while (said < Math.floor(a.pos)) {
+        let end = said;
+        while (end < boxes.length && charRefs.current[end]?.textContent?.trim()) end++;
+        if (end > Math.floor(a.pos)) break;
+        for (let k = said; k < end; k++) charRefs.current[k]?.classList.add(styles.said);
+        said = Math.min(boxes.length, end + 1);
+      }
+      a.said = said;
+
+      // The line: under the words said on this screen line.
+      const rows = a.pos > 0 ? [{ ...now, right: Math.max(now.left, endX) }] : [];
       const bars = Array.from(lines.children) as HTMLSpanElement[];
       rows.forEach((row, k) => {
         let el = bars[k];
@@ -224,13 +287,15 @@ function SpokenPhrase({
       // on the line's height, a small gap after the line's end (on a new screen
       // line it simply appears there).
       let x = endX + STAR_GAP;
-      let y = at.bottom + LINE_GAP + LINE / 2 - STAR / 2;
-      // Not started yet: the star waits outside the box, on its left at mid
+      let y = now.bottom + LINE_GAP + LINE / 2 - STAR / 2;
+      // Not started yet: the star waits outside the tint, on its left at mid
       // height ("this phrase starts here"), and slides in over the first character.
       const t = Math.min(1, Math.max(0, a.pos));
       if (t < 1) {
-        x = a.waitAt.x + (x - a.waitAt.x) * t;
-        y = a.waitAt.y + (y - a.waitAt.y) * t;
+        const waitX = now.left - TINT - WAIT_GAP - STAR;
+        const waitY = (now.top + now.bottom) / 2 - STAR / 2;
+        x = waitX + (x - waitX) * t;
+        y = waitY + (y - waitY) * t;
       }
       star.style.transform = `translate(${x}px, ${y}px)`;
       spin.style.transform = `rotate(${a.angle}deg)`;
@@ -297,16 +362,24 @@ function SpokenPhrase({
 
   return (
     <span ref={rootRef} className={styles.spoken}>
-      {chars.map((c, i) => (
-        <span
-          key={i}
-          ref={(el) => {
-            charRefs.current[i] = el;
-          }}
-        >
-          {c.ch}
-        </span>
-      ))}
+      <span ref={tintRef} className={styles.tint} aria-hidden="true" />
+      {splitWords(text).map((word, w, words) => {
+        const from = Array.from(words.slice(0, w).join("")).length;
+        return (
+          <span key={w} className={w % 2 ? undefined : styles.word}>
+            {Array.from(word).map((ch, k) => (
+              <span
+                key={k}
+                ref={(el) => {
+                  charRefs.current[from + k] = el;
+                }}
+              >
+                {ch}
+              </span>
+            ))}
+          </span>
+        );
+      })}
       <span ref={linesRef} className={styles.overlay} aria-hidden="true" />
       <span ref={starRef} className={styles.star} aria-hidden="true">
         <span ref={spinRef} className={styles.spin}>

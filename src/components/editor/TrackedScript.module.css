@@ -1,42 +1,67 @@
 .list {
   list-style: none;
-  margin: -4px -10px;
+  margin: -2px -10px;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
-/* Every phrase looks like the plain script; only the spoken one is tinted. */
+/* A little bigger than while editing, dark grey: still to come. Same size and weight in every state, so lines never move. */
 .phrase {
   display: block;
   width: 100%;
-  padding: 4px 10px 6px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--rounded-md);
   background: transparent;
   text-align: left;
-  font-size: 17px;
-  line-height: 2.2;
-  color: var(--ink-secondary);
+  font-size: 18px;
+  line-height: 2.1;
+  text-wrap: balance; /* a sentence too long for one line is split evenly */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  color: var(--ink-muted);
   cursor: pointer;
-  transition: background-color 200ms ease;
 }
 
 .phrase:hover {
   background: #fafaf9;
 }
 
-/* The one emphasized phrase: soft mint, same weight (so lines never reflow). */
+/* The phrase being spoken; its current screen line is tinted (.tint). */
 .now,
 .now:hover {
-  background: var(--highlight-bg);
+  background: transparent;
+}
+
+.current {
   color: var(--ink);
+}
+
+/* Already said. */
+.past,
+.said {
+  color: var(--ink-faint);
+}
+
+.word {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* Behind the text of the screen line being spoken. */
+.tint {
+  position: absolute;
+  z-index: -1;
+  border-radius: var(--rounded-md);
+  background: var(--highlight-bg);
 }
 
 /* Block, so the overlay below is positioned against this phrase's box. */
 .spoken {
   position: relative;
+  isolation: isolate;
   display: block;
 }
 
@@ -50,7 +75,7 @@
 /* Rounded ends; moved every frame from script, so no CSS transitions. */
 .line {
   position: absolute;
-  height: 2px;
+  height: 4px;
   border-radius: 999px;
   background: #00fcb4;
 }
@@ -60,16 +85,16 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   pointer-events: none;
   will-change: transform;
 }
 
 .spin {
   display: block;
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   will-change: transform;
 }
 

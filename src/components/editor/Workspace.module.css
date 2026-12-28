@@ -886,9 +886,8 @@
   padding-bottom: 88px;
 }
 
-/* Following speech: room above the first phrase and below the last, so both can sit in the middle. */
+/* Following speech: room below the last slide's script, so it can sit in the middle too. */
 .scriptScrollCentered {
-  padding-top: 45vh;
   padding-bottom: 50vh;
 }
 
