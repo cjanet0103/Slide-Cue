@@ -88,7 +88,12 @@ function MaskedClock({ className, value, masked }: { className: string; value: s
   return (
     <span className={`${className} ${styles.clockValue}`} data-masked={masked || undefined}>
       <span className={styles.clockReal} aria-hidden={masked || undefined}>
-        {value}
+        {/* Albert Sans has no equal-width digits, so each one gets a cell: the clock doesn't shift on a 1 */}
+        {[...value].map((ch, i) => (
+          <span key={i} className={ch === ":" ? undefined : styles.clockDigit}>
+            {ch}
+          </span>
+        ))}
       </span>
       {masked && (
         <span className={styles.clockMask} aria-label="숨김">
@@ -746,7 +751,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                     aria-label="대본 고치기"
                     title="대본 고치기"
                   >
-                    <PencilIcon width={20} height={20} />
+                    <PencilIcon width={22} height={22} />
                   </button>
                 )}
                 <button
@@ -757,7 +762,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                   aria-label={rehearsal.paused ? "재개" : "일시정지"}
                   title={rehearsal.paused ? "재개" : "일시정지"}
                 >
-                  {rehearsal.paused ? <PlayIcon width={20} height={20} /> : <PauseIcon width={20} height={20} />}
+                  {rehearsal.paused ? <PlayIcon width={22} height={22} /> : <PauseIcon width={28} height={28} />}
                 </button>
                 <button
                   type="button"
@@ -767,7 +772,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                   aria-label={rehearsal.saving ? "저장 중" : "종료"}
                   title={rehearsal.saving ? "저장 중…" : "종료"}
                 >
-                  <StopIcon width={20} height={20} />
+                  <StopIcon width={22} height={22} />
                 </button>
               </>
             ) : (

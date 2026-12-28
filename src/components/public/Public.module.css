@@ -1,35 +1,27 @@
 /*
- * Public pages. Direction: frontend-design skill (.claude/skills/frontend-design) + the user's notes:
- * white page, black ink, one sans family (the app's), left aligned, no eyebrow pills / dark band /
- * card grid. Vivid mint marks only what moves or changed (tracking line and star, live dot, 2nd-run bars,
- * adopted wording, 대본에 반영); picture panels and the closing band are one soft solid mint (#ECFAF5 —
- * no gradient: the frontend-design skill lists gradient washes as a generated-page tell) with white
- * cards lifted by a faint green shadow; icon dots and the flow line stay neutral grey.
- *
- *   Ink       #000000        Graphite #5C5C5C      Rule #E9E9E9
- *   Mint      #00FCB4  line, star, live bar       Green #08735B  icons, numbers, links
- *   Mint 2    #D2F6EE  icon dots, 2nd-run bars     Mint 3 #ECFAF5  stages, band
+ * Public pages: white page, black ink, one sans family, left aligned, no eyebrow pills / dark band.
+ * The key colour marks only what moves or changed (tracking line and star, live dot, 2nd-run bars,
+ * adopted wording, 대본에 반영). Values come from src/app/tokens.css.
  */
 .page {
-  --ink-0: #000000;
-  --graphite: #5c5c5c;
-  --rule: #e9e9e9;
-  --mint: #00fcb4;
-  --mint-2: #d2f6ee;
-  --mint-3: #ecfaf5;
-  --green: #08735b;
-  --faded: #a3a3a3;
-  --panel: var(--mint-3);
-  /* white cards on the mint panels: a faint green-tinted lift instead of a gradient */
-  --lift: 0 1px 2px rgba(8, 115, 91, 0.06), 0 8px 24px rgba(8, 115, 91, 0.07);
+  --ink-0: var(--color-on-surface);
+  --graphite: var(--color-secondary);
+  --rule: var(--color-border);
+  --mint: var(--color-primary);
+  --mint-2: var(--color-raised-hover);
+  --mint-3: var(--color-raised);
+  --green: var(--color-on-surface);
+  --faded: var(--color-secondary);
+  --panel: var(--color-raised);
+  --lift: var(--shadow-sm);
 
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--color-surface);
   color: var(--ink-0);
   font-family: var(--font-sans);
-  font-size: 17px;
+  font-size: var(--text-body-l);
   line-height: 1.6;
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -62,9 +54,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
+  font-size: var(--text-body-l);
   font-weight: 700;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.02em;
   color: var(--ink-0);
   text-decoration: none;
 }
@@ -76,7 +68,7 @@
 }
 
 .navLink {
-  font-size: 15px;
+  font-size: var(--text-body-s);
   color: var(--graphite);
   text-decoration: none;
 }
@@ -86,7 +78,7 @@
 }
 
 .navButton {
-  font-size: 15px;
+  font-size: var(--text-body-s);
   font-weight: 600;
   color: var(--ink-0);
   text-decoration: none;
@@ -110,21 +102,21 @@
   flex-shrink: 0;
   height: 48px;
   padding: 0 22px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: var(--ink-0);
-  color: #fff;
-  font-size: 16px;
+  color: var(--color-surface);
+  font-size: var(--text-body-m);
   font-weight: 600;
   text-decoration: none;
   transition: background 120ms ease;
 }
 
 .primary:hover {
-  background: #262626;
+  background: var(--gray-600);
 }
 
 .textLink {
-  font-size: 16px;
+  font-size: var(--text-body-m);
   font-weight: 500;
   color: var(--green);
   text-decoration: underline;
@@ -149,10 +141,10 @@
 
 .heroTitle {
   margin: 0 0 28px;
-  font-size: 68px;
+  font-size: var(--text-heading-l);
   font-weight: 700;
   line-height: 1.22;
-  letter-spacing: -2.8px;
+  letter-spacing: -0.02em;
 }
 
 /* the tracking line, drawn once under "발표 연습" */
@@ -196,7 +188,7 @@
 .heroText {
   max-width: 540px;
   margin: 0 0 40px;
-  font-size: 19px;
+  font-size: var(--text-heading-xs);
   line-height: 1.65;
   color: var(--graphite);
 }
@@ -204,13 +196,13 @@
 /* ---- hero demo: only the script being followed, with the rehearsal clocks above ---- */
 .demoStage {
   padding: 48px;
-  border-radius: 24px;
+  border-radius: var(--radius-lg);
   background: var(--panel);
 }
 
 .demo {
-  border-radius: 16px;
-  background: #fff;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   box-shadow: var(--lift);
   overflow: hidden;
 }
@@ -221,7 +213,7 @@
   gap: 8px;
   padding: 16px 28px;
   border-bottom: 1px solid var(--rule);
-  font-size: 14px;
+  font-size: var(--text-caption);
   color: var(--graphite);
   font-variant-numeric: tabular-nums;
 }
@@ -252,7 +244,7 @@
 
 /* the app's own script view, a little larger for the page */
 .demoScript button {
-  font-size: 20px;
+  font-size: var(--text-heading-xs);
 }
 
 /* ---- section rhythm ---- */
@@ -262,10 +254,10 @@
 
 .blockTitle {
   margin: 0 0 40px;
-  font-size: 36px;
+  font-size: var(--text-heading-m);
   font-weight: 700;
   line-height: 1.3;
-  letter-spacing: -1.3px;
+  letter-spacing: -0.02em;
 }
 
 /* icon in a quiet grey dot (problems, features) */
@@ -277,7 +269,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #f1f1f0;
+  background: var(--color-raised);
   color: var(--ink-0);
 }
 
@@ -293,10 +285,10 @@
 
 .problem p {
   margin: 16px 0 0;
-  font-size: 18px;
+  font-size: var(--text-body-l);
   font-weight: 500;
   line-height: 1.55;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.02em;
 }
 
 /* features: words on one side, a picture on the other, alternating */
@@ -314,10 +306,10 @@
 
 .featureTitle {
   margin: 20px 0 14px;
-  font-size: 32px;
+  font-size: var(--text-heading-m);
   font-weight: 700;
   line-height: 1.32;
-  letter-spacing: -1.1px;
+  letter-spacing: -0.02em;
 }
 
 .featureText {
@@ -329,7 +321,7 @@
 .featureArt {
   margin: 0;
   padding: 36px;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   background: var(--panel);
 }
 
@@ -338,7 +330,7 @@
   display: flex;
   gap: 18px;
   margin-bottom: 20px;
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--graphite);
 }
 
@@ -356,7 +348,7 @@
 }
 
 .keyA {
-  background: #d6d6d6;
+  background: var(--gray-300);
 }
 
 .keyB {
@@ -369,8 +361,8 @@
   gap: 22px;
   margin: 0;
   padding: 22px 24px;
-  border-radius: 14px;
-  background: #fff;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   box-shadow: var(--lift);
   list-style: none;
 }
@@ -380,7 +372,7 @@
   grid-template-columns: 68px minmax(0, 1fr) 76px;
   align-items: center;
   gap: 14px;
-  font-size: 14px;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 
@@ -402,7 +394,7 @@
 }
 
 .barA {
-  background: #dcdcdc;
+  background: var(--gray-300);
 }
 
 .barB {
@@ -419,7 +411,7 @@
 
 .compareDelta em {
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--green);
 }
@@ -437,8 +429,8 @@
   flex-direction: column;
   gap: 14px;
   padding: 18px 20px 22px;
-  border-radius: 14px;
-  background: #fff;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   box-shadow: var(--lift);
 }
 
@@ -446,16 +438,16 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--graphite);
 }
 
 .screenScript {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--text-body-l);
   line-height: 2;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.02em;
 }
 
 .screenDone {
@@ -471,12 +463,12 @@
 
 .screenStar {
   margin-left: 2px;
-  font-size: 12px;
-  color: #00d79a;
+  font-size: var(--text-caption);
+  color: var(--color-primary);
 }
 
 .screenSlide {
-  background: #fff;
+  background: var(--color-surface);
 }
 
 /* keep the star on the same line as its last word */
@@ -493,13 +485,13 @@
   min-height: 96px;
   padding: 16px;
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
 .slideThumb span {
   height: 8px;
   border-radius: 4px;
-  background: #ececec;
+  background: var(--color-border);
 }
 
 .slideThumb span:first-child {
@@ -526,19 +518,19 @@
   gap: 6px;
   margin: 0;
   padding: 16px 20px;
-  border-radius: 14px;
-  font-size: 17px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-body-l);
   line-height: 1.55;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.02em;
 }
 
 .bubbleOld {
   margin-right: 48px;
-  background: #fff;
+  background: var(--color-surface);
   box-shadow: var(--lift);
   color: var(--faded);
   text-decoration: line-through;
-  text-decoration-color: #cfcfcf;
+  text-decoration-color: var(--gray-300);
 }
 
 .bubbleNew {
@@ -551,7 +543,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--graphite);
   text-decoration: none;
@@ -567,11 +559,11 @@
   gap: 6px;
   align-self: flex-end;
   padding: 7px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--mint);
-  font-size: 14px;
+  font-size: var(--text-caption);
   font-weight: 600;
-  color: #04261d;
+  color: var(--color-on-primary);
 }
 
 /* flow: four icons joined by a hairline */
@@ -592,7 +584,7 @@
   left: 28px;
   right: calc(25% - 4px);
   height: 1px;
-  background: #dcdcdc;
+  background: var(--gray-300);
 }
 
 .flowStep {
@@ -605,22 +597,22 @@
   justify-content: center;
   width: 56px;
   height: 56px;
-  border: 1px solid #dcdcdc;
+  border: 1px solid var(--gray-300);
   border-radius: 50%;
-  background: #fff;
+  background: var(--color-surface);
   color: var(--ink-0);
 }
 
 .flowTitle {
   margin: 18px 0 6px;
-  font-size: 19px;
+  font-size: var(--text-heading-xs);
   font-weight: 700;
-  letter-spacing: -0.4px;
+  letter-spacing: -0.02em;
 }
 
 .flowText {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-body-s);
   line-height: 1.55;
   color: var(--graphite);
 }
@@ -647,7 +639,7 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--color-surface);
   color: var(--ink-0);
 }
 
@@ -657,14 +649,14 @@
 
 .bandTitle {
   margin: 0 0 4px;
-  font-size: 24px;
+  font-size: var(--text-heading-s);
   font-weight: 700;
-  letter-spacing: -0.7px;
+  letter-spacing: -0.02em;
 }
 
 .bandText {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-body-m);
   color: var(--graphite);
 }
 
@@ -685,7 +677,7 @@
   gap: 8px;
   padding-top: 28px;
   padding-bottom: 28px;
-  font-size: 14px;
+  font-size: var(--text-caption);
   color: var(--graphite);
 }
 
@@ -709,15 +701,15 @@
 
 .articleTitle {
   margin: 0 0 24px;
-  font-size: 44px;
+  font-size: var(--text-heading-l);
   font-weight: 700;
   line-height: 1.3;
-  letter-spacing: -1.6px;
+  letter-spacing: -0.02em;
 }
 
 .articleLead {
   margin: 0;
-  font-size: 19px;
+  font-size: var(--text-heading-xs);
   line-height: 1.65;
   color: var(--graphite);
 }
@@ -741,10 +733,10 @@
 /* a real sequence, so it is numbered */
 .guideStepTitle {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--text-heading-xs);
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -0.4px;
+  letter-spacing: -0.02em;
 }
 
 .guideStepTitle::before {
@@ -756,8 +748,8 @@
   height: 28px;
   margin-bottom: 10px;
   border-radius: 50%;
-  background: #f1f1f0;
-  font-size: 13px;
+  background: var(--color-raised);
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--ink-0);
 }
@@ -774,9 +766,9 @@
 
 .faqTitle {
   margin: 0 0 8px;
-  font-size: 28px;
+  font-size: var(--text-heading-m);
   font-weight: 700;
-  letter-spacing: -0.8px;
+  letter-spacing: -0.02em;
 }
 
 .faq {
@@ -792,7 +784,7 @@
 }
 
 .faqItem dt {
-  font-size: 18px;
+  font-size: var(--text-body-l);
   font-weight: 600;
   line-height: 1.45;
 }
@@ -812,8 +804,8 @@
   }
 
   .heroTitle {
-    font-size: 52px;
-    letter-spacing: -2px;
+    font-size: var(--text-heading-l);
+    letter-spacing: -0.02em;
   }
 
   .demoStage {

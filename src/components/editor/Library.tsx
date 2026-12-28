@@ -102,6 +102,20 @@ function Cover({ project }: { project: Project }) {
   );
 }
 
+/** A paper folder lying flat: back sheet with its tab, front sheet, three score lines at the spine. */
+function FolderArt() {
+  return (
+    <svg viewBox="0 0 120 80" className={styles.folder} aria-hidden="true">
+      <path
+        className={styles.folderBack}
+        d="M10 0h29a5 5 0 0 1 3.7 1.6l3.6 4a5 5 0 0 0 3.7 1.6H116a4 4 0 0 1 4 4V70a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4z"
+      />
+      <rect className={styles.folderFront} y="14" width="114" height="66" rx="4" />
+      <path className={styles.folderCrease} d="M0 67.5h114M0 71h114M0 74.5h114" />
+    </svg>
+  );
+}
+
 type Dialog =
   | { type: "info" | "deleteDeck" | "newFolderFor"; deck: Project }
   | { type: "renameFolder" | "deleteFolder"; folder: Folder };
@@ -248,7 +262,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
 
         <ul className={styles.grid} aria-label="폴더와 발표">
           {!searching && (
-            <li className={styles.newItem}>
+            <li>
               {folder ? (
                 // No folders inside a folder, so there is nothing to choose.
                 <button type="button" className={styles.newCard} onClick={onNewDeck}>
@@ -262,8 +276,8 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
           {shownFolders.map((f) => (
             <li key={f.id} className={styles.deck}>
               <button type="button" className={styles.card} onClick={() => onOpenFolder(f.id)}>
-                <span className={`${styles.cover} ${styles.folderCover}`}>
-                  <FolderIcon width={52} height={52} fill="currentColor" />
+                <span className={styles.cover}>
+                  <FolderArt />
                 </span>
                 <span className={styles.cardName}>{f.name}</span>
                 <span className={styles.cardMeta}>

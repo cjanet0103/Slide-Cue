@@ -14,13 +14,13 @@
 
 .emptyTitle {
   margin: 0 0 var(--space-xs);
-  font-size: 18px;
+  font-size: var(--text-body-l);
   font-weight: 600;
 }
 
 .emptyText {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-body-s);
   color: var(--ink-muted);
 }
 
@@ -45,7 +45,7 @@
   gap: 6px;
   margin: -4px 0 0;
   padding: 0 40px var(--space-sm) 0;
-  font-size: 13px;
+  font-size: var(--text-caption);
   line-height: 1.5;
   color: var(--ink-muted);
 }
@@ -85,16 +85,16 @@
   display: inline-flex;
   align-items: center;
   padding: 5px 11px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--brand-pill);
-  font-size: 15px;
+  font-size: var(--text-body-s);
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .headDate {
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -109,16 +109,16 @@
 
 /* Small grey column name ("총 시간") above a time */
 .colLabel {
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
   color: var(--ink-faint);
   white-space: nowrap;
 }
 
 .headTotal {
-  font-size: 20px;
+  font-size: var(--text-heading-xs);
   font-weight: 700;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.02em;
   color: var(--primary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -171,7 +171,7 @@
 
 .cardText {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-caption);
   line-height: 1.5;
   color: var(--ink);
 }
@@ -184,7 +184,7 @@
   border: 0;
   background: transparent;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-caption);
   line-height: 1.5;
   color: var(--ink);
   resize: none;
@@ -205,7 +205,7 @@
   padding: 2px 6px;
   border: 0;
   background: transparent;
-  font-size: 12px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
   cursor: pointer;
 }
@@ -225,7 +225,7 @@
 
 .cardDanger {
   font-weight: 600;
-  color: #c4352b;
+  color: var(--color-error-line);
 }
 
 /* ---- Parts → slides ---- */
@@ -249,7 +249,7 @@
   border: 0;
   background: transparent;
   text-align: left;
-  font-size: 15px;
+  font-size: var(--text-body-s);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -286,7 +286,7 @@
 }
 
 .partTarget {
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
   white-space: nowrap;
 }
@@ -298,14 +298,14 @@
 .partDelta {
   min-width: 64px;
   text-align: right;
-  font-size: 14px;
+  font-size: var(--text-caption);
   white-space: nowrap;
 }
 
 .restTitle {
   margin: 0;
   padding: 12px 0 4px 26px;
-  font-size: 14px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--ink-muted);
 }
@@ -325,7 +325,7 @@
   align-items: center;
   gap: var(--space-sm);
   padding: 8px 0;
-  font-size: 15px;
+  font-size: var(--text-body-s);
   font-variant-numeric: tabular-nums;
 }
 
@@ -343,7 +343,9 @@
 }
 
 .slideNo {
-  font-size: 13px;
+  flex-shrink: 0;
+  min-width: 1.3em; /* a 1 is narrow: keeps the names in one column */
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--ink-faint);
 }
@@ -386,7 +388,7 @@
 .othersTitle {
   flex: 1;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--ink-faint);
 }
@@ -424,7 +426,7 @@
 }
 
 .otherNo {
-  font-size: 14px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--ink);
 }
@@ -434,12 +436,12 @@
 }
 
 .otherDate {
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
 }
 
 .otherTotal {
-  font-size: 14px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--primary);
 }
@@ -483,7 +485,7 @@
   border-radius: var(--rounded-md);
   background: transparent;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
   cursor: pointer;
 }
@@ -509,7 +511,7 @@
   border-radius: var(--rounded-md);
   background: var(--brand-softer);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-caption);
   color: var(--ink);
   text-align: left;
   cursor: pointer;

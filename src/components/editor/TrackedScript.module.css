@@ -8,7 +8,7 @@
   min-height: 48px; /* as tall as an empty script when not following */
 }
 
-/* Dark grey: still to come. Same size and weight in every state, so lines never move. */
+/* Black: still to come. Same size and weight in every state, so lines never move. */
 .phrase {
   display: block;
   width: 100%;
@@ -17,17 +17,17 @@
   border-radius: var(--rounded-md);
   background: transparent;
   text-align: left;
-  font-size: 18px;
+  font-size: var(--text-body-l);
   line-height: 2.1;
   text-wrap: balance; /* a sentence too long for one line is split evenly */
   word-break: keep-all;
   overflow-wrap: break-word;
-  color: var(--ink-muted);
+  color: var(--color-on-surface);
   cursor: pointer;
 }
 
 .phrase:hover {
-  background: #fafaf9;
+  background: var(--color-raised);
 }
 
 /* Not following: just text. */
@@ -84,7 +84,7 @@
   position: absolute;
   inset: calc(50% - 14px) -6px auto -5px;
   height: 24px;
-  background: linear-gradient(#b9d2ca 1px, #cfe1db 1px 23px, #b9d2ca 23px);
+  background: linear-gradient(var(--color-raised-pressed) 1px, var(--color-raised-hover) 1px 23px, var(--color-raised-pressed) 23px);
   clip-path: polygon(
     0 0, 100% 0, calc(100% - 2px) 12.5%, 100% 25%, calc(100% - 2px) 37.5%, 100% 50%, calc(100% - 2px) 62.5%,
     100% 75%, calc(100% - 2px) 87.5%, 100% 100%, 0 100%, 2px 87.5%, 0 75%, 2px 62.5%, 0 50%, 2px 37.5%, 0 25%, 2px 12.5%
@@ -118,7 +118,7 @@
   position: absolute;
   height: 4px;
   border-radius: 999px;
-  background: #00fcb4;
+  background: var(--color-primary);
 }
 
 /* Placed with transform (cheap to change every frame). */
@@ -147,6 +147,6 @@
 .empty {
   min-height: 44px;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-body-s);
   color: var(--ink-faint);
 }

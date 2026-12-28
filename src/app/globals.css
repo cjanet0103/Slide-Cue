@@ -1,60 +1,51 @@
-/* Design tokens: layout/type from DESIGN-notion (1).md, colors = SlideCue brand */
 :root {
-  /* Brand: vivid mint fill for main actions (dark text), soft mints for highlights
-     and selected list items, deep green for accent text/lines. */
-  --brand: #00fcb4;
-  --brand-active: #00dca0;
-  --on-brand: #04261d;
-  --brand-vivid: #00fcb4;
-  /* Selected / hovered items in lists (e.g. 1번째 연습) */
-  --brand-pill: #d2f6ee;
-  --brand-soft: #d1f6ec;
-  --brand-softer: #ecfaf5;
-  --brand-deep: #08735b;
+  /* The names the components already use, pointed at the design tokens in tokens.css. */
+  --brand: var(--color-primary);
+  --brand-active: var(--color-primary-pressed);
+  --on-brand: var(--color-on-primary);
+  --brand-vivid: var(--color-primary);
+  --brand-pill: var(--color-raised);
+  --brand-soft: var(--color-raised-hover);
+  --brand-softer: var(--color-raised);
+  --brand-deep: var(--color-on-surface);
 
-  /* Accent used for links, focus, active numbers/titles */
-  --primary: var(--brand-deep);
-  --primary-active: #065c49;
-  --secondary: #213183;
-  /* Text on dark (ink) fills */
-  --on-primary: #ffffff;
-  --canvas: #ffffff;
-  --canvas-soft: #f6f5f4;
-  --surface: #ffffff;
-  --ink: rgba(0, 0, 0, 0.95);
-  --ink-secondary: #31302e;
-  --ink-muted: #615d59;
-  --ink-faint: #a39e98;
-  --hairline: #e6e6e6;
-  --input-border: #dddddd;
-  --accent-orange: #dd5b00;
-  --accent-green: #1aae39;
-  --danger-bg: #fdf0e7;
-  /* Live-tracking highlight (stage 4) */
-  --highlight-bg: #e2fcf6;
+  --primary: var(--color-on-surface);
+  --primary-active: var(--color-on-surface);
+  --on-primary: var(--color-inverse);
+  --canvas: var(--color-neutral);
+  --canvas-soft: var(--color-raised);
+  --surface: var(--color-surface);
+  --ink: var(--color-on-surface);
+  --ink-secondary: var(--color-on-surface);
+  --ink-muted: var(--color-secondary);
+  --ink-faint: var(--color-secondary);
+  --hairline: var(--color-border);
+  --input-border: var(--color-outline);
+  --accent-orange: var(--color-error-line);
+  --danger-bg: var(--color-surface);
+  --highlight-bg: var(--color-raised);
+  --scrim: rgba(17, 17, 17, 0.32);
 
-  --rounded-xs: 4px;
-  --rounded-sm: 5px;
-  --rounded-md: 8px;
-  --rounded-lg: 12px;
-  --rounded-xl: 16px;
+  --rounded-xs: var(--radius-sm);
+  --rounded-sm: var(--radius-sm);
+  --rounded-md: var(--radius-sm);
+  --rounded-lg: var(--radius-md);
+  --rounded-xl: var(--radius-lg);
   --rounded-full: 9999px;
 
-  --space-xxs: 4px;
-  --space-xs: 8px;
-  --space-sm: 12px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 28px;
-  --space-xxl: 32px;
+  --space-xxs: var(--spacing-4);
+  --space-xs: var(--spacing-8);
+  --space-sm: var(--spacing-12);
+  --space-md: var(--spacing-16);
+  --space-lg: var(--spacing-24);
+  --space-xl: var(--spacing-32);
+  --space-xxl: var(--spacing-32);
 
-  --shadow-1: rgba(0, 0, 0, 0.01) 0 0.175px 1.041px, rgba(0, 0, 0, 0.02) 0 0.8px 2.925px,
-    rgba(0, 0, 0, 0.027) 0 2.025px 7.847px, rgba(0, 0, 0, 0.04) 0 4px 18px;
-  --shadow-2: rgba(0, 0, 0, 0.01) 0 1px 3px, rgba(0, 0, 0, 0.02) 0 3px 7px,
-    rgba(0, 0, 0, 0.02) 0 7px 15px, rgba(0, 0, 0, 0.04) 0 14px 28px, rgba(0, 0, 0, 0.05) 0 23px 52px;
+  --shadow-1: var(--shadow-sm);
+  --shadow-2: var(--shadow-md);
 
-  --font-sans: "Inter Variable", "Noto Sans KR Variable", -apple-system, system-ui, "Segoe UI",
-    "Apple SD Gothic Neo", "Malgun Gothic", Helvetica, Arial, sans-serif;
+  --font-sans: var(--font-digits), var(--font-text), -apple-system, system-ui, "Apple SD Gothic Neo",
+    "Malgun Gothic", sans-serif;
 }
 
 * {
@@ -68,10 +59,10 @@ body {
 }
 
 body {
-  background: var(--canvas-soft);
+  background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: var(--text-body-m);
   line-height: 1.5;
   font-feature-settings: "lnum", "locl";
   -webkit-font-smoothing: antialiased;
@@ -102,7 +93,7 @@ select {
 }
 
 :focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 

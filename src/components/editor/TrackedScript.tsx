@@ -469,11 +469,11 @@ function SpokenPhrase({
   );
 }
 
-/** The SlideCue mint asterisk (eight arms, square ends). */
+/** The SlideCue asterisk (eight arms, square ends). */
 function StarIcon() {
   return (
     <svg width={STAR} height={STAR} viewBox="0 0 24 24" aria-hidden="true">
-      <g stroke="#00FCB4" strokeWidth="3.4" strokeLinecap="butt">
+      <g stroke="var(--color-primary)" strokeWidth="3.4" strokeLinecap="butt">
         <path d="M12 1.5v21M1.5 12h21M4.6 4.6l14.8 14.8M19.4 4.6L4.6 19.4" />
       </g>
     </svg>

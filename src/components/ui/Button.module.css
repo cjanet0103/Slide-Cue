@@ -3,8 +3,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-xs);
-  min-height: 40px;
-  font-size: 16px;
+  min-height: var(--control-height);
+  font-size: var(--text-body-m);
   font-weight: 500;
   line-height: 1.5;
   border: 1px solid transparent;
@@ -24,8 +24,10 @@
   margin-left: -4px;
 }
 
-.button:disabled {
-  opacity: 0.5;
+.button.button:disabled {
+  background: var(--color-raised);
+  border-color: transparent;
+  color: var(--color-disabled);
   cursor: not-allowed;
 }
 
@@ -33,17 +35,17 @@
   transform: scale(0.97);
 }
 
-/* Main action: pill in brand mint with dark text (white on mint is hard to read) */
+/* Main action: the key colour with dark text (white on it is hard to read) */
 .primary {
   background: var(--brand);
   color: var(--on-brand);
   font-weight: 600;
-  border-radius: var(--rounded-full);
+  border-radius: var(--radius-sm);
   padding: 8px 20px;
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--brand-active);
+  background: var(--color-primary-hover);
 }
 
 .primary:active:not(:disabled) {
@@ -51,30 +53,37 @@
 }
 
 .secondary {
-  background: var(--surface);
+  background: var(--color-raised);
   color: var(--ink);
-  border-radius: var(--rounded-full);
+  border-radius: var(--radius-sm);
   padding: 8px 20px;
-  box-shadow: var(--shadow-1);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--color-raised-hover);
+}
+
+.secondary:active:not(:disabled) {
+  background: var(--color-raised-pressed);
 }
 
 /* Utility / nav buttons: tighter 8px radius with hairline */
 .utility {
   background: var(--surface);
   color: var(--ink);
-  border-color: var(--hairline);
+  border-color: var(--color-outline);
   border-radius: var(--rounded-md);
   padding: 4px 14px;
 }
 
-/* A question's two answers (종료, 설치): go back in grey, go ahead in mint */
+/* A question's two answers (종료, 설치): go back in grey, go ahead in the key colour */
 .soft,
 .accept,
 .danger {
-  min-height: 38px;
+  min-height: var(--control-height);
   padding: 4px 16px;
-  border-radius: 10px;
-  font-size: 14px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -84,7 +93,7 @@
 }
 
 .soft:hover:not(:disabled) {
-  background: #eeedeb;
+  background: var(--color-raised-hover);
 }
 
 .accept {
@@ -93,17 +102,24 @@
 }
 
 .accept:hover:not(:disabled) {
-  background: var(--brand-active);
+  background: var(--color-primary-hover);
+}
+
+.accept:active:not(:disabled) {
+  background: var(--color-primary-pressed);
 }
 
 /* Deleting for good */
 .danger {
-  background: var(--danger-bg);
-  color: #793400;
+  background: var(--color-surface);
+  border-color: var(--color-error-line);
+  color: var(--color-error-line);
 }
 
 .danger:hover:not(:disabled) {
-  background: #fae3d3;
+  background: var(--color-error);
+  border-color: var(--color-error);
+  color: var(--color-on-primary);
 }
 
 .ghost {
@@ -114,5 +130,5 @@
 }
 
 .ghost:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.04);
+  background: var(--color-raised);
 }

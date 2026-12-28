@@ -1,4 +1,7 @@
+/* One grid: heading, search, notices, chips and cards share the same left and right edges. */
 .page {
+  --edge: var(--spacing-32);
+  --page-max: calc(1320px + 2 * var(--edge));
   height: 100%;
   overflow-y: auto;
 }
@@ -8,12 +11,13 @@
   top: 0;
   z-index: 1;
   background: var(--canvas);
-  padding: var(--space-md) var(--space-lg);
+  max-width: var(--page-max);
+  padding: var(--spacing-16) var(--edge);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  min-height: 60px;
+  min-height: 76px;
 }
 
 .heading {
@@ -21,9 +25,9 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 20px;
+  font-size: var(--text-heading-xs);
   font-weight: 600;
-  letter-spacing: -0.125px;
+  letter-spacing: -0.02em;
 }
 
 .heading svg {
@@ -56,16 +60,17 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  width: min(240px, 45%);
-  height: 38px;
-  padding: 0 var(--space-md);
-  border: 1px solid var(--hairline);
-  border-radius: var(--rounded-full);
+  width: min(280px, 45%);
+  height: var(--control-height);
+  padding: 0 var(--spacing-16);
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-sm);
   color: var(--ink-faint);
 }
 
 .search:focus-within {
-  border-color: var(--ink-muted);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .search svg {
@@ -79,7 +84,7 @@
   outline: none;
   background: transparent;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-body-s);
   color: var(--ink);
 }
 
@@ -101,7 +106,7 @@
 }
 
 .search button:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--color-raised);
 }
 
 .noResult {
@@ -111,7 +116,7 @@
   gap: var(--space-sm);
   margin: 0;
   padding-top: 20vh;
-  font-size: 16px;
+  font-size: var(--text-body-m);
   color: var(--ink-muted);
   text-align: center;
   overflow-wrap: anywhere;
@@ -126,7 +131,8 @@
 }
 
 .body {
-  padding: var(--space-xs) var(--space-lg) var(--space-xxl);
+  max-width: var(--page-max);
+  padding: var(--spacing-8) var(--edge) var(--spacing-48);
 }
 
 .notice {
@@ -138,9 +144,8 @@
   border-radius: var(--rounded-lg);
   padding: var(--space-sm) var(--space-md);
   margin-bottom: var(--space-lg);
-  font-size: 15px;
+  font-size: var(--text-body-s);
   color: var(--ink-secondary);
-  max-width: 1080px;
 }
 
 .notice p {
@@ -154,13 +159,12 @@
 }
 
 .failed {
-  max-width: 1080px;
   margin: 0 0 var(--space-md);
   padding: var(--space-xs) var(--space-sm);
   border-radius: var(--rounded-md);
   background: var(--danger-bg);
-  font-size: 14px;
-  color: #793400;
+  font-size: var(--text-caption);
+  color: var(--color-error-line);
 }
 
 /* 발표 상황별로 보기 */
@@ -172,12 +176,13 @@
 }
 
 .kind {
-  padding: 5px 12px;
-  border: 1px solid var(--hairline);
+  min-height: var(--control-height-sm);
+  padding: 4px 16px;
+  border: 1px solid var(--color-outline);
   border-radius: var(--rounded-full);
   background: var(--surface);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-caption);
   color: var(--ink-muted);
   cursor: pointer;
 }
@@ -201,8 +206,8 @@
 /* ⋮ beside the two text lines, outside the card's own button */
 .cardMenu {
   position: absolute;
-  right: -6px;
-  bottom: 10px;
+  right: -8px; /* the dots, not their button, end on the card's edge */
+  bottom: 8px;
 }
 
 .grid {
@@ -210,25 +215,18 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-lg) var(--space-md);
-  max-width: 1320px;
+  grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
+  gap: var(--spacing-32) var(--spacing-24);
 }
 
-/* As tall as the cards beside it, down to the bottom of their date's letters */
-.newItem,
 .newWrap {
   display: flex;
   width: 100%;
 }
 
-.newItem {
-  padding-bottom: 4px;
-}
-
 .newCard {
   width: 100%;
-  aspect-ratio: 16 / 10.5;
+  aspect-ratio: 16 / 9; /* the same box as a slide cover or a folder */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -238,13 +236,13 @@
   border-radius: var(--rounded-lg);
   background: var(--canvas-soft);
   color: var(--ink-secondary);
-  font-size: 16px;
+  font-size: var(--text-body-m);
   cursor: pointer;
   transition: background-color 120ms ease;
 }
 
 .newCard:hover:not(:disabled) {
-  background: #efeeec;
+  background: var(--color-raised-hover);
 }
 
 .newCard:disabled {
@@ -279,9 +277,23 @@
   transition: box-shadow 120ms ease;
 }
 
-/* Light, so the slides stay the first thing seen */
-.folderCover {
-  color: #b5b1ac;
+.folder {
+  width: 52%;
+  height: auto;
+}
+
+.folderBack {
+  fill: var(--color-primary-hover);
+}
+
+.folderFront {
+  fill: var(--color-primary);
+}
+
+.folderCrease {
+  fill: none;
+  stroke: var(--color-primary-pressed);
+  stroke-width: 1;
 }
 
 .card:hover .cover {
@@ -296,21 +308,21 @@
 }
 
 .cardName {
-  font-size: 17px;
+  font-size: var(--text-body-l);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 0 32px 0 2px;
+  padding: 0 32px 0 0;
 }
 
 .cardMeta {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
-  padding: 0 32px 0 2px;
+  padding: 0 32px 0 0;
 }
 
 /* Grey: green says the situation only */
@@ -328,7 +340,7 @@
 
 .hint {
   color: var(--ink-muted);
-  font-size: 15px;
+  font-size: var(--text-body-s);
   margin-top: var(--space-lg);
 }
 

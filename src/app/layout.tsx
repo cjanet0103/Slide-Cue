@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { IS_PREVIEW, SITE_NAME, SITE_URL } from "@/lib/site";
-// The fonts ship with the app (Fontsource, OFL) instead of being fetched from Google
-// at build/dev time: when that download failed, every page fell back to the system font.
-// Noto Sans KR is split into unicode-range pieces, so a page loads only the glyphs it shows.
-import "@fontsource-variable/inter/wght.css";
-import "@fontsource-variable/noto-sans-kr/wght.css";
+// The font ships with the app (Pretendard, OFL) instead of being fetched at build/dev time.
+// It is split into unicode-range pieces, so a page loads only the glyphs it shows.
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import "./tokens.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

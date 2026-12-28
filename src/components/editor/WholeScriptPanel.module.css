@@ -26,17 +26,18 @@
   border: 1px solid var(--input-border);
   border-radius: var(--rounded-xs);
   padding: 10px 12px;
-  font-size: 15px;
+  font-size: var(--text-body-s);
   line-height: 1.7;
 }
 
 .rawInput::placeholder {
-  color: #c9c5c0;
+  color: var(--color-secondary);
 }
 
 .rawInput:focus {
-  outline: none;
-  border-color: var(--ink-muted);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-color: var(--color-on-surface);
 }
 
 
@@ -45,8 +46,8 @@
 
 .error {
   margin: 0 var(--space-lg) var(--space-sm);
-  font-size: 14px;
-  color: #793400;
+  font-size: var(--text-caption);
+  color: var(--color-error-line);
 }
 
 .footer {
@@ -62,6 +63,6 @@
 
 .status {
   margin-right: auto;
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
 }

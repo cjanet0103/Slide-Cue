@@ -1,0 +1,93 @@
+/* SlideCue design tokens. The one place to change a value: edit a number here and every screen follows.
+   Source: the design system board (light). Screens use the role names, never a gray-500 or a raw hex. */
+/* Digits only: every other letter falls through to Pretendard. */
+@font-face {
+  font-family: "Albert Sans Digits";
+  src: url("@fontsource-variable/albert-sans/files/albert-sans-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
+
+:root {
+  /* 1. Values */
+  --key: #00ebf8;
+  --key-hover: #7df5fb;
+  --key-pressed: #00cedb;
+  --black: #111111;
+  --gray-700: #2a2a2a;
+  --gray-600: #5c5c5c;
+  --gray-500: #858585;
+  --gray-400: #ababab;
+  --gray-300: #cfcfcf;
+  --gray-200: #e3e3e3;
+  --gray-100: #f4f4f4;
+  --white: #ffffff;
+  --green-500: #2ee58f;
+  --green-700: #008049;
+  --red-500: #ff6178;
+  --red-700: #db1f48;
+  --yellow-500: #ffcb2e;
+  --yellow-700: #8f6200;
+
+  /* 2. Roles */
+  --color-neutral: var(--white); /* 화면 바탕 */
+  --color-surface: var(--white); /* 카드, 입력창 바탕. 테두리로 구분 */
+  --color-raised: var(--gray-100); /* 보조 버튼, 지금 말하는 문장, 비활성 부품의 바탕 */
+  --color-raised-hover: var(--gray-200); /* 마우스를 올린 보조 버튼 */
+  --color-raised-pressed: var(--gray-300); /* 눌린 보조 버튼 */
+  --color-on-surface: var(--black); /* 제목, 본문, 기본 아이콘. 선택된 칩의 바탕 */
+  --color-inverse: var(--white); /* on-surface로 채운 면 위의 글자 */
+  --color-secondary: var(--gray-600); /* 보조 글자 */
+  --color-border: var(--gray-200); /* 구분선, 카드 테두리 */
+  --color-outline: var(--gray-300); /* 입력창, 체크박스, 외곽선 버튼의 테두리 */
+  --color-primary: var(--key); /* 키컬러. 주요 버튼, 선택한 것, 대본을 따라가는 선 */
+  --color-primary-hover: var(--key-hover); /* 마우스를 올린 주요 버튼 */
+  --color-primary-pressed: var(--key-pressed); /* 눌린 주요 버튼 */
+  --color-on-primary: var(--black); /* 키컬러와 알림 색 위의 글자와 아이콘 */
+  --color-focus: var(--black); /* 키보드 포커스 테두리 2px */
+  --color-disabled: var(--gray-400); /* 비활성 글자와 아이콘 */
+  --color-success: var(--green-500); /* 완료 아이콘 바탕 */
+  --color-success-line: var(--green-700); /* 완료 아이콘 선 */
+  --color-error: var(--red-500); /* 오류 아이콘 바탕, 삭제 버튼 채우기 */
+  --color-error-line: var(--red-700); /* 오류 글자와 테두리 */
+  --color-warning: var(--yellow-500); /* 주의 아이콘 바탕 */
+  --color-warning-line: var(--yellow-700); /* 주의 글자와 선 */
+
+  /* 3. Type */
+  --font-digits: "Albert Sans Digits";
+  --font-text: "Pretendard Variable", Pretendard;
+  --text-heading-l: 48px;
+  --text-heading-m: 32px;
+  --text-heading-s: 24px;
+  --text-heading-xs: 20px;
+  --text-body-l: 18px;
+  --text-body-m: 16px;
+  --text-body-s: 15px;
+  --text-caption: 14px;
+
+  /* 4. Spacing */
+  --spacing-4: 4px;
+  --spacing-8: 8px;
+  --spacing-12: 12px;
+  --spacing-16: 16px;
+  --spacing-24: 24px;
+  --spacing-32: 32px;
+  --spacing-48: 48px;
+  --spacing-64: 64px;
+
+  /* 5. Corners */
+  --radius-sm: 8px; /* 버튼, 입력창 */
+  --radius-md: 12px; /* 카드 */
+  --radius-lg: 16px; /* 대화 상자 */
+
+  /* 6. Shadows */
+  --shadow-sm: 0 1px 2px rgba(17, 17, 17, 0.08); /* 살짝 떠 있는 카드 */
+  --shadow-md: 0 8px 24px rgba(17, 17, 17, 0.12); /* 메뉴, 대화 상자 */
+
+  /* 7. Controls */
+  --control-height: 44px;
+  --control-height-sm: 36px;
+  --round-button: 52px;
+}

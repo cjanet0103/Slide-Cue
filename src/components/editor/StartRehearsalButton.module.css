@@ -24,24 +24,25 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
+  width: var(--round-button);
+  height: var(--round-button);
   border: 0;
   border-radius: var(--rounded-full);
   background: var(--brand);
   color: var(--on-brand);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-md);
   cursor: pointer;
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .fab:hover {
+  background: var(--color-primary-hover);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  box-shadow: var(--shadow-md);
 }
 
 .fab:focus-visible {
-  outline: 2px solid var(--brand-deep);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -80,9 +81,9 @@
   gap: 10px;
   padding: 14px 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: var(--canvas-soft);
-  font-size: 14px;
+  font-size: var(--text-caption);
   font-weight: 600;
   line-height: 1.4;
   word-break: keep-all;
@@ -102,11 +103,11 @@
 }
 
 .start:hover {
-  background: #eeedeb;
+  background: var(--color-raised-hover);
 }
 
 .start:focus-visible {
-  outline: 2px solid var(--brand-deep);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -124,7 +125,7 @@
   grid-template-columns: auto 1fr;
   gap: 8px 16px;
   margin: var(--space-xs) 0 0;
-  font-size: 14px;
+  font-size: var(--text-caption);
   line-height: 1.5;
 }
 
@@ -141,19 +142,19 @@
   margin: 0 6px;
   padding: 10px 6px 0;
   border-top: 1px solid var(--hairline);
-  font-size: 12px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
 }
 
 .itemTitle {
-  font-size: 14px;
+  font-size: var(--text-caption);
   font-weight: 500;
   color: var(--ink);
 }
 
 .itemSub {
   word-break: keep-all;
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--ink-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -196,7 +197,8 @@
   height: 24px;
   border: 0;
   border-radius: var(--rounded-full);
-  background: #dcdad7;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1.5px var(--color-outline);
   cursor: pointer;
   transition: background-color 150ms ease;
 }
@@ -206,8 +208,10 @@
   cursor: not-allowed;
 }
 
+/* Settings stay neutral: the key colour is for the main button and the line being spoken. */
 .switchOn {
-  background: var(--brand-deep);
+  background: var(--color-on-surface);
+  box-shadow: none;
 }
 
 .knob {
@@ -217,12 +221,12 @@
   width: 18px;
   height: 18px;
   border-radius: var(--rounded-full);
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  background: var(--color-disabled);
   transition: transform 150ms ease;
 }
 
 .switchOn .knob {
+  background: var(--color-surface);
   transform: translateX(16px);
 }
 
@@ -231,8 +235,8 @@
   display: inline-flex;
   gap: 2px;
   padding: 2px;
-  background: #fafaf9;
-  border: 1px solid #efeeec;
+  background: var(--color-raised);
+  border: 1px solid var(--color-border);
   border-radius: var(--rounded-full);
 }
 
@@ -241,16 +245,16 @@
   background: transparent;
   border-radius: var(--rounded-full);
   padding: 3px 10px;
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--ink-muted);
   cursor: pointer;
 }
 
 .langActive {
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
   font-weight: 600;
-  box-shadow: var(--shadow-1);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Installing comes before following can work, so it stands out */
@@ -260,9 +264,9 @@
   border: 0;
   border-radius: var(--rounded-md);
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--hairline);
+  box-shadow: inset 0 0 0 1px var(--color-outline);
   color: var(--brand-deep);
-  font-size: 14px;
+  font-size: var(--text-caption);
   font-weight: 600;
   cursor: pointer;
 }
@@ -271,7 +275,7 @@
   border: 0;
   background: transparent;
   padding: 3px 4px;
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--primary);
   cursor: pointer;

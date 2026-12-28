@@ -29,7 +29,7 @@
   padding: 6px var(--space-sm);
   background: var(--canvas-soft);
   border-radius: var(--rounded-md);
-  font-size: 15px;
+  font-size: var(--text-body-s);
   font-weight: 500;
 }
 
@@ -53,7 +53,7 @@
 }
 
 .iconBtn:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--color-raised);
 }
 
 /* Split: slides left, scripts right */
@@ -71,7 +71,7 @@
   flex-direction: column;
   min-height: 0;
   min-width: 0;
-  background: var(--canvas-soft);
+  background: var(--color-raised);
 }
 
 /* Draggable divider: takes no space and draws nothing. An invisible 12px grab
@@ -97,10 +97,11 @@
 .errorBox {
   margin: var(--space-sm) var(--space-md) 0;
   background: var(--danger-bg);
-  color: #793400;
+  border: 1px solid var(--color-border);
+  color: var(--color-error-line);
   border-radius: var(--rounded-md);
   padding: var(--space-xs) var(--space-sm);
-  font-size: 14px;
+  font-size: var(--text-caption);
 }
 
 /* One-slide viewer with side arrows */
@@ -156,7 +157,7 @@
   border: 0;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: var(--shadow-1);
+  box-shadow: 0 0 0 1px var(--color-border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -169,8 +170,8 @@
 }
 
 .navArrow:disabled {
-  background: rgba(0, 0, 0, 0.03);
-  color: var(--ink-faint);
+  background: var(--color-raised-hover);
+  color: var(--color-disabled);
   box-shadow: none;
   cursor: default;
 }
@@ -188,7 +189,7 @@
   grid-row: 2;
   justify-self: center;
   margin-top: var(--space-sm);
-  font-size: 15px;
+  font-size: var(--text-body-s);
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -219,9 +220,8 @@
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  /* a touch lighter than the warm canvas-soft (#f6f5f4) */
-  background: #fafaf9;
-  border: 1px solid #efeeec;
+  background: var(--color-raised);
+  border: 1px solid var(--color-border);
   border-radius: var(--rounded-full);
 }
 
@@ -233,7 +233,7 @@
   border-radius: var(--rounded-full);
   padding: 6px 16px;
   min-height: 36px;
-  font-size: 15px;
+  font-size: var(--text-body-s);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease;
@@ -244,8 +244,8 @@
 }
 
 .segmentActive {
-  background: var(--ink);
-  color: var(--on-primary);
+  background: var(--color-on-surface);
+  color: var(--color-inverse);
   font-weight: 600;
 }
 
@@ -291,7 +291,7 @@
 
 .sectionNo {
   padding-top: 4px;
-  font-size: 14px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
@@ -338,11 +338,11 @@
   border: 0;
   background: transparent;
   text-align: left;
-  font-size: 20px;
+  font-size: var(--text-heading-xs);
   font-weight: 700;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.02em;
   line-height: 1.3;
-  color: var(--ink);
+  color: var(--color-secondary);
   cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -356,7 +356,7 @@
   height: 14px;
   max-width: 100%;
   border-radius: 4px;
-  background: #eeedeb;
+  background: var(--color-raised-hover);
   vertical-align: middle;
 }
 
@@ -398,9 +398,9 @@
   border: 0;
   border-radius: var(--rounded-md);
   background: var(--canvas-soft);
-  font-size: 20px;
+  font-size: var(--text-heading-xs);
   font-weight: 700;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.02em;
   line-height: 1.3;
   color: var(--ink);
 }
@@ -410,7 +410,7 @@
 }
 
 .sectionTitleInput::placeholder {
-  color: #c9c5c0;
+  color: var(--color-secondary);
 }
 
 .sectionActive .sectionNo,
@@ -421,7 +421,7 @@
 .saveState {
   flex-shrink: 0;
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
   white-space: nowrap;
 }
@@ -480,12 +480,12 @@
   border-radius: var(--rounded-md);
   background: transparent;
   color: var(--ink-muted);
-  font-size: 14px;
+  font-size: var(--text-caption);
   cursor: pointer;
 }
 
 .infoBtn:hover {
-  background: rgba(0, 0, 0, 0.04);
+  background: var(--color-raised);
   color: var(--ink);
 }
 
@@ -544,7 +544,7 @@
 
   .segment {
     padding: 6px 12px;
-    font-size: 14px;
+    font-size: var(--text-caption);
   }
 }
 
@@ -587,15 +587,15 @@
 }
 
 .clockLabel {
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--ink-faint);
 }
 
 .clockMain {
-  font-size: 22px;
+  font-size: var(--text-heading-s);
   font-weight: 700;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
@@ -604,7 +604,7 @@
 }
 
 .clockTarget {
-  font-size: 14px;
+  font-size: var(--text-caption);
   color: var(--ink-muted);
 }
 
@@ -616,14 +616,14 @@
 }
 
 .clockSlide {
-  font-size: 17px;
+  font-size: var(--text-body-l);
   font-weight: 600;
   color: var(--ink-secondary);
 }
 
 .saveFail {
-  font-size: 14px;
-  color: #793400;
+  font-size: var(--text-caption);
+  color: var(--color-error-line);
 }
 
 .segment:disabled {
@@ -681,7 +681,7 @@
 }
 
 .eyeBtn:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--color-raised);
   color: var(--ink);
 }
 
@@ -695,6 +695,12 @@
   display: inline-block;
 }
 
+.clockDigit {
+  display: inline-block;
+  width: 0.64em;
+  text-align: center;
+}
+
 .clockValue[data-masked] .clockReal {
   visibility: hidden;
 }
@@ -705,7 +711,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #d6d3cf;
+  color: var(--color-outline);
   letter-spacing: 0.04em;
 }
 
@@ -749,7 +755,7 @@
 }
 
 .paneToggle:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--color-raised);
   color: var(--ink);
 }
 
@@ -791,7 +797,7 @@
 
   .segment {
     padding: 4px 8px;
-    font-size: 13px;
+    font-size: var(--text-caption);
     word-break: keep-all;
     white-space: normal;
     line-height: 1.25;
@@ -811,17 +817,17 @@
 
 .scriptViewEditable:hover,
 .scriptViewEditable:focus-visible {
-  background: #fafaf9;
+  background: var(--color-raised);
 }
 
 .scriptPlaceholder {
-  font-size: 15px;
-  color: #c9c5c0;
+  font-size: var(--text-body-s);
+  color: var(--color-secondary);
 }
 
 /* Following stopped on its own */
 .trackStopped {
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--ink-muted);
   white-space: nowrap;
 }
@@ -837,7 +843,7 @@
   border: 1px solid var(--hairline);
   border-radius: var(--rounded-md);
   background: var(--surface);
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--ink);
   flex-shrink: 0;
 }
@@ -848,7 +854,7 @@
   padding: 2px 6px;
   border: 0;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
@@ -858,7 +864,7 @@
   padding: 0 4px;
   border: 0;
   background: transparent;
-  font-size: 16px;
+  font-size: var(--text-body-m);
   line-height: 1;
   color: var(--ink-faint);
   cursor: pointer;
@@ -894,20 +900,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
+  width: var(--round-button);
+  height: var(--round-button);
   border: 0;
   border-radius: var(--rounded-full);
   background: var(--brand);
   color: var(--on-brand);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-md);
   cursor: pointer;
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .fabBtn:hover:not(:disabled) {
+  background: var(--color-primary-hover);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  box-shadow: var(--shadow-md);
 }
 
 .fabBtn:disabled {
@@ -935,7 +942,7 @@
 
 .endTitle {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-body-s);
   font-weight: 600;
 }
 
@@ -948,7 +955,7 @@
 }
 
 .endTarget {
-  font-size: 14px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
 }
 
@@ -958,11 +965,16 @@
   gap: var(--space-xs);
 }
 
-/* 일시정지 / 재개: white with a hairline, beside the mint 종료 */
+/* 일시정지 / 재개: white with a hairline, beside the key-colour 종료 */
 .fabBtnQuiet {
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 0 0 1px var(--hairline), 0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 0 0 1px var(--color-outline);
+}
+
+.fabBtnQuiet:hover:not(:disabled) {
+  background: var(--color-raised);
+  box-shadow: 0 0 0 1px var(--color-outline);
 }
 
 
@@ -971,7 +983,7 @@
   color: var(--brand-deep);
 }
 
-/* Settled wording (PRD F2): a small mint dot after the sentence, a card under the paragraph */
+/* Settled wording (PRD F2): a small key-colour dot after the sentence, a card under the paragraph */
 .suggestDot {
   display: inline-block;
   width: 8px;
@@ -1003,13 +1015,13 @@
 
 .suggestHead {
   margin: 0 0 4px;
-  font-size: 12px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
 }
 
 .suggestWording {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-body-m);
   line-height: 1.6;
   color: var(--ink);
 }
@@ -1027,7 +1039,7 @@
   border: 0;
   background: transparent;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--ink-muted);
   cursor: pointer;
 }
@@ -1042,7 +1054,7 @@
   border-radius: var(--rounded-md);
   background: var(--brand);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--on-brand);
   cursor: pointer;

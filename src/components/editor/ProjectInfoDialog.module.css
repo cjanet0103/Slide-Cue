@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(0, 0, 0, 0.32);
+  background: var(--scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -28,14 +28,14 @@
 }
 
 .title {
-  font-size: 22px;
-  letter-spacing: -0.25px;
+  font-size: var(--text-heading-s);
+  letter-spacing: -0.02em;
 }
 
 /* 장수, next to the dialog's title */
 .pageCount {
   margin-left: var(--space-xs);
-  font-size: 14px;
+  font-size: var(--text-caption);
   font-weight: 400;
   letter-spacing: 0;
   color: var(--ink-faint);
@@ -47,14 +47,14 @@
   border: 0;
   border-radius: var(--rounded-md);
   background: transparent;
-  font-size: 24px;
+  font-size: var(--text-heading-s);
   line-height: 1;
   color: var(--ink-muted);
   cursor: pointer;
 }
 
 .close:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--color-raised);
 }
 
 .body {
@@ -72,17 +72,18 @@
 }
 
 .label {
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--ink-muted);
 }
 
 .input {
   width: 100%;
-  padding: 10px 12px;
+  min-height: var(--control-height);
+  padding: 8px 16px;
   border: 1px solid var(--input-border);
   border-radius: var(--rounded-md);
-  font-size: 16px;
+  font-size: var(--text-body-m);
   background: var(--surface);
 }
 
@@ -92,7 +93,7 @@
 }
 
 .input::placeholder {
-  color: #c9c5c0;
+  color: var(--color-secondary);
 }
 
 /* PDF picker */
@@ -102,7 +103,7 @@
   gap: var(--space-md);
   width: 100%;
   padding: var(--space-md);
-  border: 1px dashed #d6d3cf;
+  border: 1px dashed var(--color-outline);
   border-radius: var(--rounded-lg);
   background: var(--canvas-soft);
   text-align: left;
@@ -148,7 +149,7 @@
 }
 
 .dropText strong {
-  font-size: 15px;
+  font-size: var(--text-body-s);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -156,7 +157,7 @@
 }
 
 .dropText span {
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--ink-faint);
 }
 
@@ -169,10 +170,11 @@
 
 .kind {
   padding: 7px 14px;
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--color-outline);
   border-radius: var(--rounded-full);
+  min-height: var(--control-height-sm);
   background: var(--surface);
-  font-size: 14px;
+  font-size: var(--text-caption);
   color: var(--ink-secondary);
   cursor: pointer;
 }
@@ -221,14 +223,14 @@
 }
 
 .hint {
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--accent-orange);
 }
 
 .error {
   margin: 0 var(--space-lg) var(--space-sm);
-  font-size: 14px;
-  color: #793400;
+  font-size: var(--text-caption);
+  color: var(--color-error-line);
 }
 
 .footer {

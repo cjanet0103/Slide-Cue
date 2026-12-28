@@ -9,7 +9,7 @@
 }
 
 .dialog::backdrop {
-  background: rgba(0, 0, 0, 0.32);
+  background: var(--scrim);
 }
 
 .content {
@@ -22,12 +22,12 @@
 
 .title {
   margin: 0;
-  font-size: 20px;
-  letter-spacing: -0.25px;
+  font-size: var(--text-heading-xs);
+  letter-spacing: -0.02em;
 }
 
 .text {
-  font-size: 15px;
+  font-size: var(--text-body-s);
   line-height: 1.6;
   color: var(--ink-muted);
 }
