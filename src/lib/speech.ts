@@ -1,8 +1,9 @@
 /**
- * On-device speech recognition (PRD §4.3): the Web Speech API with
- * `processLocally = true` only. Korean in desktop browsers other than Chrome uses
- * our own model instead (src/lib/localSpeech.ts). If on-device processing can't be confirmed,
- * we fall back to manual mode — never to a cloud recognizer.
+ * Speech recognition (PRD §4.3), one of two ways the presenter picks:
+ * - "device": on this device only — the Web Speech API with `processLocally = true`, or for
+ *   Korean in desktop browsers other than Chrome our own model (src/lib/localSpeech.ts).
+ * - "server": the browser maker's server, more accurate, only after the presenter agreed.
+ * "device" never turns into "server"; if it can't run, we fall back to manual mode.
  */
 
 import { installLocal, localInstalled, localSupported, prepareLocal, startLocal } from "./localSpeech";
@@ -79,6 +80,17 @@ export function unsupportedReason(nav: BrowserInfo): UnsupportedReason {
  */
 export const usesLocal = (lang: Lang) => lang === "ko" && unsupportedReason(navigator) === "other-browser" && localSupported();
 
+/** Where speech is turned into text. */
+export type Engine = "server" | "device";
+
+/**
+ * Whose server the browser's own recognizer uses, or null where we don't offer it.
+ * Only browsers we have tried: Brave, Whale etc. have the API but no working server.
+ */
+export function serverCompany(nav: BrowserInfo): "Google" | null {
+  return unsupportedReason(nav) === "chrome-unsupported" ? "Google" : null;
+}
+
 export async function checkOnDevice(lang: Lang): Promise<OnDeviceSupport> {
   const unsupported = unsupportedReason(navigator);
   if (usesLocal(lang)) {
@@ -122,36 +134,54 @@ export async function installOnDevice(lang: Lang, onProgress: (pct: number) => v
 }
 
 /** Why live tracking stopped and the session fell back to manual. */
-export type StopReason = "denied" | "error";
+export type StopReason = "denied" | "network" | "error";
 
 export interface RecognitionHandle {
   stop(): void;
+  /** Stop listening for a while (nothing is heard or sent), then go on. Our own model has no pause yet. */
+  setPaused?(paused: boolean): void;
 }
 
 interface StartOptions {
   lang: Lang;
+  /** "server" only after the presenter agreed to it. */
+  engine: Engine;
   /** `finals`: all confirmed text this session (only grows). `interim`: current guess. */
   onResult: (finals: string, interim: string) => void;
-  /** Recognition can't continue (permission denied or a hard error). */
+  /** The internet dropped and recognition went on on this device. */
+  onEngine: (engine: Engine) => void;
+  /** Recognition can't continue (permission denied, no internet or a hard error). */
   onStop: (reason: StopReason) => void;
 }
 
+/** Sessions in which nothing was heard; more than this means recognition is broken. */
 const MAX_RESTARTS_PER_MINUTE = 20;
+/** Network errors in a row, with nothing heard in between, that mean the internet is gone. */
+const MAX_NETWORK_ERRORS = 2;
 
 /**
- * Starts continuous on-device recognition. The browser's own recognizer ends a
- * session after silence; we restart it until `stop()` is called.
- * Call only after `checkOnDevice` returned "available".
+ * Listens until `stop()` is called. The browser ends a session after silence (on the
+ * server: after each sentence); we start the next one.
+ * "server" may go on on this device when the internet drops; "device" never becomes "server".
  */
-export function startRecognition({ lang, onResult, onStop }: StartOptions): RecognitionHandle | null {
-  if (usesLocal(lang)) return startLocal(onResult, onStop);
+export function startRecognition(options: StartOptions): RecognitionHandle | null {
+  const { lang, onResult, onEngine, onStop } = options;
+  let engine = options.engine;
+  if (engine === "device" && usesLocal(lang)) return startLocal(onResult, onStop);
   const Ctor = getCtor();
   if (!Ctor) return null;
 
   let stopped = false;
-  let earlierFinals = "";
+  let paused = false;
+  let running = false;
+  let switching = false;
+  let networkErrors = 0;
+  let heard = false;
+  let earlier = "";
   let sessionFinals = "";
+  let sessionInterim = "";
   let rec: Recognition | null = null;
+  let local: RecognitionHandle | null = null;
   const restarts: number[] = [];
 
   const fail = (reason: StopReason) => {
@@ -165,14 +195,34 @@ export function startRecognition({ lang, onResult, onStop }: StartOptions): Reco
     onStop(reason);
   };
 
+  /** The internet is gone: go on on this device if its recognizer is ready, else manual. */
+  const switchToDevice = async () => {
+    switching = true;
+    const ready = (await checkOnDevice(lang)) === "available";
+    switching = false;
+    if (stopped) return;
+    if (!ready) return fail("network");
+    engine = "device";
+    onEngine(engine);
+    if (usesLocal(lang)) {
+      const before = earlier;
+      local = startLocal((finals, interim) => onResult(`${before}${finals}`, interim), onStop);
+      if (!local) fail("network");
+    } else if (!running && !paused) begin();
+  };
+
   const begin = () => {
     rec = new Ctor();
     rec.lang = SPEECH_LANG[lang];
-    rec.continuous = true;
+    // In one long session Chrome's server went deaf for ~7 s at a time and dropped those
+    // sentences; a session per sentence heard them all (computer voice, 2026-12-28).
+    rec.continuous = engine === "device";
     rec.interimResults = true;
-    rec.processLocally = true;
+    if (engine === "device") rec.processLocally = true;
 
     rec.onresult = (e) => {
+      networkErrors = 0;
+      heard = true;
       let finals = "";
       let interim = "";
       for (let i = 0; i < e.results.length; i++) {
@@ -181,22 +231,33 @@ export function startRecognition({ lang, onResult, onStop }: StartOptions): Reco
         else interim += ` ${r[0].transcript}`;
       }
       sessionFinals = finals;
-      onResult(`${earlierFinals}${sessionFinals}`, interim.trim());
+      sessionInterim = interim.trim();
+      onResult(`${earlier}${sessionFinals}`, sessionInterim);
     };
 
     rec.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") fail("denied");
-      else if (e.error !== "no-speech" && e.error !== "aborted") fail("error");
+      else if (e.error === "network" && engine === "server") {
+        if (++networkErrors >= MAX_NETWORK_ERRORS) void switchToDevice();
+      } else if (e.error !== "no-speech" && e.error !== "aborted") fail("error");
     };
 
     rec.onend = () => {
+      running = false;
       if (stopped) return;
-      earlierFinals += sessionFinals;
+      // A guess the browser never confirmed was still said. Dropping it would also make the
+      // text shorter than the tracker's position in it, and the next words would be missed.
+      earlier += sessionFinals + (sessionInterim && ` ${sessionInterim}`);
       sessionFinals = "";
-      const now = Date.now();
-      while (restarts.length && now - restarts[0] > 60_000) restarts.shift();
-      if (restarts.length >= MAX_RESTARTS_PER_MINUTE) return fail("error");
-      restarts.push(now);
+      sessionInterim = "";
+      if (paused || switching || local) return;
+      if (!heard) {
+        const now = Date.now();
+        while (restarts.length && now - restarts[0] > 60_000) restarts.shift();
+        if (restarts.length >= MAX_RESTARTS_PER_MINUTE) return fail("error");
+        restarts.push(now);
+      }
+      heard = false;
       try {
         begin();
       } catch {
@@ -205,6 +266,7 @@ export function startRecognition({ lang, onResult, onStop }: StartOptions): Reco
     };
 
     rec.start();
+    running = true;
   };
 
   try {
@@ -216,10 +278,22 @@ export function startRecognition({ lang, onResult, onStop }: StartOptions): Reco
   return {
     stop() {
       stopped = true;
+      local?.stop();
       try {
         rec?.stop();
       } catch {
         // already stopped
+      }
+    },
+    setPaused(next) {
+      if (stopped || paused === next) return;
+      paused = next;
+      try {
+        if (paused) rec?.stop();
+        // still ending: its onend restarts it
+        else if (!running && !switching && !local) begin();
+      } catch {
+        fail("error");
       }
     },
   };

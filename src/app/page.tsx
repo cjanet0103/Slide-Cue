@@ -228,7 +228,7 @@ export default function Home() {
             </span>
             <div className={styles.bandWords}>
               <h2 className={styles.bandTitle}>자료는 이 브라우저에만 저장돼요</h2>
-              <p className={styles.bandText}>PDF와 대본, 연습 기록은 서버로 보내지 않고, 음성도 기기 안에서만 인식해요.</p>
+              <p className={styles.bandText}>PDF와 대본, 연습 기록은 서버로 보내지 않아요. 말소리는 기기 안에서 인식하고, 동의했을 때만 Google 서버로 보내요.</p>
             </div>
             <Link href="/app" className={styles.primary}>
               내 자료로 연습하기

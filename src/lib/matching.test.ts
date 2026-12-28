@@ -458,3 +458,65 @@ describe("splitVisits", () => {
     expect(splitVisits(" 안녕하세요", [0, 6, 6])).toEqual(["안녕하세요", "", ""]);
   });
 });
+
+describe("one misheard phrase doesn't leave the talk stuck", () => {
+  const THIS = ["먼저 지금까지의 성과입니다.", "바자회 행사에서 12명의 봉사자가 함께해 주셨습니다.", "모금 결과도 TOTAL 120%로 가능성을 확인했습니다."];
+  const NEXT = ["저희가 주목한 문제는 아주 일상적인 불편함입니다.", "매일 쓰는 물건인데도 쓸 때마다 번거롭습니다.", "많은 분들이 불편해도 참고 쓰고 계셨습니다."];
+  const middle = () => setPosition(createTracker(THIS, "ko"), 1, 0);
+
+  it("moves on from the middle when the next slide is clearly being said", () => {
+    expect(startedNextSlide(middle(), "", "저희가 주목한 문제는 아주 일상적인", NEXT)).toBe(true);
+    expect(startedNextSlide(middle(), "", "많은 분들이 불편해도 참고 쓰고", NEXT)).toBe(true);
+  });
+  it("stays for ad-libs, this slide's own words and meaning-only matches", () => {
+    expect(startedNextSlide(middle(), "", "여기서 잠깐 말씀을 드리자면", NEXT)).toBe(false);
+    expect(startedNextSlide(middle(), "", "모금 결가도 토달 백이십", NEXT)).toBe(false);
+    expect(startedNextSlide(middle(), "", "사람들이 겪던 어려움을 보면", NEXT, [1, 1])).toBe(false);
+  });
+  it("stays when both slides share the wording", () => {
+    expect(startedNextSlide(middle(), "", THIS[2], [THIS[2], NEXT[0]])).toBe(false);
+  });
+});
+
+describe("the slide's end is called while its last letters are still being said", () => {
+  const last = createTracker(["문제를 해결하고 싶습니다 여러분 다"], "ko");
+  it("fires with three letters or fewer left, not before", () => {
+    expect(followSpeech(last, "", "문제를 해결하고", -1).slideDone).toBe(false);
+    expect(followSpeech(last, "", "문제를 해결하고 싶습니다 여러분", -1).slideDone).toBe(true);
+  });
+  it("isn't over when the last word has only begun, unless it is ended in other words", () => {
+    const last = createTracker(["앞으로의 계획을 말씀드리겠습니다."], "ko");
+    expect(followSpeech(last, "", "앞으로의 계획을 말", -1).slideDone).toBe(false);
+    expect(followSpeech(last, "", "앞으로의 계획을 말씀드리겠습", -1).slideDone).toBe(true);
+    expect(followSpeech(last, "", "앞으로의 계획을 말씀드릴게요", -1).slideDone).toBe(true);
+  });
+  it("never fires before anything of the phrase was said", () => {
+    expect(followSpeech(createTracker(["네."], "ko"), "", "", -1).slideDone).toBe(false);
+  });
+});
+
+describe("the next phrase is followed from its first word", () => {
+  const segs = ["다람쥐 발표를 맡은 홍길동입니다.", "오늘은 저희가 왜 이 제품을 만들었는지 말씀드리겠습니다.", "먼저 지금까지의 성과입니다."];
+  it("moves at once although the phrase before was ended in other words", () => {
+    let s = createTracker(segs, "ko");
+    s = feed(s, "", "드라마 발표를 맞지");
+    expect(s.index).toBe(0);
+    s = feed(s, "", "드라마 발표를 맞지 오늘은");
+    expect(s.index).toBe(1);
+    expect(segs[1].slice(0, followSpeech(s, "", "드라마 발표를 맞지 오늘은", -1).at + 1)).toBe("오늘은");
+  });
+  it("goes word by word, never to the end of the phrase", () => {
+    const s = createTracker([segs[1], segs[2]], "ko");
+    let at = -1;
+    const shown = ["오늘은", "오늘은 저희가", "오늘은 저희가 왜", "오늘은 저희가 왜 이 제품을"].map((said) => {
+      at = followSpeech(s, "", said, at).at;
+      return segs[1].slice(0, at + 1);
+    });
+    expect(shown).toEqual(["오늘은", "오늘은 저희가", "오늘은 저희가 왜", "오늘은 저희가 왜 이 제품을"]);
+  });
+  it("stays when the words also belong to the current phrase, or are only filler", () => {
+    const s = createTracker(["저희가 만든 제품을 보면 저희가 보입니다.", "저희가 준비한 영상입니다.", "그리고 마지막입니다."], "ko");
+    expect(feed(s, "", "저희가").index).toBe(0);
+    expect(feed(createTracker(["제품을 소개합니다.", "그리고 가격입니다."], "ko"), "", "제품을 그리고").index).toBe(0);
+  });
+});

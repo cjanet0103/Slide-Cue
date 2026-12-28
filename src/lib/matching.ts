@@ -226,6 +226,39 @@ export function setPosition(state: TrackerState, index: number, heardLength: num
   return { ...state, index: clamped, offset: heardLength, candidate: null, streak: 0 };
 }
 
+/** Letters of a phrase's opening that must be heard to move there: the next phrase, or one further on. */
+const OPENING = 3;
+const OPENING_EARLY = 5;
+const OPENING_FAR = 6;
+
+/**
+ * A following phrase whose first words were just said, and where in `heard` they begin.
+ * Without this the star waited on a phrase that had been ended in other words until half of
+ * the next one was said, then ran after it. Korean only: English compares whole words.
+ */
+function begunPhrase(state: TrackerState, heard: string): { index: number; at: number } | null {
+  const { segments, lang, index } = state;
+  if (lang !== "ko" || segments.length === 0) return null;
+  const said = letterMap(heard);
+  const here = letterMap(segments[index]);
+  let reached = 0;
+  for (let i = 0; i + 3 <= said.letters.length; i++) {
+    const p = here.letters.indexOf(said.letters.slice(i, i + 3));
+    if (p >= 0) reached = Math.max(reached, p + 3);
+  }
+  const done = reached / here.letters.length;
+  for (let k = 1; k <= LOOKAHEAD && index + k < segments.length; k++) {
+    const { letters } = letterMap(segments[index + k]);
+    const need = Math.min(letters.length, k > 1 ? OPENING_FAR : done >= 0.4 ? OPENING : OPENING_EARLY);
+    const opening = letters.slice(0, need);
+    // Words that also occur in the phrase being spoken say nothing.
+    if (need < OPENING || here.letters.includes(opening) || !isInformative(opening, lang)) continue;
+    const at = said.letters.lastIndexOf(opening);
+    if (at >= 0 && said.letters.length - at <= WINDOW_KO_CHARS) return { index: index + k, at: said.at[at] };
+  }
+  return null;
+}
+
 /**
  * Update with the recognizer's output: `finals` is all confirmed text so far
  * (only ever grows), `interim` is the in-progress guess.
@@ -243,6 +276,8 @@ export function feed(
   const heard = heardSince(finals, interim, state.offset);
   const window = speechWindow(heard, lang);
   const hold = { ...state, candidate: null, streak: 0 };
+  const begun = begunPhrase(state, heard);
+  if (begun) return { ...hold, index: begun.index, offset: state.offset + begun.at };
   if (!isInformative(window, lang)) return hold;
 
   // The current phrase and the next few only — the highlight never goes back
@@ -290,11 +325,16 @@ export function feed(
 
 const NEXT_START_SCORE = 0.6;
 const NEXT_START_LEAD = 0.2;
+/** Not on the last phrase yet (it was misheard or skipped): ask for much clearer evidence. */
+const MISSED_END_SCORE = 0.75;
+const MISSED_END_LEAD = 0.4;
 
 /**
- * Auto-advance check (PRD §4.3-4): true only when the tracker has reached the
- * last phrase of this slide AND the latest speech clearly matches the opening
- * of the next slide (its first two phrases) better than this slide's last one.
+ * Auto-advance check (PRD §4.3-4): the latest speech clearly matches the opening
+ * of the next slide (its first two phrases) better than this slide's last phrase.
+ * Before the last phrase is reached, one misheard phrase must not leave the talk
+ * stuck: any phrase of the next slide counts, but only by its words (not meaning)
+ * and far ahead of every phrase of this slide.
  * Callers should require two agreeing checks in a row, then advance once.
  * `nextMeaning`: optional 0–1 meaning scores for those next-slide phrases.
  */
@@ -308,11 +348,17 @@ export function startedNextSlide(
   const { segments, lang } = state;
   const opening = nextSegments.slice(0, 2);
   if (opening.length === 0) return false;
-  // A slide without a script counts as finished; otherwise the last phrase must be reached.
-  if (segments.length > 0 && state.index < segments.length - 1) return false;
   const heard = heardSince(finals, interim, state.offset);
   const window = speechWindow(heard, lang);
   if (!isInformative(window, lang)) return false;
+  // A slide without a script counts as finished.
+  if (segments.length > 0 && state.index < segments.length - 1) {
+    // Still on the first phrase: more likely a preview of what comes later.
+    if (state.index === 0) return false;
+    const ahead = Math.max(...nextSegments.map((seg) => phraseScore(window, seg, lang)));
+    const here = Math.max(...segments.map((seg) => phraseScore(window, seg, lang)));
+    return ahead >= MISSED_END_SCORE && ahead - here >= MISSED_END_LEAD;
+  }
   const next = Math.max(
     ...opening.map((seg, k) => Math.max(phraseScore(window, seg, lang), nextMeaning[k] ?? 0)),
   );
@@ -360,9 +406,21 @@ function letterMap(display: string): { letters: string; at: number[] } {
 const SHORT_MATCH_REACH = 8;
 
 export function spokenCharIndex(display: string, heard: string, lang: Lang, from = -1): number {
+  return Math.max(from, lastHeard(display, heard, lang, from).at);
+}
+
+/**
+ * The last letter of the phrase that was really heard (-1 = none), and how many
+ * letters were said after it. `from` is where the star is; the word it is in
+ * is searched again, because the star runs ahead to the end of a begun word.
+ */
+function lastHeard(display: string, heard: string, lang: Lang, from: number): { at: number; after: number } {
+  const none = { at: -1, after: 0 };
   const { letters, at } = letterMap(display);
-  if (letters.length === 0) return from;
-  const fromLetter = from < 0 ? -1 : at.findIndex((p) => p >= from);
+  if (letters.length === 0) return none;
+  const wordStart = from < 0 ? 0 : display.lastIndexOf(" ", from) + 1;
+  const fromLetter = from < 0 ? -1 : at.findIndex((p) => p >= wordStart);
+  const starLetter = from < 0 ? 0 : at.findIndex((p) => p >= from);
 
   if (lang === "ko") {
     const said = normalize(heard).replace(/\s+/g, "");
@@ -382,7 +440,7 @@ export function spokenCharIndex(display: string, heard: string, lang: Lang, from
       // in other words, so the phrase counts as finished.
       const wordStop = wordEnd(display, at[last]);
       const rest = display.slice(wordStop + 1).trim();
-      if (begun && extra >= 2 && rest && !/s/.test(rest)) return at[letters.length - 1];
+      if (begun && extra >= 2 && rest && !/\s/.test(rest)) return at[letters.length - 1];
       return at[last];
     };
     // The latest letters heard (falling back to 2 letters for very short words)…
@@ -391,16 +449,16 @@ export function spokenCharIndex(display: string, heard: string, lang: Lang, from
       if (hit < 0) continue;
       // Two or three letters (니다, 습니다) occur all over a script: trust them only
       // close to where the speaker already is, never as a jump to a far-off spot.
-      if (k < 4 && at.findIndex((p) => p >= hit) - Math.max(0, fromLetter) > SHORT_MATCH_REACH) continue;
-      return Math.max(from, hit);
+      if (k < 4 && at.findIndex((p) => p >= hit) - starLetter > SHORT_MATCH_REACH) continue;
+      return { at: hit, after: 0 };
     }
     // …or, if the speech has already run past this phrase (or ended differently),
     // the latest point in the last ~20 letters that still belongs to it.
     for (let end = said.length - 1; end >= Math.max(4, said.length - 20); end--) {
       const hit = findEnding(end, 4);
-      if (hit >= 0) return Math.max(from, hit);
+      if (hit >= 0) return { at: hit, after: said.length - end };
     }
-    return from;
+    return none;
   }
 
   // English: word boundaries in the letter stream
@@ -410,9 +468,8 @@ export function spokenCharIndex(display: string, heard: string, lang: Lang, from
   while ((m = re.exec(display))) words.push({ text: m[0].toLowerCase(), end: m.index + m[0].length - 1 });
   const saidWords = normalize(heard).split(" ").filter(Boolean);
   const last = saidWords[saidWords.length - 1];
-  if (!last) return from;
-  const hit = words.find((w) => w.end >= from && w.text === last);
-  return hit ? Math.max(from, hit.end) : from;
+  const hit = last && words.find((w) => w.end >= from && w.text === last);
+  return hit ? { at: hit.end, after: 0 } : none;
 }
 
 /**
@@ -448,12 +505,19 @@ export function limitToHeard(display: string, index: number, heard: string): num
 }
 
 /**
+ * Recognition runs about half a second behind the voice, in which roughly this many
+ * letters are said: with no more than these left, the slide's last phrase is over by now.
+ */
+const LETTERS_IN_DELAY = 3;
+
+/**
  * One step of following the speaker inside the highlighted phrase.
  * `at`: last spoken character (-1 = not started), monotonic from `from`. A begun
  * word counts to its end, limited by how much was actually heard (limitToHeard).
  * When the phrase has been said to its end and it isn't the slide's last, the
  * tracker moves to the next phrase, listening from now (`moved`). When the last
- * phrase is finished, `slideDone` is set (auto-advance decides what to do).
+ * phrase is finished (or will be before we could hear it), `slideDone` is set
+ * (auto-advance decides what to do).
  */
 export function followSpeech(
   state: TrackerState,
@@ -464,12 +528,17 @@ export function followSpeech(
   const segment = state.segments[state.index];
   if (segment === undefined) return { state, at: -1, moved: false, slideDone: false };
   const heard = heardSince(finals, interim, state.offset);
-  const raw = wordEnd(segment, spokenCharIndex(segment, heard, state.lang, from));
-  const at = Math.max(from, limitToHeard(segment, raw, heard));
-  const finished = at >= 0 && at >= phraseEnd(segment);
+  const spoken = lastHeard(segment, heard, state.lang, from);
+  const at = Math.max(from, limitToHeard(segment, wordEnd(segment, Math.max(from, spoken.at)), heard));
+  // The star runs to the end of a begun word, but the phrase is only over once that
+  // word has nearly been said, or was ended in other words (말씀드릴게요 for 말씀드리겠습니다).
+  const left = letterMap(segment.slice(spoken.at + 1)).letters.length;
+  const inLastWord = wordEnd(segment, spoken.at) >= phraseEnd(segment);
+  const over = spoken.at >= 0 && (left <= LETTERS_IN_DELAY || (inLastWord && spoken.after >= 2));
+  const finished = over && at >= phraseEnd(segment);
   const last = state.index >= state.segments.length - 1;
   if (finished && !last) {
     return { state: setPosition(state, state.index + 1, spokenSoFar(finals, interim).length), at: -1, moved: true, slideDone: false };
   }
-  return { state, at, moved: false, slideDone: finished && last };
+  return { state, at, moved: false, slideDone: last && over };
 }

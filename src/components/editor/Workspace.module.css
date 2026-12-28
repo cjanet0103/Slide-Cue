@@ -886,6 +886,12 @@
   padding-bottom: 88px;
 }
 
+/* Following speech: room above the first phrase and below the last, so both can sit in the middle. */
+.scriptScrollCentered {
+  padding-top: 45vh;
+  padding-bottom: 50vh;
+}
+
 /* Round buttons in the bottom-right corner of the editor (slides + script) */
 .fab {
   position: absolute;

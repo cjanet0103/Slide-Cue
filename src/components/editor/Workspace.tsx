@@ -185,7 +185,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     }
   };
 
-  // Live script tracking during rehearsal (on-device speech → highlighted phrase).
+  // Live script tracking during rehearsal (speech → highlighted phrase).
   // Auto-advance calls back into changeSlide (declared below), via a ref.
   const advanceRef = useRef<(next: number) => void>(() => {});
   const tracking = useScriptTracking(version?.slides ?? [], (next) => advanceRef.current(next));
@@ -231,10 +231,19 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     if (options.tracking)
       tracking.start(fromSlide, {
         lang: options.lang,
+        engine: options.engine,
         autoAdvance: options.autoAdvance,
       });
     rehearsal.start(fromSlide);
   };
+
+  // Paused: stop listening too, so nothing said meanwhile is heard or sent.
+  const { setPaused } = tracking;
+  const setTrackingPaused = useRef(setPaused);
+  useEffect(() => {
+    setTrackingPaused.current = setPaused;
+  });
+  useEffect(() => setTrackingPaused.current(rehearsal.paused), [rehearsal.paused]);
 
   // While rehearsing, arrow keys / presentation clicker move slides and P pauses.
   const keys = useRef({ changeSlide, current, pageCount, rehearsal });
@@ -267,6 +276,8 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     const card = cardRefs.current[current];
     if (!box || !card || box.contains(document.activeElement)) return;
     const boxTop = box.getBoundingClientRect().top;
+    // Following speech: the spoken phrase is kept in the middle instead (TrackedScript).
+    if (card.querySelector('[aria-current="true"]')) return;
     const r = card.getBoundingClientRect();
     if (r.top < boxTop || r.bottom > boxTop + box.clientHeight) {
       box.scrollTo({
@@ -360,11 +371,15 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
               role="status"
               title={
                 tracking.status === "listening"
-                  ? "대본 따라가는 중 (이 기기에서 음성 인식)"
+                  ? tracking.engine === "server"
+                    ? "대본 따라가는 중 (Google 서버에서 음성 인식)"
+                    : "대본 따라가는 중 (이 기기에서 음성 인식)"
                   : tracking.status === "manual"
                     ? tracking.manualReason === "denied"
                       ? "수동 진행: 마이크 권한이 꺼져 있어요"
-                      : "수동 진행: 음성 인식이 멈췄어요"
+                      : tracking.manualReason === "network"
+                        ? "수동 진행: 인터넷이 끊겨 음성 인식이 멈췄어요"
+                        : "수동 진행: 음성 인식이 멈췄어요"
                     : "수동 진행: 대본 따라가기 꺼짐"
               }
               aria-label={tracking.status === "listening" ? "대본 따라가는 중" : "수동 진행"}
@@ -602,7 +617,9 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
               ) : (
                 <div
                   ref={scriptScroll}
-                  className={`${styles.scriptScroll} ${styles.scriptScrollFabRoom}`}
+                  className={`${styles.scriptScroll} ${styles.scriptScrollFabRoom} ${
+                    tracking.segmentIndex !== null ? styles.scriptScrollCentered : ""
+                  }`}
                   data-script-scroll
                 >
                   <ol className={styles.scriptList}>

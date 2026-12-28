@@ -23,28 +23,30 @@ export function TrackedScript({ text, current, charIndex, onSelect }: Props) {
   const segments = splitScript(text);
   const currentRef = useRef<HTMLButtonElement>(null);
 
-  // When speech moves on to the next phrase, the star first runs (fast) to the
-  // end of the phrase it was on, then the emphasis moves. Clicks and other
-  // jumps switch at once.
+  // When a phrase was said to its end, the star first finishes it, then the emphasis
+  // moves. If the speaker left some of it out, the emphasis moves at once: running
+  // through words nobody said looked like the line was racing to catch up.
   const [shownIndex, setShownIndex] = useState(current);
   const [prevCurrent, setPrevCurrent] = useState(current);
+  const [prevChar, setPrevChar] = useState(charIndex);
   if (current !== prevCurrent) {
     setPrevCurrent(current);
-    if (current !== shownIndex + 1) setShownIndex(current);
+    const unsaid = (segments[prevCurrent]?.length ?? 0) - 1 - prevChar;
+    if (current !== shownIndex + 1 || unsaid > WORD_LEFT) setShownIndex(current);
   }
+  if (charIndex !== prevChar) setPrevChar(charIndex);
   const finishing = shownIndex !== current;
   const shown = shownIndex;
 
-  // Keep the spoken phrase near the top of the script list (scrolls only that list).
+  // Keep the spoken phrase in the middle of the script list, so the presenter's
+  // eyes can stay in one place (scrolls only that list).
   useEffect(() => {
     const el = currentRef.current;
     const box = el?.closest("[data-script-scroll]") as HTMLElement | null;
     if (!el || !box) return;
     const boxRect = box.getBoundingClientRect();
     const r = el.getBoundingClientRect();
-    if (r.top < boxRect.top + 40 || r.bottom > boxRect.top + boxRect.height * 0.6) {
-      box.scrollTo({ top: box.scrollTop + (r.top - boxRect.top) - boxRect.height / 4, behavior: "smooth" });
-    }
+    box.scrollTo({ top: box.scrollTop + (r.top - boxRect.top) - (boxRect.height - r.height) / 2, behavior: "smooth" });
   }, [shown]);
 
   if (segments.length === 0) return <p className={styles.empty}>연결된 대본 없음</p>;
@@ -82,10 +84,13 @@ export function TrackedScript({ text, current, charIndex, onSelect }: Props) {
  * Motion, drawn every animation frame (no stepping), so the line grows and the
  * star glides continuously.
  * Speed: the star closes the gap to the recognized position in about CATCH_UP_S,
- * so fast speech moves it fast, but never slower than MIN_SPEED (calm pace).
+ * so fast speech moves it fast, but never slower than MIN_SPEED — about how fast
+ * people talk, so it flows through a word instead of darting and waiting.
  */
-const CATCH_UP_S = 0.18;
-const MIN_SPEED = 14; // characters per second
+const CATCH_UP_S = 0.22;
+const MIN_SPEED = 8; // characters per second
+/** A phrase with no more than this unsaid (its last word) is finished before moving on. */
+const WORD_LEFT = 8;
 /** Spin: one turn per 2.4 s while moving, easing in and out of motion. */
 const SPIN_DEG_PER_S = 150;
 const SPIN_EASE = 6; // per second; higher = quicker start/stop
