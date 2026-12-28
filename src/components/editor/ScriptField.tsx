@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fromRuns, toRuns, type Mark, type MarkStyle, type StyledRun } from "@/lib/marks";
+import { breakSentences } from "@/lib/scriptSegments";
 import { BoldIcon, ItalicIcon, PencilIcon, UnderlineIcon } from "@/components/ui/Icons";
 import styles from "./ScriptField.module.css";
 
@@ -127,11 +128,11 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
         }}
         onFocus={onFocus}
         onBlur={onDone}
-        // Letters only: colours and sizes from other apps stay behind.
+        // Letters only (colours and sizes from other apps stay behind), one sentence per line.
         onPaste={(e) => {
           e.preventDefault();
           const plain = document.createElement("div");
-          plain.textContent = e.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
+          plain.textContent = breakSentences(e.clipboardData.getData("text/plain"));
           document.execCommand("insertHTML", false, plain.innerHTML.replace(/\n/g, "<br>"));
         }}
         onDrop={(e) => e.preventDefault()}

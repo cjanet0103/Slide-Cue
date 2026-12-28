@@ -102,16 +102,41 @@ function Cover({ project }: { project: Project }) {
   );
 }
 
-/** A paper folder lying flat: back sheet with its tab, front sheet, three score lines at the spine. */
+/** A folder in the key colour that fills the whole 16:10 tile, with a sheet of paper showing between its back and front. */
 function FolderArt() {
   return (
-    <svg viewBox="0 0 120 80" className={styles.folder} aria-hidden="true">
+    <svg viewBox="0 0 480 300" className={styles.folderArt} aria-hidden="true">
       <path
-        className={styles.folderBack}
-        d="M10 0h29a5 5 0 0 1 3.7 1.6l3.6 4a5 5 0 0 0 3.7 1.6H116a4 4 0 0 1 4 4V70a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4z"
+        fill="url(#folder-back)"
+        d="M0 30A30 30 0 0 1 30 0H121C147 0 150 32 176 32H450A30 30 0 0 1 480 62V82H0Z"
       />
-      <rect className={styles.folderFront} y="14" width="114" height="66" rx="4" />
-      <path className={styles.folderCrease} d="M0 67.5h114M0 71h114M0 74.5h114" />
+      <rect className={styles.folderPaper} x="19" y="53" width="442" height="60" rx="12" />
+      <rect fill="url(#folder-edge)" x="19" y="61" width="442" height="9" />
+      <path
+        fill="url(#folder-front)"
+        d="M0 80A10 10 0 0 1 10 70H470A10 10 0 0 1 480 80V270A30 30 0 0 1 450 300H30A30 30 0 0 1 0 270Z"
+      />
+    </svg>
+  );
+}
+
+/** The folder's colours, defined once and shared by every folder on the page. */
+function FolderColors() {
+  const down = { x1: 0, y1: 0, x2: 0, y2: 1 };
+  return (
+    <svg width="0" height="0" className={styles.folderColors} aria-hidden="true">
+      <linearGradient id="folder-back" {...down}>
+        <stop offset="0" stopColor="var(--folder-back-top)" />
+        <stop offset="0.95" stopColor="var(--folder-back-bottom)" />
+      </linearGradient>
+      <linearGradient id="folder-front" {...down}>
+        <stop offset="0" stopColor="var(--folder-front-top)" />
+        <stop offset="1" stopColor="var(--folder-front-bottom)" />
+      </linearGradient>
+      <linearGradient id="folder-edge" {...down}>
+        <stop offset="0" stopColor="var(--folder-front-top)" stopOpacity="0" />
+        <stop offset="1" stopColor="var(--folder-front-top)" stopOpacity="0.35" />
+      </linearGradient>
     </svg>
   );
 }
@@ -260,6 +285,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
           </div>
         )}
 
+        <FolderColors />
         <ul className={styles.grid} aria-label="폴더와 발표">
           {!searching && (
             <li>
@@ -276,7 +302,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
           {shownFolders.map((f) => (
             <li key={f.id} className={styles.deck}>
               <button type="button" className={styles.card} onClick={() => onOpenFolder(f.id)}>
-                <span className={styles.cover}>
+                <span className={`${styles.cover} ${styles.folder}`}>
                   <FolderArt />
                 </span>
                 <span className={styles.cardName}>{f.name}</span>

@@ -22,9 +22,9 @@
 .popup {
   position: fixed;
   inset: auto;
-  width: 264px;
+  width: 288px;
   margin: 0;
-  padding: 12px;
+  padding: var(--spacing-16);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -49,7 +49,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-xs);
+  margin-bottom: var(--spacing-12);
   font-size: var(--text-body-m);
 }
 
@@ -91,7 +91,7 @@
 .popup .clear {
   width: 100%;
   height: 36px;
-  margin-top: var(--space-xs);
+  margin-top: var(--spacing-12);
   font-size: var(--text-caption);
   color: var(--ink-muted);
 }

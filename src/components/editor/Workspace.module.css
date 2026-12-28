@@ -14,9 +14,9 @@
 .topbar {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  height: 56px;
-  padding: 0 var(--space-md);
+  gap: var(--spacing-16);
+  height: 64px;
+  padding: 0 var(--spacing-24);
   border-bottom: 1px solid var(--hairline);
   flex-shrink: 0;
 }
@@ -26,7 +26,7 @@
   align-items: center;
   gap: var(--space-xs);
   max-width: min(420px, 60vw);
-  padding: 6px var(--space-sm);
+  padding: var(--spacing-8) var(--spacing-16);
   background: var(--canvas-soft);
   border-radius: var(--rounded-md);
   font-size: var(--text-body-s);
@@ -95,12 +95,12 @@
 }
 
 .errorBox {
-  margin: var(--space-sm) var(--space-md) 0;
+  margin: var(--spacing-16) var(--spacing-24) 0;
   background: var(--danger-bg);
   border: 1px solid var(--color-border);
   color: var(--color-error-line);
   border-radius: var(--rounded-md);
-  padding: var(--space-xs) var(--space-sm);
+  padding: var(--spacing-12) var(--spacing-16);
   font-size: var(--text-caption);
 }
 
@@ -109,10 +109,10 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 64px;
+  grid-template-columns: 84px minmax(0, 1fr) 84px;
   grid-template-rows: minmax(0, 1fr) auto;
   align-items: center;
-  padding: var(--space-lg) var(--space-xs) var(--space-md);
+  padding: var(--spacing-32) 0 var(--spacing-24);
   outline: none;
 }
 
@@ -188,7 +188,7 @@
   grid-column: 2;
   grid-row: 2;
   justify-self: center;
-  margin-top: var(--space-sm);
+  margin-top: var(--spacing-16);
   font-size: var(--text-body-s);
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
@@ -211,7 +211,7 @@
 .tabsRow {
   display: flex;
   justify-content: center;
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--spacing-16) var(--spacing-32);
   flex-shrink: 0;
 }
 
@@ -219,7 +219,7 @@
 .segmented {
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
+  padding: var(--spacing-4);
   background: var(--color-raised);
   border: 1px solid var(--color-border);
   border-radius: var(--rounded-full);
@@ -231,7 +231,7 @@
   background: transparent;
   color: var(--ink-muted);
   border-radius: var(--rounded-full);
-  padding: 6px 16px;
+  padding: 6px 20px;
   min-height: 36px;
   font-size: var(--text-body-s);
   font-weight: 500;
@@ -264,7 +264,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 var(--space-xxl) var(--space-xxl) var(--space-lg);
+  padding: var(--spacing-8) var(--spacing-32) var(--spacing-32);
 }
 
 .scriptList {
@@ -280,7 +280,7 @@
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
   gap: var(--space-sm);
-  padding: var(--space-lg) 0 var(--space-xl);
+  padding: var(--spacing-32) 0 var(--spacing-40);
   border-bottom: 1px solid var(--hairline);
   scroll-margin: var(--space-md);
 }
@@ -304,7 +304,7 @@
   display: flex;
   flex-direction: column;
   /* leaves a few px between the title and script edit fields */
-  gap: 16px;
+  gap: var(--spacing-20);
 }
 
 .sectionHead {
@@ -446,8 +446,8 @@
   }
 
   .viewer {
-    grid-template-columns: 48px minmax(0, 1fr) 48px;
-    padding: var(--space-sm) 0;
+    grid-template-columns: 64px minmax(0, 1fr) 64px;
+    padding: var(--spacing-16) 0;
   }
 
   .navArrow {
@@ -456,8 +456,8 @@
   }
 
   .scriptScroll {
-    padding-left: var(--space-md);
-    padding-right: var(--space-md);
+    padding-left: var(--spacing-24);
+    padding-right: var(--spacing-24);
   }
 }
 
@@ -475,7 +475,7 @@
   align-items: center;
   gap: var(--space-sm);
   min-width: 0;
-  padding: 6px 10px;
+  padding: var(--spacing-8) var(--spacing-12);
   border: 0;
   border-radius: var(--rounded-md);
   background: transparent;
@@ -493,7 +493,7 @@
 .infoGroup {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--spacing-8);
   min-width: 0;
 }
 
@@ -552,9 +552,9 @@
 .clocks {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--spacing-12);
   min-width: 0;
-  padding: 0 var(--space-sm);
+  padding: 0 var(--spacing-12);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -739,7 +739,7 @@
 
 .paneToggle {
   position: absolute;
-  top: var(--space-sm);
+  top: var(--spacing-16);
   z-index: 3;
   display: inline-flex;
   align-items: center;
@@ -762,13 +762,13 @@
 /* In the script pane: top-left, vertically centred with the switch */
 .paneToggleClose {
   top: 50%;
-  left: var(--space-md);
+  left: var(--spacing-24);
   transform: translateY(-50%);
 }
 
 /* On the slide area when collapsed: top-right, where the pane was */
 .paneToggleOpen {
-  right: var(--space-md);
+  right: var(--spacing-24);
 }
 
 @media (max-width: 900px) {
@@ -838,8 +838,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  margin: var(--space-xs) var(--space-xxl) 0 var(--space-lg);
-  padding: 6px 8px 6px 12px;
+  margin: var(--spacing-8) var(--spacing-32) 0;
+  padding: var(--spacing-12) var(--spacing-12) var(--spacing-12) var(--spacing-16);
   border: 1px solid var(--hairline);
   border-radius: var(--rounded-md);
   background: var(--surface);
@@ -877,7 +877,7 @@
 
 /* Room under the last slide so the round button never covers it */
 .scriptScrollFabRoom {
-  padding-bottom: 88px;
+  padding-bottom: 116px;
 }
 
 /* Following speech: room below the last slide's script, so it can sit in the middle too. */
@@ -888,8 +888,8 @@
 /* Round buttons in the bottom-right corner of the editor (slides + script) */
 .fab {
   position: absolute;
-  right: var(--space-lg);
-  bottom: var(--space-lg);
+  right: var(--spacing-32);
+  bottom: var(--spacing-32);
   z-index: 20;
   display: flex;
   align-items: center;
@@ -931,9 +931,9 @@
 .endCard {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 10px);
-  width: 248px;
-  padding: var(--space-md);
+  bottom: calc(100% + var(--spacing-12));
+  width: 288px;
+  padding: var(--spacing-24);
   background: var(--surface);
   border: 1px solid var(--hairline);
   border-radius: var(--rounded-lg);
@@ -950,7 +950,7 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-xs);
-  margin: 10px 0 14px;
+  margin: var(--spacing-12) 0 var(--spacing-20);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1005,8 +1005,8 @@
 }
 
 .suggestCard {
-  margin: 10px 0 2px;
-  padding: 12px 14px;
+  margin: var(--spacing-16) 0 var(--spacing-4);
+  padding: var(--spacing-16) var(--spacing-20);
   border: 1px solid var(--hairline);
   border-radius: var(--rounded-md);
   background: var(--surface);
@@ -1014,7 +1014,7 @@
 }
 
 .suggestHead {
-  margin: 0 0 4px;
+  margin: 0 0 var(--spacing-8);
   font-size: var(--text-caption);
   color: var(--ink-faint);
 }
@@ -1030,12 +1030,12 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 4px;
-  margin-top: 10px;
+  gap: var(--spacing-8);
+  margin-top: var(--spacing-16);
 }
 
 .suggestKeep {
-  padding: 5px 10px;
+  padding: var(--spacing-8) var(--spacing-12);
   border: 0;
   background: transparent;
   font: inherit;
@@ -1049,7 +1049,7 @@
 }
 
 .suggestApply {
-  padding: 5px 12px;
+  padding: var(--spacing-8) var(--spacing-16);
   border: 0;
   border-radius: var(--rounded-md);
   background: var(--brand);

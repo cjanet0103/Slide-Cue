@@ -4,7 +4,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   /* bottom room so the round 연습 button never covers the last row */
-  padding: var(--space-xs) var(--space-xxl) 88px var(--space-lg);
+  padding: var(--spacing-16) var(--spacing-32) 116px;
 }
 
 .empty {
@@ -30,7 +30,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  padding: var(--space-xs) 0 var(--space-sm);
+  padding: var(--spacing-16) 0 var(--spacing-20);
 }
 
 .headBlock {
@@ -42,9 +42,9 @@
 .memoLine {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--spacing-8);
   margin: -4px 0 0;
-  padding: 0 40px var(--space-sm) 0;
+  padding: 0 var(--spacing-40) var(--spacing-16) 0;
   font-size: var(--text-caption);
   line-height: 1.5;
   color: var(--ink-muted);
@@ -84,7 +84,7 @@
 .runBadge {
   display: inline-flex;
   align-items: center;
-  padding: 5px 11px;
+  padding: var(--spacing-8) var(--spacing-12);
   border-radius: var(--radius-sm);
   background: var(--brand-pill);
   font-size: var(--text-body-s);
@@ -161,8 +161,8 @@
   top: calc(100% + 4px);
   right: 0;
   z-index: 31;
-  width: 240px;
-  padding: 7px 10px 6px;
+  width: 288px;
+  padding: var(--spacing-16);
   border: 1px solid var(--hairline);
   border-radius: var(--rounded-md);
   background: var(--surface);
@@ -197,12 +197,12 @@
 .cardActions {
   display: flex;
   justify-content: flex-end;
-  gap: 2px;
-  margin-top: 4px;
+  gap: var(--spacing-8);
+  margin-top: var(--spacing-12);
 }
 
 .cardAction {
-  padding: 2px 6px;
+  padding: var(--spacing-4) var(--spacing-8);
   border: 0;
   background: transparent;
   font-size: var(--text-caption);
@@ -245,7 +245,7 @@
   align-items: center;
   gap: var(--space-sm);
   width: 100%;
-  padding: 12px 0;
+  padding: var(--spacing-16) 0;
   border: 0;
   background: transparent;
   text-align: left;
@@ -304,7 +304,7 @@
 
 .restTitle {
   margin: 0;
-  padding: 12px 0 4px 26px;
+  padding: var(--spacing-16) 0 var(--spacing-8) 26px;
   font-size: var(--text-caption);
   font-weight: 600;
   color: var(--ink-muted);
@@ -313,7 +313,7 @@
 .slides {
   list-style: none;
   margin: 0;
-  padding: var(--space-xs) 0;
+  padding: var(--spacing-12) 0;
 }
 
 .parts .slides {
@@ -324,7 +324,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  padding: 8px 0;
+  padding: var(--spacing-12) 0;
   font-size: var(--text-body-s);
   font-variant-numeric: tabular-nums;
 }
@@ -369,14 +369,14 @@
 
 /* ---- The other runs, listed under the current one (toggle rows) ---- */
 .others {
-  margin-top: var(--space-xl);
+  margin-top: var(--spacing-48);
 }
 
 .otherHead {
   display: flex;
   align-items: flex-end;
   gap: var(--space-xs);
-  margin-bottom: var(--space-xs);
+  margin-bottom: var(--spacing-12);
 }
 
 /* same width as the ⋮ button, so 총 시간 sits over the totals */
@@ -417,7 +417,7 @@
   grid-template-columns: 18px 64px 1fr auto;
   align-items: center;
   gap: var(--space-sm);
-  padding: 10px 0;
+  padding: var(--spacing-16) 0;
   border: 0;
   background: transparent;
   text-align: left;
@@ -447,7 +447,7 @@
 }
 
 .otherDetail {
-  padding: 0 0 var(--space-sm) 26px;
+  padding: 0 0 var(--spacing-16) 26px;
 }
 
 /* ---- tones ---- */
@@ -505,8 +505,8 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  margin: 0 0 var(--space-sm);
-  padding: 10px 14px;
+  margin: 0 0 var(--spacing-16);
+  padding: var(--spacing-16) var(--spacing-20);
   border: 0;
   border-radius: var(--rounded-md);
   background: var(--brand-softer);

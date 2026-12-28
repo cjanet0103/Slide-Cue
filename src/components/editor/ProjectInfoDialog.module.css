@@ -10,7 +10,7 @@
 }
 
 .dialog {
-  width: min(520px, 100%);
+  width: min(560px, 100%);
   max-height: min(90vh, 820px);
   display: flex;
   flex-direction: column;
@@ -24,7 +24,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-lg) var(--space-lg) var(--space-xs);
+  padding: var(--spacing-32) var(--spacing-32) var(--spacing-8);
 }
 
 .title {
@@ -59,16 +59,16 @@
 
 .body {
   overflow-y: auto;
-  padding: var(--space-sm) var(--space-lg) var(--space-lg);
+  padding: var(--spacing-16) var(--spacing-32) var(--spacing-32);
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--spacing-24);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--spacing-12);
 }
 
 .label {
@@ -89,7 +89,7 @@
 
 .input:focus {
   outline: none;
-  border-color: var(--ink-muted);
+  border-color: var(--color-on-surface);
 }
 
 .input::placeholder {
@@ -102,7 +102,7 @@
   align-items: center;
   gap: var(--space-md);
   width: 100%;
-  padding: var(--space-md);
+  padding: var(--spacing-20);
   border: 1px dashed var(--color-outline);
   border-radius: var(--rounded-lg);
   background: var(--canvas-soft);
@@ -169,7 +169,7 @@
 }
 
 .kind {
-  padding: 7px 14px;
+  padding: var(--spacing-8) var(--spacing-16);
   border: 1px solid var(--color-outline);
   border-radius: var(--rounded-full);
   min-height: var(--control-height-sm);
@@ -228,7 +228,7 @@
 }
 
 .error {
-  margin: 0 var(--space-lg) var(--space-sm);
+  margin: 0 var(--spacing-32) var(--spacing-16);
   font-size: var(--text-caption);
   color: var(--color-error-line);
 }
@@ -236,7 +236,7 @@
 .footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-xs);
-  padding: var(--space-md) var(--space-lg);
+  gap: var(--spacing-12);
+  padding: var(--spacing-20) var(--spacing-32);
   border-top: 1px solid var(--hairline);
 }

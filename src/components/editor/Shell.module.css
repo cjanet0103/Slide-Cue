@@ -3,19 +3,19 @@
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: 272px minmax(0, 1fr);
   background: var(--canvas);
   overflow: hidden;
 }
 
 .collapsed {
-  grid-template-columns: 60px minmax(0, 1fr);
+  grid-template-columns: 72px minmax(0, 1fr);
 }
 
 /* Sidebar */
 .sidebar {
   border-right: 1px solid var(--hairline);
-  padding: var(--space-md) var(--space-xs);
+  padding: 14px var(--spacing-16) var(--spacing-24);
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
@@ -26,12 +26,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-xs) var(--space-sm);
+  padding: 0 var(--spacing-4) var(--spacing-20) var(--spacing-12);
 }
 
 .collapsed .sidebarTop {
   justify-content: center;
-  padding: 0 0 var(--space-sm);
+  padding: 0 0 var(--spacing-20);
 }
 
 .brand {
@@ -66,7 +66,7 @@
 .fileList {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--spacing-4);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -145,12 +145,12 @@
 }
 
 .errorBar {
-  margin: var(--space-sm) var(--space-lg) 0;
+  margin: var(--spacing-16) var(--spacing-32) 0;
   background: var(--danger-bg);
   border: 1px solid var(--color-border);
   color: var(--color-error-line);
   border-radius: var(--rounded-md);
-  padding: var(--space-xs) var(--space-sm);
+  padding: var(--spacing-12) var(--spacing-16);
   font-size: var(--text-caption);
 }
 
@@ -158,7 +158,7 @@
 @media (max-width: 900px) {
   .shell,
   .collapsed {
-    grid-template-columns: 60px minmax(0, 1fr);
+    grid-template-columns: 72px minmax(0, 1fr);
   }
 
   .sidebarTop .brand,

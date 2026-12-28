@@ -65,6 +65,9 @@ body {
   font-size: var(--text-body-m);
   line-height: 1.5;
   font-feature-settings: "lnum", "locl";
+  /* Korean lines break between words, never inside one */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 

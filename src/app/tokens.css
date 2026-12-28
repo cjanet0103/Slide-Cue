@@ -55,6 +55,12 @@
   --color-warning: var(--yellow-500); /* 주의 아이콘 바탕 */
   --color-warning-line: var(--yellow-700); /* 주의 글자와 선 */
 
+  /* 폴더 그림: 키컬러를 넓은 면에서도 눈부시지 않게 부드럽게 푼 그라데이션 */
+  --folder-back-top: #4fe0ea;
+  --folder-back-bottom: #1fcbd8;
+  --folder-front-top: #b5f7fb;
+  --folder-front-bottom: #38e9f4;
+
   /* 3. Type */
   --font-digits: "Albert Sans Digits";
   --font-text: "Pretendard Variable", Pretendard;
@@ -72,8 +78,10 @@
   --spacing-8: 8px;
   --spacing-12: 12px;
   --spacing-16: 16px;
+  --spacing-20: 20px;
   --spacing-24: 24px;
   --spacing-32: 32px;
+  --spacing-40: 40px;
   --spacing-48: 48px;
   --spacing-64: 64px;
 

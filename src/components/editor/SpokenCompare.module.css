@@ -2,17 +2,17 @@
 .panel {
   display: flex;
   flex-direction: column;
-  margin: 2px 0 var(--space-sm) 30px;
+  margin: var(--spacing-8) 0 var(--spacing-16) 30px;
   border-left: 2px solid var(--hairline);
 }
 
 .row {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
-  column-gap: var(--space-sm);
-  row-gap: 4px;
+  column-gap: var(--spacing-16);
+  row-gap: var(--spacing-8);
   align-items: start;
-  padding: 8px 0 10px 12px;
+  padding: var(--spacing-16) 0 var(--spacing-20) var(--spacing-20);
 }
 
 .row + .row {
@@ -51,7 +51,7 @@
 .edit {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--spacing-12);
   min-width: 0;
 }
 
@@ -59,7 +59,7 @@
   display: block;
   width: 100%;
   box-sizing: border-box;
-  padding: 5px 8px;
+  padding: var(--spacing-12) var(--spacing-16);
   border: 1px solid var(--color-outline);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -71,21 +71,20 @@
 }
 
 .input:focus {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: none;
   border-color: var(--color-on-surface);
 }
 
 .target {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
-  column-gap: var(--space-sm);
+  column-gap: var(--spacing-16);
   align-items: center;
 }
 
 .select {
   min-width: 0;
-  padding: 4px 6px;
+  padding: var(--spacing-8) var(--spacing-12);
   border: 1px solid var(--color-outline);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -107,7 +106,7 @@
 }
 
 .apply {
-  padding: 5px 12px;
+  padding: var(--spacing-8) var(--spacing-16);
   border: 0;
   border-radius: var(--rounded-md);
   background: var(--brand);

@@ -1,7 +1,6 @@
 /* One grid: heading, search, notices, chips and cards share the same left and right edges. */
 .page {
-  --edge: var(--spacing-32);
-  --page-max: calc(1320px + 2 * var(--edge));
+  --edge: var(--spacing-40);
   height: 100%;
   overflow-y: auto;
 }
@@ -11,13 +10,12 @@
   top: 0;
   z-index: 1;
   background: var(--canvas);
-  max-width: var(--page-max);
-  padding: var(--spacing-16) var(--edge);
+  padding: 0 var(--edge);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  min-height: 76px;
+  min-height: 64px;
 }
 
 .heading {
@@ -69,8 +67,8 @@
 }
 
 .search:focus-within {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--color-on-surface);
 }
 
 .search svg {
@@ -131,8 +129,7 @@
 }
 
 .body {
-  max-width: var(--page-max);
-  padding: var(--spacing-8) var(--edge) var(--spacing-48);
+  padding: var(--spacing-24) var(--edge) var(--spacing-64);
 }
 
 .notice {
@@ -142,8 +139,8 @@
   gap: var(--space-md);
   background: var(--canvas-soft);
   border-radius: var(--rounded-lg);
-  padding: var(--space-sm) var(--space-md);
-  margin-bottom: var(--space-lg);
+  padding: var(--spacing-16) var(--spacing-24);
+  margin-bottom: var(--spacing-32);
   font-size: var(--text-body-s);
   color: var(--ink-secondary);
 }
@@ -172,12 +169,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-xs);
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--spacing-32);
 }
 
 .kind {
   min-height: var(--control-height-sm);
-  padding: 4px 16px;
+  padding: var(--spacing-4) var(--spacing-20);
   border: 1px solid var(--color-outline);
   border-radius: var(--rounded-full);
   background: var(--surface);
@@ -215,8 +212,8 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
-  gap: var(--spacing-32) var(--spacing-24);
+  grid-template-columns: repeat(auto-fill, minmax(clamp(200px, 15vw, 320px), 1fr));
+  gap: var(--spacing-48) var(--spacing-40);
 }
 
 .newWrap {
@@ -226,7 +223,7 @@
 
 .newCard {
   width: 100%;
-  aspect-ratio: 16 / 9; /* the same box as a slide cover or a folder */
+  aspect-ratio: 16 / 10; /* the same box as a slide cover or a folder */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -254,7 +251,7 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -264,7 +261,7 @@
 
 .cover {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   border: 1px solid var(--hairline);
   border-radius: var(--rounded-lg);
   overflow: hidden;
@@ -273,27 +270,8 @@
   align-items: center;
   justify-content: center;
   color: var(--ink-faint);
-  margin-bottom: var(--space-xs);
+  margin-bottom: var(--spacing-16);
   transition: box-shadow 120ms ease;
-}
-
-.folder {
-  width: 52%;
-  height: auto;
-}
-
-.folderBack {
-  fill: var(--color-primary-hover);
-}
-
-.folderFront {
-  fill: var(--color-primary);
-}
-
-.folderCrease {
-  fill: none;
-  stroke: var(--color-primary-pressed);
-  stroke-width: 1;
 }
 
 .card:hover .cover {
@@ -303,8 +281,35 @@
 .cover img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: cover; /* fills the card; a 16:9 slide loses 5% on each side */
   object-position: top;
+}
+
+/* The tile itself is the folder: no box around it. */
+.card .folder,
+.card:hover .folder {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.folderArt {
+  width: 100%;
+  height: 100%;
+  transition: filter 120ms ease;
+}
+
+.card:hover .folderArt {
+  filter: brightness(1.05);
+}
+
+.folderPaper {
+  fill: var(--color-surface);
+}
+
+.folderColors {
+  position: absolute;
 }
 
 .cardName {
@@ -313,7 +318,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 0 32px 0 0;
+  padding: 0 24px 0 0;
 }
 
 .cardMeta {
@@ -322,7 +327,7 @@
   white-space: nowrap;
   font-size: var(--text-caption);
   color: var(--ink-faint);
-  padding: 0 32px 0 0;
+  padding: 0 24px 0 0;
 }
 
 /* Grey: green says the situation only */

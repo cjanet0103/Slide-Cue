@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { saveAllSlideScripts } from "@/lib/db";
 import { getPageTexts, type PDFDocumentProxy } from "@/lib/pdf";
+import { breakSentences } from "@/lib/scriptSegments";
 import { splitWholeScript, type SplitMethod } from "@/lib/scriptAlign";
 import { Button } from "@/components/ui/Button";
 import styles from "./WholeScriptPanel.module.css";
@@ -41,8 +42,9 @@ export function WholeScriptPanel({ projectId, doc, slides, draft, onDraftChange,
     try {
       const pageTexts = doc ? await getPageTexts(doc) : slides.map(() => "");
       const result = splitWholeScript(source, pageTexts.slice(0, slides.length));
-      await saveAllSlideScripts(projectId, result.slides);
-      onSplit({ previous: slides, slides: result.slides, method: result.method });
+      const next = result.slides.map(breakSentences);
+      await saveAllSlideScripts(projectId, next);
+      onSplit({ previous: slides, slides: next, method: result.method });
     } catch {
       setError("저장하지 못했어요. 브라우저 저장 공간을 확인한 뒤 다시 시도해 주세요. 기존 대본은 그대로예요.");
       setWorking(false);
