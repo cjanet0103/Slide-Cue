@@ -7,6 +7,7 @@ import {
   semanticScores,
   setPosition,
   spokenSoFar,
+  splitVisits,
   followSpeech,
   startedNextSlide,
   type Lang,
@@ -77,7 +78,7 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
   const handle = useRef<RecognitionHandle | null>(null);
   const lang = useRef<Lang>("ko");
   const slideRef = useRef(0);
-  // Where each slide visit starts in `finals`, for per-slide transcripts.
+  // Where each slide visit starts in spokenSoFar, for per-slide transcripts.
   const visits = useRef<{ slide: number; start: number }[]>([]);
   const slidesRef = useRef(slides);
   const trackerRef = useRef<TrackerState | null>(null);
@@ -272,12 +273,11 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
     if (status === "off") return;
     const last = visits.current[visits.current.length - 1];
     if (last?.slide === slide) return;
-    const at = finals.current.length;
-    slideRef.current = slide;
-    visits.current.push({ slide, start: at });
-    advanceStreak.current = 0;
-    // Listen for the new slide from now, words still in progress included.
+    // The new slide starts from now: words still in progress belong to the old one.
     const listenFrom = spokenSoFar(finals.current, interim.current).length;
+    slideRef.current = slide;
+    visits.current.push({ slide, start: listenFrom });
+    advanceStreak.current = 0;
     advancedFrom.current = null;
     if (endTimer.current) clearTimeout(endTimer.current);
     endTimer.current = null;
@@ -296,13 +296,8 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
   const stop = (): SlideTranscript[] => {
     handle.current?.stop();
     handle.current = null;
-    const all = `${finals.current} ${interim.current}`;
-    const transcripts = visits.current
-      .map((v, i) => ({
-        slide: v.slide,
-        text: all.slice(v.start, visits.current[i + 1]?.start ?? all.length).trim(),
-      }))
-      .filter((v) => v.text);
+    const texts = splitVisits(spokenSoFar(finals.current, interim.current), visits.current.map((v) => v.start));
+    const transcripts = visits.current.map((v, i) => ({ slide: v.slide, text: texts[i] })).filter((v) => v.text);
     setStatus("off");
     if (endTimer.current) clearTimeout(endTimer.current);
     endTimer.current = null;

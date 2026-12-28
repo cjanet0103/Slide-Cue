@@ -6,6 +6,7 @@ import {
   followSpeech,
   limitToHeard,
   spokenSoFar,
+  splitVisits,
   isInformative,
   normalize,
   phraseEnd,
@@ -440,5 +441,20 @@ describe("sentence endings say nothing about position", () => {
     expect(t.index).toBe(0);
     t = feed(t, " 하겠습니다", "화면에 보이는 두 서류를 비교해 보세요 한국 자기소개서에서는");
     expect(t.index).toBe(1);
+  });
+});
+
+describe("splitVisits", () => {
+  it("keeps what was said on each slide with that slide, even while nothing is confirmed yet", () => {
+    const first = spokenSoFar("", "안녕하세요 발표를 시작하겠습니다");
+    const all = spokenSoFar(" 안녕하세요 발표를 시작하겠습니다 먼저 지금까지의 성과입니다", "");
+    expect(splitVisits(all, [0, first.length])).toEqual(["안녕하세요 발표를 시작하겠습니다", "먼저 지금까지의 성과입니다"]);
+  });
+  it("never cuts a word in half when the guess was reworded", () => {
+    const all = " 광고 효율도 좋았습니다 저희가 주목한 문제는";
+    expect(splitVisits(all, [0, 9, 15])).toEqual(["광고 효율도", "좋았습니다", "저희가 주목한 문제는"]);
+  });
+  it("gives empty text for a visit where nothing was said", () => {
+    expect(splitVisits(" 안녕하세요", [0, 6, 6])).toEqual(["안녕하세요", "", ""]);
   });
 });

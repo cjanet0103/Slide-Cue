@@ -5,6 +5,7 @@ next-env.d.ts
 *.tsbuildinfo
 .env*.local
 .vercel
+public/speech-engine/
 fixtures/*.pdf
 npm-debug.log*
 .DS_Store

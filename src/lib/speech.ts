@@ -1,9 +1,11 @@
 /**
- * On-device speech recognition (PRD §4.3): Web Speech API with
- * `processLocally = true` only. If on-device processing can't be confirmed,
+ * On-device speech recognition (PRD §4.3): the Web Speech API with
+ * `processLocally = true` only. Korean in desktop browsers other than Chrome uses
+ * our own model instead (src/lib/localSpeech.ts). If on-device processing can't be confirmed,
  * we fall back to manual mode — never to a cloud recognizer.
  */
 
+import { installLocal, localInstalled, localSupported, prepareLocal, startLocal } from "./localSpeech";
 import type { Lang } from "./matching";
 
 /* Minimal typings: the DOM lib doesn't ship SpeechRecognition yet. */
@@ -48,26 +50,68 @@ function getCtor(): RecognitionCtor | null {
 /**
  * Can this browser recognize `lang` on the device?
  * - "available": ready to use
- * - "needs-install": the on-device language pack must be downloaded first
- * - "unsupported": no API, or on-device processing can't be confirmed
+ * - "needs-install": our model or the browser's language pack must be downloaded first
+ * - otherwise no API, or on-device processing can't be confirmed: see `unsupportedReason`
  */
-export type OnDeviceSupport = "available" | "needs-install" | "unsupported";
+export type OnDeviceSupport = "available" | "needs-install" | UnsupportedReason;
+
+/** What the presenter can do about it: open desktop Chrome, update Chrome, or (iPad) nothing yet. */
+export type UnsupportedReason = "other-browser" | "chrome-unsupported" | "ipad";
+
+interface BrowserInfo {
+  userAgent: string;
+  maxTouchPoints: number;
+  userAgentData?: { brands: { brand: string }[] };
+}
+
+export function unsupportedReason(nav: BrowserInfo): UnsupportedReason {
+  // iPad Safari calls itself a Mac; Macs have no touch screen. Chrome on iPad runs on Safari's engine.
+  if (/iPad/.test(nav.userAgent) || (/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1)) return "ipad";
+  // Edge, Whale, Brave etc. also say "Chrome" in the user agent; only the brand list tells them apart.
+  if (nav.userAgentData?.brands.some((b) => b.brand === "Google Chrome")) return "chrome-unsupported";
+  return "other-browser";
+}
+
+/**
+ * Our model covers Korean on computers whose browser has no proven recognizer of its own.
+ * Chrome keeps its own: with a real microphone ours was slower and less accurate there, and it
+ * needs far more memory. The iPad comes later (its speed isn't measured yet).
+ */
+export const usesLocal = (lang: Lang) => lang === "ko" && unsupportedReason(navigator) === "other-browser" && localSupported();
 
 export async function checkOnDevice(lang: Lang): Promise<OnDeviceSupport> {
+  const unsupported = unsupportedReason(navigator);
+  if (usesLocal(lang)) {
+    try {
+      if (!(await localInstalled())) return "needs-install";
+      prepareLocal();
+      return "available";
+    } catch {
+      return unsupported;
+    }
+  }
   const Ctor = getCtor();
-  if (!Ctor || typeof Ctor.available !== "function") return "unsupported";
+  if (!Ctor || typeof Ctor.available !== "function") return unsupported;
   try {
     const result = await Ctor.available({ langs: [SPEECH_LANG[lang]], processLocally: true });
     if (result === "available") return "available";
     if (result === "downloadable" || result === "downloading") return "needs-install";
-    return "unsupported";
+    return unsupported;
   } catch {
-    return "unsupported";
+    return unsupported;
   }
 }
 
-/** Downloads the on-device language pack. Must be called from a user click. */
-export async function installOnDevice(lang: Lang): Promise<boolean> {
+/** Downloads the model or language pack. Must be called from a user click. `onProgress`: percent, our model only. */
+export async function installOnDevice(lang: Lang, onProgress: (pct: number) => void): Promise<boolean> {
+  if (usesLocal(lang)) {
+    try {
+      await installLocal(onProgress);
+      return true;
+    } catch {
+      return false;
+    }
+  }
   const Ctor = getCtor();
   if (!Ctor || typeof Ctor.install !== "function") return false;
   try {
@@ -95,11 +139,12 @@ interface StartOptions {
 const MAX_RESTARTS_PER_MINUTE = 20;
 
 /**
- * Starts continuous on-device recognition. The browser ends a session after
- * silence; we restart it until `stop()` is called.
+ * Starts continuous on-device recognition. The browser's own recognizer ends a
+ * session after silence; we restart it until `stop()` is called.
  * Call only after `checkOnDevice` returned "available".
  */
 export function startRecognition({ lang, onResult, onStop }: StartOptions): RecognitionHandle | null {
+  if (usesLocal(lang)) return startLocal(onResult, onStop);
   const Ctor = getCtor();
   if (!Ctor) return null;
 

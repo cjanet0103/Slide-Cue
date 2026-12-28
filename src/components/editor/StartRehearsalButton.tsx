@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Lang } from "@/lib/matching";
-import { checkOnDevice, installOnDevice, type OnDeviceSupport } from "@/lib/speech";
+import { checkOnDevice, installOnDevice, usesLocal, type OnDeviceSupport } from "@/lib/speech";
 import { prepareSemantic } from "@/lib/semantic";
 import { Button } from "@/components/ui/Button";
 import { MicIcon } from "@/components/ui/Icons";
@@ -60,14 +60,17 @@ function readTrackingPref(): boolean {
   }
 }
 
-type Support = OnDeviceSupport | "checking" | "installing";
+type Support = OnDeviceSupport | "checking" | "installing" | "install-failed";
 
 const SUPPORT_TEXT: Record<Support, string> = {
   checking: "이 기기에서 쓸 수 있는지 확인하는 중…",
   available: "말하는 구절을 대본에서 강조해요",
-  "needs-install": "처음 한 번 음성 인식 언어팩 설치가 필요해요",
-  installing: "언어팩을 설치하는 중…",
-  unsupported: "이 브라우저에서는 쓸 수 없어요. 직접 넘기며 진행해요",
+  "needs-install": "처음 한 번 음성 인식 파일을 받아야 해요",
+  installing: "음성 인식 파일을 받는 중…",
+  "install-failed": "받지 못했어요. 인터넷 연결과 저장 공간을 확인해 주세요",
+  "other-browser": "컴퓨터용 Chrome에서 열면 쓸 수 있어요. 발표 자료는 새로 넣어야 해요",
+  "chrome-unsupported": "Chrome을 최신 버전으로 업데이트해 주세요. 그래도 안 되면 직접 넘기며 진행해요",
+  ipad: "아이패드에서는 아직 쓸 수 없어요. 직접 넘기며 진행해요",
 };
 
 /**
@@ -89,6 +92,8 @@ export function StartRehearsalButton({
   const [autoAdvancePref, setAutoAdvancePref] = useState(readAutoAdvancePref);
   const [lang, setLang] = useState<Lang>(defaultLang);
   const [support, setSupport] = useState<Support>("checking");
+  const [installPct, setInstallPct] = useState(0);
+  const [copyLabel, setCopyLabel] = useState("주소 복사");
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -115,7 +120,7 @@ export function StartRehearsalButton({
   };
 
   const toggleMenu = () => {
-    if (!open) check(lang);
+    if (!open && support !== "installing") check(lang);
     // Ask for screen permission now (a click), so the start click opens the window at once.
     if (!open && audienceOn) onPrepareAudience?.();
     setOpen(!open);
@@ -160,10 +165,18 @@ export function StartRehearsalButton({
 
   const install = async () => {
     setSupport("installing");
-    const ok = await installOnDevice(lang);
+    setInstallPct(0);
+    const ok = await installOnDevice(lang, setInstallPct);
     if (ok) check(lang);
-    else setSupport("needs-install");
+    else setSupport("install-failed");
   };
+
+  // The project id means nothing in another browser, so copy the app's address only.
+  const copyAddress = () =>
+    navigator.clipboard.writeText(`${location.origin}/app`).then(
+      () => setCopyLabel("복사했어요"),
+      () => setCopyLabel("복사하지 못했어요"),
+    );
 
   const trackingUsable = support === "available";
   const trackingOn = trackingPref && trackingUsable;
@@ -199,7 +212,9 @@ export function StartRehearsalButton({
           <div className={styles.trackRow}>
             <div className={styles.trackText}>
               <span className={styles.itemTitle}>대본 따라가기</span>
-              <span className={styles.itemSub}>{SUPPORT_TEXT[support]}</span>
+              <span className={styles.itemSub}>{SUPPORT_TEXT[support]}
+                {support === "installing" && installPct > 0 && ` ${installPct}%`}
+              </span>
             </div>
             <button
               type="button"
@@ -229,14 +244,20 @@ export function StartRehearsalButton({
                   aria-checked={lang === value}
                   className={`${styles.lang} ${lang === value ? styles.langActive : ""}`}
                   onClick={() => chooseLang(value)}
+                  disabled={support === "installing"}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            {support === "needs-install" && (
+            {(support === "needs-install" || support === "install-failed") && (
               <button type="button" className={styles.install} onClick={install}>
-                언어팩 설치
+                {usesLocal(lang) ? "받기 (약 130MB)" : "언어팩 설치"}
+              </button>
+            )}
+            {support === "other-browser" && (
+              <button type="button" className={styles.install} onClick={copyAddress}>
+                {copyLabel}
               </button>
             )}
           </div>

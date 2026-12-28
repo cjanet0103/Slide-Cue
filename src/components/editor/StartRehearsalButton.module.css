@@ -93,6 +93,7 @@
 }
 
 .itemSub {
+  word-break: keep-all;
   font-size: 13px;
   color: var(--ink-muted);
   overflow: hidden;

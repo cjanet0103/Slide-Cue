@@ -194,6 +194,23 @@ export function spokenSoFar(finals: string, interim: string): string {
   return interim ? `${finals} ${interim}` : finals;
 }
 
+/**
+ * Cuts all speech into slide visits. `starts` are spokenSoFar positions noted when each visit began;
+ * a guess may have been reworded a little since, so each cut moves to the nearest space.
+ */
+export function splitVisits(all: string, starts: number[]): string[] {
+  const cuts = starts.map((at) => {
+    for (let d = 0; d <= all.length; d++) {
+      if (at - d <= 0) return 0;
+      if (all[at - d] === " ") return at - d;
+      if (at + d >= all.length) return all.length;
+      if (all[at + d] === " ") return at + d;
+    }
+    return all.length;
+  });
+  return cuts.map((cut, i) => all.slice(cut, cuts[i + 1] ?? all.length).trim());
+}
+
 /** What was heard after `offset` (a position in spokenSoFar). */
 export function heardSince(finals: string, interim: string, offset: number): string {
   return spokenSoFar(finals, interim).slice(offset);
