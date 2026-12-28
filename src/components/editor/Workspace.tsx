@@ -30,9 +30,8 @@ import {
   EyeIcon,
   EyeOffIcon,
   FileIcon,
-  MicIcon,
-  MicOffIcon,
   PanelRightIcon,
+  PencilIcon,
   ProjectorIcon,
   PauseIcon,
   PlayIcon,
@@ -196,7 +195,31 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   // Live script tracking during rehearsal (speech → highlighted phrase).
   // Auto-advance calls back into changeSlide (declared below), via a ref.
   const advanceRef = useRef<(next: number) => void>(() => {});
-  const tracking = useScriptTracking(version?.slides ?? [], (next) => advanceRef.current(next));
+  // Edited mid-rehearsal: the script to follow, changed only when an edit is finished, so a half-typed
+  // autosave never loses the place. null = the saved script.
+  const [followed, setFollowed] = useState<string[] | null>(null);
+  const tracking = useScriptTracking(followed ?? version?.slides ?? [], (next) => advanceRef.current(next));
+
+  /** Slide whose script is open for editing. */
+  const [editing, setEditing] = useState<number | null>(null);
+  const startEditing = (slide: number) => {
+    setEditing(slide);
+    if (!rehearsing || !version) return;
+    void rehearsal.keepScript();
+    setFollowed((f) => f ?? version.slides);
+  };
+  const endEditing = (slide: number, text: string) => {
+    setEditing((e) => (e === slide ? null : e));
+    setFollowed((f) => f && f.map((t, i) => (i === slide ? text : t)));
+  };
+
+  // Slides whose script is covered (외웠는지 확인); all are shown again when the presentation is reopened.
+  const [covered, setCovered] = useState<ReadonlySet<number>>(new Set());
+  const toggleCovered = (slide: number) => {
+    const next = new Set(covered);
+    if (!next.delete(slide)) next.add(slide);
+    setCovered(next);
+  };
 
   const changeSlide = (index: number) => {
     setCurrent(index);
@@ -272,6 +295,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     setCurrent(fromSlide);
     setMode("slides");
     setPresenting(options.audience);
+    setFollowed(null);
     // Open it first, while the click still counts for opening windows.
     if (options.audience) void audience.open();
     if (options.tracking)
@@ -299,7 +323,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     if (!rehearsing) return;
     const onKey = (e: KeyboardEvent) => {
       const k = keys.current;
-      if (e.target instanceof Element && e.target.closest("input, textarea")) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, [contenteditable='true']")) return;
       if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) {
         e.preventDefault();
         if (k.current < k.pageCount - 1) k.changeSlide(k.current + 1);
@@ -425,26 +449,10 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
             >
               {clocksHidden ? <EyeOffIcon width={18} height={18} /> : <EyeIcon width={18} height={18} />}
             </button>
-            {/* Script-tracking state; fixed size so nothing shifts when it changes */}
-            <span
-              className={`${styles.trackState} ${tracking.status === "listening" ? styles.trackOn : ""}`}
-              role="status"
-              title={
-                tracking.status === "listening"
-                  ? "대본 따라가는 중 (이 기기에서 음성 인식)"
-                  : tracking.status === "manual"
-                    ? tracking.manualReason === "denied"
-                      ? "수동 진행: 마이크 권한이 꺼져 있어요"
-                      : "수동 진행: 음성 인식이 멈췄어요"
-                    : "수동 진행: 대본 따라가기 꺼짐"
-              }
-              aria-label={tracking.status === "listening" ? "대본 따라가는 중" : "수동 진행"}
-            >
-              {tracking.status === "listening" ? (
-                <MicIcon width={16} height={16} />
-              ) : (
-                <MicOffIcon width={16} height={16} />
-              )}
+            {/* Following is seen in the script itself; only say so when it stopped. */}
+            <span className={styles.trackStopped} role="status">
+              {tracking.status === "manual" &&
+                (tracking.manualReason === "denied" ? "마이크 권한이 꺼져 있어요" : "음성 인식이 멈췄어요")}
             </span>
           </div>
         ) : (
@@ -659,7 +667,12 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                         titlePending={!titlesReady && !error}
                         active={i === current}
                         onFocusSlide={changeSlide}
-                        readOnly={rehearsing}
+                        readOnly={rehearsing && !rehearsal.paused}
+                        editing={editing === i}
+                        onEditStart={startEditing}
+                        onEditEnd={endEditing}
+                        covered={covered.has(i)}
+                        onToggleCovered={() => toggleCovered(i)}
                         trackedIndex={rehearsing && i === current ? tracking.segmentIndex : null}
                         waiting={
                           rehearsing && tracking.segmentIndex !== null && i !== current ? (i < current ? "past" : "next") : null
@@ -718,6 +731,23 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                       </Button>
                     </div>
                   </div>
+                )}
+                {rehearsal.paused && (
+                  <button
+                    type="button"
+                    className={`${styles.fabBtn} ${styles.fabBtnQuiet}`}
+                    // Pressed again while editing: stay in the field.
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setEnding(null); // stays paused
+                      if (scriptsClosed) toggleScripts();
+                      startEditing(current);
+                    }}
+                    aria-label="대본 고치기"
+                    title="대본 고치기"
+                  >
+                    <PencilIcon width={20} height={20} />
+                  </button>
                 )}
                 <button
                   type="button"

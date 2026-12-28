@@ -226,6 +226,21 @@ export function setPosition(state: TrackerState, index: number, heardLength: num
   return { ...state, index: clamped, offset: heardLength, candidate: null, streak: 0 };
 }
 
+/**
+ * The script was edited while paused: where the highlighted phrase is now. Phrases before or after
+ * the edit keep their place; if the highlighted one itself changed, the first changed phrase.
+ */
+export function indexAfterEdit(before: string[], after: string[], index: number): number {
+  const most = Math.min(before.length, after.length);
+  let same = 0;
+  while (same < most && before[same] === after[same]) same++;
+  if (index < same) return index;
+  let tail = 0;
+  while (tail < most - same && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+  if (tail > 0 && index >= before.length - tail) return index + after.length - before.length;
+  return Math.max(0, Math.min(same, after.length - 1));
+}
+
 /** Letters of a phrase's opening that must be heard to move there: the next phrase, or one further on. */
 const OPENING = 3;
 const OPENING_EARLY = 5;

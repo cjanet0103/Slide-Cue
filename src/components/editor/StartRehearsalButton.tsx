@@ -208,7 +208,7 @@ export function StartRehearsalButton({
 
       {open && (
         <div className={`${styles.menu} ${variant === "fab" ? styles.menuUp : ""}`} role="menu" aria-label="연습 시작 설정">
-          {/* What the menu is for: two buttons side by side, as in PowerPoint. Everything below only sets how. */}
+          {/* What the menu is for: two buttons, one above the other. Everything below only sets how. */}
           <div className={styles.starts}>
             <button type="button" role="menuitem" className={`${styles.start} ${styles.startMain}`} onClick={() => start(0)}>
               <PlayIcon width={20} height={20} />

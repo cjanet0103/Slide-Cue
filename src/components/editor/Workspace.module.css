@@ -309,9 +309,28 @@
 
 .sectionHead {
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
-  gap: var(--space-sm);
+  gap: 4px;
+}
+
+/* ⋯ at the right end, its last dot on the rule's end; not making the row taller */
+.scriptMenu {
+  position: relative;
+  flex-shrink: 0;
+  align-self: center;
+  margin: -4px -7px -4px 0;
+}
+
+/* Only on the current slide, or the one under the pointer */
+.scriptMenu .moreBtn {
+  opacity: 0;
+}
+
+.sectionActive .moreBtn,
+.section:hover .moreBtn,
+.scriptMenu .moreBtn:focus-visible,
+.scriptMenu .moreBtn[aria-expanded="true"] {
+  opacity: 1;
 }
 
 .sectionTitle {
@@ -402,6 +421,7 @@
 
 .saveState {
   flex-shrink: 0;
+  margin-left: auto;
   font-size: 12px;
   color: var(--ink-faint);
   white-space: nowrap;
@@ -800,20 +820,11 @@
   color: #c9c5c0;
 }
 
-/* Mic state in the rehearsal bar */
-.trackState {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--rounded-md);
-  color: var(--ink-faint);
-}
-
-.trackOn {
-  color: var(--brand-deep);
-  background: var(--brand-pill);
+/* Following stopped on its own */
+.trackStopped {
+  font-size: 13px;
+  color: var(--ink-muted);
+  white-space: nowrap;
 }
 
 /* Right after a split: how many pages, and undo */

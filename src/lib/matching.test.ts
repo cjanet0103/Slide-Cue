@@ -3,6 +3,7 @@ import {
   createTracker,
   detectLang,
   feed,
+  indexAfterEdit,
   followSpeech,
   limitToHeard,
   spokenSoFar,
@@ -524,5 +525,26 @@ describe("the next phrase is followed from its first word", () => {
     const s = createTracker(["저희가 만든 제품을 보면 저희가 보입니다.", "저희가 준비한 영상입니다.", "그리고 마지막입니다."], "ko");
     expect(feed(s, "", "저희가").index).toBe(0);
     expect(feed(createTracker(["제품을 소개합니다.", "그리고 가격입니다."], "ko"), "", "제품을 그리고").index).toBe(0);
+  });
+});
+
+describe("indexAfterEdit", () => {
+  const before = ["가", "나", "다", "라"];
+  it("keeps the same phrase when another one changed", () => {
+    expect(indexAfterEdit(before, ["가", "나", "다", "마"], 1)).toBe(1);
+    expect(indexAfterEdit(before, ["새", "가", "나", "다", "라"], 2)).toBe(3);
+    expect(indexAfterEdit(before, ["나", "다", "라"], 3)).toBe(2);
+  });
+  it("starts from the edited phrase when it was the highlighted one", () => {
+    expect(indexAfterEdit(before, ["가", "나", "새", "라"], 2)).toBe(2);
+    expect(indexAfterEdit(before, ["가", "나", "새", "글", "라"], 2)).toBe(2);
+  });
+  it("stays inside the script when phrases were removed", () => {
+    expect(indexAfterEdit(before, ["가", "나"], 3)).toBe(1);
+    expect(indexAfterEdit(before, [], 2)).toBe(0);
+    expect(indexAfterEdit([], ["가"], 0)).toBe(0);
+  });
+  it("handles repeated phrases", () => {
+    expect(indexAfterEdit(["네", "네"], ["네"], 1)).toBe(0);
   });
 });

@@ -63,6 +63,34 @@
   max-width: 100%;
 }
 
+/* 대본 가리기: a strip of masking tape over each screen line, as in study-note apps. Each word carries
+   a piece reaching over the space beside it, so the pieces join; only the outer ends show their torn
+   edge. The text keeps its place, so the line and star still move below it. */
+.covered {
+  user-select: none;
+}
+
+.covered .word,
+.covered .word * {
+  color: transparent !important;
+}
+
+.covered .word {
+  position: relative;
+}
+
+.covered .word::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 14px) -6px auto -5px;
+  height: 24px;
+  background: linear-gradient(#b9d2ca 1px, #cfe1db 1px 23px, #b9d2ca 23px);
+  clip-path: polygon(
+    0 0, 100% 0, calc(100% - 2px) 12.5%, 100% 25%, calc(100% - 2px) 37.5%, 100% 50%, calc(100% - 2px) 62.5%,
+    100% 75%, calc(100% - 2px) 87.5%, 100% 100%, 0 100%, 2px 87.5%, 0 75%, 2px 62.5%, 0 50%, 2px 37.5%, 0 25%, 2px 12.5%
+  );
+}
+
 /* Behind the text of the screen line being spoken. */
 .tint {
   position: absolute;

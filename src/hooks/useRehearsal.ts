@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useReducer, useRef, useState } from "react";
-import { newId, saveRun, type Run } from "@/lib/db";
+import { lockScriptVersion, newId, saveRun, type Run } from "@/lib/db";
 import { applyTiming, initialTiming, readTiming } from "@/lib/timing";
 import type { Part } from "@/lib/parts";
 
@@ -111,6 +111,9 @@ export function useRehearsal({ projectId, pageCount, scriptVersionId, targetSec,
     if (pending.current) void persist(pending.current);
   };
 
+  /** Call before the script is edited mid-rehearsal: the run keeps the script it started with (PRD §4.1). */
+  const keepScript = () => lockScriptVersion(versionAtStart.current).catch(() => {});
+
   const { totalMs, slideMs } = readTiming(timing, now);
 
   return {
@@ -129,5 +132,6 @@ export function useRehearsal({ projectId, pageCount, scriptVersionId, targetSec,
     finish,
     discard,
     retry,
+    keepScript,
   };
 }

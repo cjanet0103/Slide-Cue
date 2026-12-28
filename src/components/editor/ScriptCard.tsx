@@ -7,10 +7,10 @@ import { sentencePerLine } from "@/lib/scriptSegments";
 import { ScriptField } from "./ScriptField";
 import { ScriptLines, TrackedScript, WaitingScript } from "./TrackedScript";
 import type { WordingSuggestion } from "@/lib/refine";
-import { PencilIcon } from "@/components/ui/Icons";
+import { EyeIcon, EyeOffIcon, MoreIcon, PencilIcon } from "@/components/ui/Icons";
+import menu from "./RunsPanel.module.css";
+import tracked from "./TrackedScript.module.css";
 import styles from "./Workspace.module.css";
-
-type SaveState = "idle" | "saving" | "saved" | "error";
 
 interface Props {
   projectId: string;
@@ -26,8 +26,16 @@ interface Props {
   onFocusSlide: (index: number) => void;
   /** Save a new heading; "" restores the automatic one. */
   onRename: (index: number, title: string) => void;
-  /** Locked while rehearsing so the script used by the run doesn't change. */
+  /** Locked while the rehearsal clock runs; it can be edited while paused. */
   readOnly?: boolean;
+  /** This slide's script is open for editing (one at a time, held by Workspace). */
+  editing: boolean;
+  onEditStart: (index: number) => void;
+  /** Editing ended, with this text. */
+  onEditEnd: (index: number, text: string) => void;
+  /** 대본 가리기: words are covered, to check they are known by heart. */
+  covered: boolean;
+  onToggleCovered: () => void;
   /** Live tracking: the phrase being spoken on this slide (null = not tracking here). */
   trackedIndex?: number | null;
   /** While following on another slide: this one was already spoken ("past") or comes later. */
@@ -57,6 +65,11 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
     onFocusSlide,
     onRename,
     readOnly = false,
+    editing,
+    onEditStart,
+    onEditEnd,
+    covered,
+    onToggleCovered,
     trackedIndex = null,
     waiting = null,
     onSelectSegment,
@@ -69,15 +82,14 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
 ) {
   const [script, setScript] = useState({ text: initialText, marks: initialMarks });
   const { text, marks } = script;
-  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [saveFailed, setSaveFailed] = useState(false);
   const pending = useRef<{ timer: ReturnType<typeof setTimeout>; script: typeof script } | null>(null);
 
   const save = (value: typeof script) => {
     pending.current = null;
-    setSaveState("saving");
     saveSlideScript(projectId, index, value.text, value.marks)
-      .then(() => setSaveState("saved"))
-      .catch(() => setSaveState("error"));
+      .then(() => setSaveFailed(false))
+      .catch(() => setSaveFailed(true));
   };
 
   const onChange = (value: typeof script) => {
@@ -100,8 +112,10 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
   const slideNo = index + 1;
 
   // Script editing: view by default, double-click to edit (like the title).
-  const [editingScript, setEditingScript] = useState(false);
   const beforeEdit = useRef(script);
+  useEffect(() => {
+    if (!editing) beforeEdit.current = script;
+  }, [editing, script]);
 
   const flushSave = () => {
     const p = pending.current;
@@ -112,14 +126,12 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
   };
 
   const startScript = () => {
-    if (readOnly) return;
-    beforeEdit.current = script;
-    setEditingScript(true);
+    if (!readOnly) onEditStart(index);
   };
 
   const finishScript = () => {
     flushSave();
-    setEditingScript(false);
+    onEditEnd(index, text);
   };
 
   const cancelScript = () => {
@@ -130,7 +142,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
       setScript(before);
       save(before);
     }
-    setEditingScript(false);
+    onEditEnd(index, before.text);
   };
 
   const [editingTitle, setEditingTitle] = useState(false);
@@ -149,6 +161,8 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
     setEditingTitle(false);
     if (value.trim() !== title) onRename(index, value);
   };
+
+  const editHint = readOnly ? undefined : "두 번 클릭하면 대본을 고칠 수 있어요";
 
   return (
     <li ref={ref} className={`${styles.section} ${active ? styles.sectionActive : ""}`}>
@@ -200,12 +214,18 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
             </button>
           )}
           <span className={styles.saveState} aria-live="polite">
-            {saveState === "saving" && "저장 중…"}
-            {saveState === "saved" && "저장됨"}
-            {saveState === "error" && <span className={styles.saveError}>저장하지 못했어요</span>}
+            {saveFailed && <span className={styles.saveError}>저장하지 못했어요</span>}
           </span>
+          {text.trim() && !editing && (
+            <ScriptMenu
+              slideNo={slideNo}
+              covered={covered}
+              onToggleCovered={onToggleCovered}
+              onEdit={readOnly ? undefined : startScript}
+            />
+          )}
         </div>
-        {editingScript ? (
+        {editing ? (
           // Same soft field and pencil as editing a title. Clicking elsewhere or
           // Ctrl/⌘+Enter saves; Esc puts back what was there before this edit.
           <ScriptField
@@ -218,51 +238,58 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
             onDone={finishScript}
             onCancel={cancelScript}
           />
-        ) : trackedIndex !== null ? (
-          <TrackedScript
-            text={text}
-            marks={marks}
-            current={trackedIndex}
-            charIndex={trackChar}
-            onSelect={onSelectSegment}
-          />
-        ) : waiting ? (
-          <div onClick={() => onFocusSlide(index)}>
-            <WaitingScript text={text} marks={marks} past={waiting === "past"} />
-          </div>
         ) : (
-          <div
-            className={`${styles.scriptView} ${readOnly ? "" : styles.scriptViewEditable}`}
-            role="button"
-            tabIndex={0}
-            aria-label={`${slideNo}번 슬라이드 대본${readOnly ? "" : ", 두 번 클릭하거나 Enter로 수정"}`}
-            title={readOnly ? undefined : "두 번 클릭하면 대본을 고칠 수 있어요"}
-            onClick={() => onFocusSlide(index)}
-            onDoubleClick={startScript}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                startScript();
-              }
-            }}
-          >
-            {text.trim() ? (
-              <ScriptLines
+          // Double-click is caught here: while paused, the first click can swap what is inside
+          // (another slide's script becomes the followed one).
+          <div className={covered ? tracked.covered : undefined} onDoubleClick={startScript} title={editHint}>
+            {trackedIndex !== null ? (
+              <TrackedScript
                 text={text}
                 marks={marks}
-                after={(sentence) => {
-                  const i = readOnly ? -1 : suggestions.findIndex((sg) => sg.sentence === sentence);
-                  if (i < 0) return null;
-                  const open = openSuggestion === i;
-                  return <SuggestionDot open={open} onToggle={() => setOpenSuggestion(open ? null : i)} />;
-                }}
+                current={trackedIndex}
+                charIndex={trackChar}
+                onSelect={onSelectSegment}
+                hint={editHint}
               />
+            ) : waiting ? (
+              <div onClick={() => onFocusSlide(index)}>
+                <WaitingScript text={text} marks={marks} past={waiting === "past"} />
+              </div>
             ) : (
-              <span className={styles.scriptPlaceholder}>{readOnly ? "" : "두 번 클릭해 대본을 입력해 주세요"}</span>
+              <div
+                className={`${styles.scriptView} ${readOnly ? "" : styles.scriptViewEditable}`}
+                role="button"
+                tabIndex={0}
+                aria-label={`${slideNo}번 슬라이드 대본${readOnly ? "" : ", 두 번 클릭하거나 Enter로 수정"}`}
+                onClick={() => onFocusSlide(index)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    startScript();
+                  }
+                }}
+              >
+                {text.trim() ? (
+                  <ScriptLines
+                    text={text}
+                    marks={marks}
+                    after={(sentence) => {
+                      const i = readOnly || covered ? -1 : suggestions.findIndex((sg) => sg.sentence === sentence);
+                      if (i < 0) return null;
+                      const open = openSuggestion === i;
+                      return <SuggestionDot open={open} onToggle={() => setOpenSuggestion(open ? null : i)} />;
+                    }}
+                  />
+                ) : (
+                  <span className={styles.scriptPlaceholder}>
+                    {readOnly ? "" : "두 번 클릭해 대본을 입력해 주세요"}
+                  </span>
+                )}
+              </div>
             )}
           </div>
         )}
-        {!editingScript && trackedIndex === null && !readOnly && openSuggestion !== null && suggestions[openSuggestion] && (
+        {!editing && trackedIndex === null && !readOnly && !covered && openSuggestion !== null && suggestions[openSuggestion] && (
           <SuggestionCard
             suggestion={suggestions[openSuggestion]}
             onAdopt={async () => {
@@ -279,6 +306,75 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
     </li>
   );
 });
+
+/** ⋯ at the right end of the title row: edit this slide's script, or cover it. */
+function ScriptMenu({
+  slideNo,
+  covered,
+  onToggleCovered,
+  onEdit,
+}: {
+  slideNo: number;
+  covered: boolean;
+  onToggleCovered: () => void;
+  /** Missing while the script is locked (the rehearsal clock runs). */
+  onEdit?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const pick = (action: () => void) => () => {
+    setOpen(false);
+    action();
+  };
+  const label = `${slideNo}번 슬라이드 대본 메뉴`;
+
+  return (
+    // Keep the focus where it was: with it in here, the list stops following the slide.
+    <div ref={wrap} className={styles.scriptMenu} onMouseDown={(e) => e.preventDefault()}>
+      <button
+        type="button"
+        className={`${styles.eyeBtn} ${styles.moreBtn}`}
+        onClick={() => setOpen(!open)}
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        <MoreIcon width={17} height={17} />
+      </button>
+      {open && (
+        <div className={menu.menu} role="menu" aria-label={label}>
+          {onEdit && (
+            <button type="button" role="menuitem" className={menu.menuItem} onClick={pick(onEdit)}>
+              <PencilIcon width={16} height={16} />
+              대본 고치기
+            </button>
+          )}
+          <button type="button" role="menuitem" className={menu.menuItem} onClick={pick(onToggleCovered)}>
+            {covered ? <EyeIcon width={16} height={16} /> : <EyeOffIcon width={16} height={16} />}
+            {covered ? "대본 보이기" : "대본 가리기"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** A small mint dot right after a sentence that has a settled wording. */
 function SuggestionDot({ open, onToggle }: { open: boolean; onToggle: () => void }) {

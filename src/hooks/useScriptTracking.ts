@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   createTracker,
   feed,
+  indexAfterEdit,
   semanticScores,
   setPosition,
   spokenSoFar,
@@ -290,6 +291,26 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
     const t = trackerRef.current;
     if (t) commit(setPosition(t, index, spokenSoFar(finals.current, interim.current).length));
   };
+
+  /** The script was edited while paused: go on with the new one from the same place. */
+  const followEdited = () => {
+    const t = trackerRef.current;
+    if (!t) return;
+    const slide = slideRef.current;
+    prepareSlideVectors(slide); // the next slide's opening may have changed too
+    const segments = segmentsOf(slide);
+    if (segments.length === t.segments.length && segments.every((s, i) => s === t.segments[i])) return;
+    const index = indexAfterEdit(t.segments, segments, t.index);
+    const next = { ...t, segments, index, candidate: null, streak: 0 };
+    // The phrase itself changed: say it again from its start.
+    if (segments[index] === t.segments[t.index]) commit(next);
+    else commit(setPosition(next, index, spokenSoFar(finals.current, interim.current).length));
+  };
+  const followEditedRef = useRef(followEdited);
+  useEffect(() => {
+    followEditedRef.current = followEdited;
+  });
+  useEffect(() => followEditedRef.current(), [slides]);
 
   /** Stop listening; returns what was said on each slide visit (empty visits left out). */
   const stop = (): SlideTranscript[] => {

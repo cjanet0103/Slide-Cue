@@ -48,13 +48,6 @@ export const MicIcon = (p: P) => (
   </svg>
 );
 
-export const MicOffIcon = (p: P) => (
-  <svg {...base(p)}>
-    <rect x="9" y="3" width="6" height="11" rx="3" />
-    <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16" />
-  </svg>
-);
-
 export const PlayIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M7 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L8.5 4.64A1 1 0 0 0 7 5.5z" fill="currentColor" stroke="none" />

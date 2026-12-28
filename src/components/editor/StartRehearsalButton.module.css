@@ -70,18 +70,15 @@
 /* Start buttons: the first thing seen in the menu. Soft tiles; the full mint stays on the round button. */
 .starts {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
   gap: 6px;
   padding: 6px 6px 12px;
 }
 
 .start {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 14px 12px 12px;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px;
   border: 0;
   border-radius: 10px;
   background: var(--canvas-soft);
@@ -96,7 +93,11 @@
 }
 
 .start svg {
-  margin-left: -3px;
+  flex-shrink: 0;
+  color: var(--ink-secondary);
+}
+
+.startMain svg {
   color: var(--brand-deep);
 }
 

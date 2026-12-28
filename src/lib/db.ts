@@ -146,6 +146,11 @@ export async function saveRun(run: Run): Promise<void> {
   });
 }
 
+/** From now on an edit makes a new version (a rehearsal in progress keeps the script it started with). */
+export async function lockScriptVersion(id: string): Promise<void> {
+  await db.scriptVersions.update(id, { locked: true });
+}
+
 /** Runs of a project, newest first. */
 export function listRuns(projectId: string): Promise<Run[]> {
   return db.runs
