@@ -424,10 +424,10 @@ function lastHeard(display: string, heard: string, lang: Lang, from: number): { 
 
   if (lang === "ko") {
     const said = normalize(heard).replace(/\s+/g, "");
-    const findEnding = (end: number, k: number) => {
+    const findEnding = (end: number, k: number, back = 1) => {
       if (end < k) return -1;
       // first occurrence, at or after the current position, of the letters ending at `end`
-      const idx = letters.indexOf(said.slice(end - k, end), Math.max(0, fromLetter - k + 1));
+      const idx = letters.indexOf(said.slice(end - k, end), Math.max(0, fromLetter - k + back));
       if (idx < 0) return -1;
       // The speaker kept going: if the next syllable said starts like the script's
       // next one (보 ↔ 볼 · 봐, same first consonant), that word has begun.
@@ -455,7 +455,8 @@ function lastHeard(display: string, heard: string, lang: Lang, from: number): { 
     // …or, if the speech has already run past this phrase (or ended differently),
     // the latest point in the last ~20 letters that still belongs to it.
     for (let end = said.length - 1; end >= Math.max(4, said.length - 20); end--) {
-      const hit = findEnding(end, 4);
+      // back 0: also up to the word before the star's, or a misheard last word is never over.
+      const hit = findEnding(end, 4, 0);
       if (hit >= 0) return { at: hit, after: said.length - end };
     }
     return none;

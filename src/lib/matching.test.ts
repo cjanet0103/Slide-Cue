@@ -493,6 +493,12 @@ describe("the slide's end is called while its last letters are still being said"
   it("never fires before anything of the phrase was said", () => {
     expect(followSpeech(createTracker(["네."], "ko"), "", "", -1).slideDone).toBe(false);
   });
+  it("is over when the last word is misheard after the star ran to its end", () => {
+    const line = createTracker(["먼저 지금까지의 성과입니다.", "다음은 계획입니다."], "ko");
+    const star = followSpeech(line, "", "먼저 지금까지의 서", -1);
+    expect(star.moved).toBe(false);
+    expect(followSpeech(line, "", "먼저 지금까지의 서과인데요", star.at).moved).toBe(true);
+  });
 });
 
 describe("the next phrase is followed from its first word", () => {
