@@ -27,6 +27,20 @@ export const FolderIcon = (p: P) => (
   </svg>
 );
 
+export const FolderPlusIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    <path d="M12 10.5v5M9.5 13h5" />
+  </svg>
+);
+
+export const SearchIcon = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m16 16 4 4" />
+  </svg>
+);
+
 export const FileIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
@@ -178,22 +192,27 @@ export const ProjectorIcon = (p: P) => (
 );
 
 /**
- * ⋯ (more): three dots in a row, spaced apart so they read as three dots.
+ * ⋮ (more): three dots in a row, spaced apart so they read as three dots.
  * Horizontal, not ⋮: it sits at the end of a text row and reads with it.
  */
 export const MoreIcon = (p: P) => (
   <svg {...base(p)} stroke="none">
-    <circle cx="4.5" cy="12" r="1.5" fill="currentColor" />
-    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
-    <circle cx="19.5" cy="12" r="1.5" fill="currentColor" />
+    <circle cx="12" cy="5" r="1.6" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+    <circle cx="12" cy="19" r="1.6" fill="currentColor" />
   </svg>
 );
 
 /** Trash can drawn to match NoteIcon: same 14×16 frame, rounded corners, two inner lines. */
+export const CloseIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 7l10 10M17 7L7 17" />
+  </svg>
+);
+
 export const TrashIcon = (p: P) => (
   <svg {...base(p)}>
-    <path d="M5 7h14M10 4h4" />
-    <path d="M7 7l.8 11.2A2 2 0 0 0 9.8 20h4.4a2 2 0 0 0 2-1.8L17 7" />
-    <path d="M10.5 11v5M13.5 11v5" />
+    <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+    <path d="M6 7v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7" />
   </svg>
 );

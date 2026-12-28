@@ -32,6 +32,15 @@
   letter-spacing: -0.25px;
 }
 
+/* 장수, next to the dialog's title */
+.pageCount {
+  margin-left: var(--space-xs);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-faint);
+}
+
 .close {
   width: 36px;
   height: 36px;
@@ -53,7 +62,7 @@
   padding: var(--space-sm) var(--space-lg) var(--space-lg);
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: var(--space-md);
 }
 
 .field {
@@ -79,7 +88,7 @@
 
 .input:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--ink-muted);
 }
 
 .input::placeholder {
@@ -180,23 +189,34 @@
   font-weight: 600;
 }
 
-.minutes {
-  display: flex;
+/* 직접 입력: the chip turned into a field, same height as the others */
+.customTime,
+.customTime:hover {
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  font-size: 15px;
-  color: var(--ink-muted);
+  gap: 2px;
+  border-color: var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: text;
 }
 
-.minutes .input {
-  width: 96px;
+.customTime input {
+  width: 34px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
   text-align: right;
-  -moz-appearance: textfield;
+  color: inherit;
+  appearance: textfield;
 }
 
-.minutes .input::-webkit-outer-spin-button,
-.minutes .input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
+.customTime input::-webkit-outer-spin-button,
+.customTime input::-webkit-inner-spin-button {
+  appearance: none;
   margin: 0;
 }
 

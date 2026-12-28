@@ -19,7 +19,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  overflow-y: auto;
   background: var(--canvas);
 }
 
@@ -128,6 +127,12 @@
   font-weight: 600;
   color: var(--ink-faint);
   margin: var(--space-md) var(--space-sm) var(--space-xxs);
+}
+
+/* Only the list scrolls: the 새로 만들기 menu may reach past the sidebar */
+.fileList {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 /* Content */

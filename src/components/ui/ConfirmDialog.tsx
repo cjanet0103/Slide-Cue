@@ -9,12 +9,24 @@ interface Props {
   children?: ReactNode;
   confirmLabel: string;
   cancelLabel?: string;
+  /** Deletes something for good. */
+  danger?: boolean;
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
 /** Asks once before something starts, ends or is cleared. Escape or a click outside cancels. */
-export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = "취소", onConfirm, onCancel }: Props) {
+export function ConfirmDialog({
+  title,
+  children,
+  confirmLabel,
+  cancelLabel = "취소",
+  danger = false,
+  confirmDisabled = false,
+  onConfirm,
+  onCancel,
+}: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -46,7 +58,7 @@ export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = "�
           <Button variant="soft" onClick={onCancel}>
             {cancelLabel}
           </Button>
-          <Button variant="accept" onClick={onConfirm}>
+          <Button variant={danger ? "danger" : "accept"} onClick={onConfirm} disabled={confirmDisabled}>
             {confirmLabel}
           </Button>
         </div>

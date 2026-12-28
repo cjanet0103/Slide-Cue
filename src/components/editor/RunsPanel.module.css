@@ -169,46 +169,6 @@
   box-shadow: var(--shadow-2);
 }
 
-/* ⋯ menu: 메모 쓰기 / 삭제, same small white card look */
-.menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 31;
-  display: flex;
-  flex-direction: column;
-  padding: 4px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--rounded-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-2);
-}
-
-.menuItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px 6px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  font: inherit;
-  font-size: 13px;
-  color: var(--ink);
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-/* icons take the item's text colour */
-.menuItem svg {
-  color: inherit;
-}
-
-.menuItem:hover {
-  background: var(--canvas-soft);
-}
-
 .cardText {
   margin: 0;
   font-size: 13px;
@@ -417,7 +377,7 @@
   margin-bottom: var(--space-xs);
 }
 
-/* same width as the ⋯ button, so 총 시간 sits over the totals */
+/* same width as the ⋮ button, so 총 시간 sits over the totals */
 .actionsSpace {
   flex-shrink: 0;
   width: 30px;

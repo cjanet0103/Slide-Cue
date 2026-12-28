@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CONTEXT_KINDS, type ContextKind, type ProjectInfo } from "@/lib/db";
+import { CONTEXT_KINDS, type ContextKind, type Project, type ProjectInfo } from "@/lib/db";
 import { openPdf, renderThumbnail } from "@/lib/pdf";
 import { Button } from "@/components/ui/Button";
 import { FileIcon, UploadIcon } from "@/components/ui/Icons";
+import { MonthPicker } from "./MonthPicker";
 import styles from "./ProjectInfoDialog.module.css";
+
+const MINUTES = [5, 7, 10, 12, 15, 20];
 
 export interface PickedPdf {
   file: File;
@@ -14,20 +17,21 @@ export interface PickedPdf {
 }
 
 interface Props {
-  mode: "create" | "edit";
-  initial?: ProjectInfo;
+  /** Edit this deck's details; missing = register a new deck. */
+  project?: Project;
   onClose: () => void;
-  /** create: pdf is always set. edit: pdf is undefined. */
+  /** New deck: pdf is always set. Editing: pdf is undefined. */
   onSubmit: (info: ProjectInfo, pdf?: PickedPdf) => Promise<void>;
 }
 
 /** Register a presentation (title, situation, PDF, target time), or edit those details later. */
-export function ProjectInfoDialog({ mode, initial, onClose, onSubmit }: Props) {
+export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState(initial?.name ?? "");
-  const [kind, setKind] = useState<ContextKind | null>(initial?.context?.kind ?? null);
-  const [contextName, setContextName] = useState(initial?.context?.name ?? "");
-  const [minutes, setMinutes] = useState(initial?.targetSec ? String(initial.targetSec / 60) : "");
+  const [name, setName] = useState(project?.name ?? "");
+  const [kind, setKind] = useState<ContextKind | null>(project?.context?.kind ?? null);
+  const [minutes, setMinutes] = useState(project?.targetSec ? String(project.targetSec / 60) : "");
+  const [customTime, setCustomTime] = useState(minutes !== "" && !MINUTES.includes(Number(minutes)));
+  const [when, setWhen] = useState(project?.when ?? "");
   const [pdf, setPdf] = useState<PickedPdf | null>(null);
   const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -49,7 +53,8 @@ export function ProjectInfoDialog({ mode, initial, onClose, onSubmit }: Props) {
         if (doc.numPages < 1) throw new Error("empty");
         const thumbnail = await renderThumbnail(doc);
         setPdf({ file, pageCount: doc.numPages, thumbnail });
-        if (!name.trim()) setName(file.name.replace(/\.pdf$/i, ""));
+        // Reading takes a moment: keep a title typed meanwhile.
+        setName((typed) => (typed.trim() ? typed : file.name.replace(/\.pdf$/i, "")));
       } finally {
         await doc.destroy();
       }
@@ -64,7 +69,7 @@ export function ProjectInfoDialog({ mode, initial, onClose, onSubmit }: Props) {
 
   const minutesNum = Number(minutes);
   const minutesValid = !minutes.trim() || (minutesNum > 0 && minutesNum <= 180);
-  const canSubmit = name.trim() && minutesValid && (mode === "edit" || pdf) && !saving && !reading;
+  const canSubmit = name.trim() && minutesValid && (project || pdf) && !saving && !reading;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,7 +78,8 @@ export function ProjectInfoDialog({ mode, initial, onClose, onSubmit }: Props) {
     setError(null);
     const info: ProjectInfo = {
       name: name.trim(),
-      context: kind ? { kind, name: contextName.trim() } : undefined,
+      context: kind ? { kind, name: kind === project?.context?.kind ? project.context.name : "" } : undefined,
+      when: when || undefined,
       targetSec: minutes.trim() ? Math.round(minutesNum * 60) : undefined,
     };
     try {
@@ -84,14 +90,17 @@ export function ProjectInfoDialog({ mode, initial, onClose, onSubmit }: Props) {
     }
   };
 
-  const placeholder = CONTEXT_KINDS.find((k) => k.kind === kind)?.namePlaceholder ?? "공모전 이름, 과목 이름 등";
-
   return (
-    <div className={styles.overlay} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className={styles.overlay}
+      // With the calendar open, a click outside closes only the calendar.
+      onMouseDown={(e) => e.target === e.currentTarget && !document.querySelector(":popover-open") && onClose()}
+    >
       <form className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="info-title" onSubmit={submit}>
         <header className={styles.header}>
           <h2 id="info-title" className={styles.title}>
-            {mode === "create" ? "새 발표" : "발표 정보"}
+            {project ? "발표 정보" : "새 발표"}
+            {project && <span className={styles.pageCount}>{project.pageCount}장</span>}
           </h2>
           <button type="button" className={styles.close} onClick={onClose} aria-label="닫기">
             ×
@@ -99,7 +108,7 @@ export function ProjectInfoDialog({ mode, initial, onClose, onSubmit }: Props) {
         </header>
 
         <div className={styles.body}>
-          {mode === "create" && (
+          {!project && (
             <div className={styles.field}>
               <span className={styles.label}>발표 자료</span>
               <input
@@ -145,7 +154,7 @@ export function ProjectInfoDialog({ mode, initial, onClose, onSubmit }: Props) {
               className={styles.input}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="예: 일본 데모데이 피칭"
+              placeholder="예: 2027 창업 경진대회 본선 발표"
               required
             />
           </label>
@@ -166,35 +175,68 @@ export function ProjectInfoDialog({ mode, initial, onClose, onSubmit }: Props) {
                 </button>
               ))}
             </div>
-            {kind && (
-              <input
-                className={styles.input}
-                value={contextName}
-                onChange={(e) => setContextName(e.target.value)}
-                placeholder={placeholder}
-                aria-label={placeholder}
-              />
-            )}
           </div>
 
-          <label className={styles.field}>
+          <div className={styles.field}>
+            <span className={styles.label}>발표 시기</span>
+            <MonthPicker value={when} onChange={setWhen} />
+          </div>
+
+          <div className={styles.field}>
             <span className={styles.label}>발표 시간</span>
-            <span className={styles.minutes}>
-              <input
-                className={styles.input}
-                type="number"
-                min={0.5}
-                max={180}
-                step={0.5}
-                inputMode="decimal"
-                value={minutes}
-                onChange={(e) => setMinutes(e.target.value)}
-                placeholder="5"
-              />
-              <span>분</span>
-            </span>
+            <div className={styles.kinds} role="radiogroup" aria-label="발표 시간">
+              {MINUTES.map((m) => {
+                const on = !customTime && minutesNum === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    className={`${styles.kind} ${on ? styles.kindActive : ""}`}
+                    onClick={() => {
+                      setCustomTime(false);
+                      setMinutes(on ? "" : String(m));
+                    }}
+                  >
+                    {m}분
+                  </button>
+                );
+              })}
+              {customTime ? (
+                // The chip itself becomes the field; left empty, it turns back into the chip.
+                <label className={`${styles.kind} ${styles.customTime}`}>
+                  <input
+                    type="number"
+                    min={0.5}
+                    max={180}
+                    step="any"
+                    inputMode="decimal"
+                    value={minutes}
+                    onChange={(e) => setMinutes(e.target.value)}
+                    onBlur={() => minutes === "" && setCustomTime(false)}
+                    aria-label="발표 시간(분)"
+                    autoFocus={minutes === ""}
+                  />
+                  분
+                </label>
+              ) : (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={false}
+                  className={styles.kind}
+                  onClick={() => {
+                    setCustomTime(true);
+                    setMinutes("");
+                  }}
+                >
+                  직접 입력
+                </button>
+              )}
+            </div>
             {!minutesValid && <span className={styles.hint}>0.5분에서 180분 사이로 입력해 주세요</span>}
-          </label>
+          </div>
         </div>
 
         {error && <p className={styles.error}>{error}</p>}
@@ -204,7 +246,7 @@ export function ProjectInfoDialog({ mode, initial, onClose, onSubmit }: Props) {
             취소
           </Button>
           <Button variant="primary" type="submit" disabled={!canSubmit}>
-            {saving ? "저장 중…" : mode === "create" ? "등록하기" : "저장"}
+            {saving ? "저장 중…" : project ? "저장" : "등록하기"}
           </Button>
         </footer>
       </form>

@@ -11,13 +11,118 @@
   padding: var(--space-md) var(--space-lg);
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
   min-height: 60px;
 }
 
 .heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.125px;
+}
+
+.heading svg {
+  flex-shrink: 0;
+  color: var(--ink-faint);
+}
+
+.headingName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crumb {
+  flex-shrink: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.crumb:hover {
+  color: var(--ink);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: min(240px, 45%);
+  height: 38px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--hairline);
+  border-radius: var(--rounded-full);
+  color: var(--ink-faint);
+}
+
+.search:focus-within {
+  border-color: var(--ink-muted);
+}
+
+.search svg {
+  flex-shrink: 0;
+}
+
+.search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+/* Our own × instead of the browser's blue one */
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search button {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 4px;
+  margin-right: -6px;
+  border: 0;
+  border-radius: var(--rounded-full);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.search button:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.noResult {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  padding-top: 20vh;
+  font-size: 16px;
+  color: var(--ink-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.noResult svg {
+  color: var(--ink-faint);
+}
+
+.search input::placeholder {
+  color: var(--ink-faint);
 }
 
 .body {
@@ -48,6 +153,58 @@
   flex-shrink: 0;
 }
 
+.failed {
+  max-width: 1080px;
+  margin: 0 0 var(--space-md);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--rounded-md);
+  background: var(--danger-bg);
+  font-size: 14px;
+  color: #793400;
+}
+
+/* 발표 상황별로 보기 */
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-lg);
+}
+
+.kind {
+  padding: 5px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--rounded-full);
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.kind:hover {
+  background: var(--canvas-soft);
+}
+
+.kindActive,
+.kindActive:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-primary);
+}
+
+.deck {
+  position: relative;
+  min-width: 0;
+}
+
+/* ⋮ beside the two text lines, outside the card's own button */
+.cardMenu {
+  position: absolute;
+  right: -6px;
+  bottom: 10px;
+}
+
 .grid {
   list-style: none;
   margin: 0;
@@ -56,6 +213,17 @@
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: var(--space-lg) var(--space-md);
   max-width: 1320px;
+}
+
+/* As tall as the cards beside it, down to the bottom of their date's letters */
+.newItem,
+.newWrap {
+  display: flex;
+  width: 100%;
+}
+
+.newItem {
+  padding-bottom: 4px;
 }
 
 .newCard {
@@ -111,6 +279,11 @@
   transition: box-shadow 120ms ease;
 }
 
+/* Light, so the slides stay the first thing seen */
+.folderCover {
+  color: #b5b1ac;
+}
+
 .card:hover .cover {
   box-shadow: var(--shadow-1);
 }
@@ -128,13 +301,23 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 0 2px;
+  padding: 0 32px 0 2px;
 }
 
 .cardMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 14px;
   color: var(--ink-faint);
-  padding: 0 2px;
+  padding: 0 32px 0 2px;
+}
+
+/* Grey: green says the situation only */
+.folderBadge {
+  margin-right: 2px;
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 
 .badge {

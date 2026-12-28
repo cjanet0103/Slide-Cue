@@ -9,6 +9,7 @@ import { slideLabel } from "@/hooks/useSlideTitles";
 import { ChevronRightIcon, MoreIcon, NoteIcon, TrashIcon } from "@/components/ui/Icons";
 import { spokenOnSlide } from "@/lib/refine";
 import { SpokenCompare } from "./SpokenCompare";
+import menu from "@/components/ui/Menu.module.css";
 import styles from "./RunsPanel.module.css";
 
 interface Props {
@@ -89,7 +90,7 @@ export function RunsPanel({
           <span className={styles.settledLink}>대본에서 보기</span>
         </button>
       )}
-      {/* The current run: 회차 · date ........ total ⋯ (memo under it) */}
+      {/* The current run: 회차 · date ........ total ⋮ (memo under it) */}
       <div className={styles.headBlock}>
         <div className={styles.head}>
           <div className={styles.headLeft}>
@@ -169,7 +170,7 @@ function MemoLine({ memo, indent, full }: { memo?: string; indent?: boolean; ful
 }
 
 /**
- * ⋯ button for one run: a small menu with 메모 쓰기/고치기 and 삭제.
+ * ⋮ button for one run: a small menu with 메모 쓰기/고치기 and 삭제.
  * The memo is written in a small card and shown under its own run's row
  * (`MemoLine`), never as a hover popup; 삭제 asks once in a small card.
  */
@@ -216,11 +217,11 @@ function RunActions({ run, label, onDeleted }: { run: Run; label: string; onDele
           <MoreIcon width={17} height={17} />
         </button>
         {menuOpen && (
-          <div className={styles.menu} role="menu" aria-label={`${label} 메모·삭제`}>
+          <div className={menu.menu} role="menu" aria-label={`${label} 메모·삭제`}>
             <button
               type="button"
               role="menuitem"
-              className={styles.menuItem}
+              className={menu.menuItem}
               onClick={() => {
                 setMenuOpen(false);
                 setMemoDraft(run.memo ?? "");
@@ -232,7 +233,7 @@ function RunActions({ run, label, onDeleted }: { run: Run; label: string; onDele
             <button
               type="button"
               role="menuitem"
-              className={styles.menuItem}
+              className={menu.menuItem}
               onClick={() => {
                 setMenuOpen(false);
                 setConfirmDelete(true);

@@ -7,8 +7,8 @@ import { sentencePerLine } from "@/lib/scriptSegments";
 import { ScriptField } from "./ScriptField";
 import { ScriptLines, TrackedScript, WaitingScript } from "./TrackedScript";
 import type { WordingSuggestion } from "@/lib/refine";
-import { EyeIcon, EyeOffIcon, MoreIcon, PencilIcon } from "@/components/ui/Icons";
-import menu from "./RunsPanel.module.css";
+import { EyeIcon, EyeOffIcon, PencilIcon } from "@/components/ui/Icons";
+import { Menu, MenuItem } from "@/components/ui/Menu";
 import tracked from "./TrackedScript.module.css";
 import styles from "./Workspace.module.css";
 
@@ -307,7 +307,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
   );
 });
 
-/** ⋯ at the right end of the title row: edit this slide's script, or cover it. */
+/** ⋮ at the right end of the title row: edit this slide's script, or cover it. */
 function ScriptMenu({
   slideNo,
   covered,
@@ -320,59 +320,20 @@ function ScriptMenu({
   /** Missing while the script is locked (the rehearsal clock runs). */
   onEdit?: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("mousedown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  const pick = (action: () => void) => () => {
-    setOpen(false);
-    action();
-  };
-  const label = `${slideNo}번 슬라이드 대본 메뉴`;
-
   return (
-    // Keep the focus where it was: with it in here, the list stops following the slide.
-    <div ref={wrap} className={styles.scriptMenu} onMouseDown={(e) => e.preventDefault()}>
-      <button
-        type="button"
-        className={`${styles.eyeBtn} ${styles.moreBtn}`}
-        onClick={() => setOpen(!open)}
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        <MoreIcon width={17} height={17} />
-      </button>
-      {open && (
-        <div className={menu.menu} role="menu" aria-label={label}>
-          {onEdit && (
-            <button type="button" role="menuitem" className={menu.menuItem} onClick={pick(onEdit)}>
-              <PencilIcon width={16} height={16} />
-              대본 고치기
-            </button>
-          )}
-          <button type="button" role="menuitem" className={menu.menuItem} onClick={pick(onToggleCovered)}>
-            {covered ? <EyeIcon width={16} height={16} /> : <EyeOffIcon width={16} height={16} />}
-            {covered ? "대본 보이기" : "대본 가리기"}
-          </button>
-        </div>
+    <Menu label={`${slideNo}번 슬라이드 대본 메뉴`} className={styles.scriptMenu}>
+      {onEdit && (
+        <MenuItem icon={<PencilIcon width={16} height={16} />} onClick={onEdit}>
+          대본 고치기
+        </MenuItem>
       )}
-    </div>
+      <MenuItem
+        icon={covered ? <EyeIcon width={16} height={16} /> : <EyeOffIcon width={16} height={16} />}
+        onClick={onToggleCovered}
+      >
+        {covered ? "대본 보이기" : "대본 가리기"}
+      </MenuItem>
+    </Menu>
   );
 }
 

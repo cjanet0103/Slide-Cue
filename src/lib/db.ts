@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import { replaceInMarks, type Mark } from "./marks";
+import type { Month } from "./library";
 import type { Part } from "./parts";
 import { replaceSentence, type DismissedWording } from "./refine";
 
@@ -25,22 +26,41 @@ export interface Project {
   parts?: Part[];
   /** Where the talk is given, e.g. { kind: "contest", name: "캡스톤 디자인 공모전" }. */
   context?: PresentationContext;
+  /** Month the talk is given, if chosen. Not indexed. */
+  when?: Month;
+  /** Folder it is kept in; missing = not in a folder. Not indexed. */
+  folderId?: string;
+  /** Last time it was opened (최근). Missing in decks not opened since this existed. Not indexed. */
+  openedAt?: number;
   /** Settled-wording suggestions the presenter answered with 그대로 둘게요 (PRD F2). Not indexed. */
   dismissedWordings?: DismissedWording[];
 }
 
-export type ContextKind = "contest" | "class" | "pitch" | "other";
+/** A folder in 내 발표; folders never hold folders. */
+export interface Folder {
+  id: string;
+  name: string;
+  createdAt: number;
+}
+
+/** Split by who listens and what they decide (PRD 3단계). The first four names are stored in older decks: keep them. */
+export type ContextKind = "class" | "contest" | "pitch" | "other" | "work" | "interview" | "event" | "activity";
 
 export interface PresentationContext {
   kind: ContextKind;
+  /** Typed in older decks (과목 이름…); no longer asked, kept as it was. */
   name: string;
 }
 
-export const CONTEXT_KINDS: { kind: ContextKind; label: string; namePlaceholder: string }[] = [
-  { kind: "contest", label: "공모전", namePlaceholder: "공모전 이름" },
-  { kind: "class", label: "수업 발표", namePlaceholder: "과목 이름" },
-  { kind: "pitch", label: "IR·데모데이", namePlaceholder: "행사·투자자 미팅 이름" },
-  { kind: "other", label: "기타", namePlaceholder: "발표 상황" },
+export const CONTEXT_KINDS: { kind: ContextKind; label: string }[] = [
+  { kind: "class", label: "수업" },
+  { kind: "contest", label: "공모전·대회" },
+  { kind: "activity", label: "동아리·학회" },
+  { kind: "pitch", label: "투자" },
+  { kind: "work", label: "업무" },
+  { kind: "interview", label: "면접" },
+  { kind: "event", label: "강연·행사" },
+  { kind: "other", label: "기타" },
 ];
 
 export const contextLabel = (kind: ContextKind) => CONTEXT_KINDS.find((k) => k.kind === kind)?.label ?? "";
@@ -49,6 +69,7 @@ export const contextLabel = (kind: ContextKind) => CONTEXT_KINDS.find((k) => k.k
 export interface ProjectInfo {
   name: string;
   context?: PresentationContext;
+  when?: Month;
   targetSec?: number;
 }
 
@@ -100,6 +121,7 @@ class SlideCueDB extends Dexie {
   pdfs!: EntityTable<PdfFile, "projectId">;
   scriptVersions!: EntityTable<ScriptVersion, "id">;
   runs!: EntityTable<Run, "id">;
+  folders!: EntityTable<Folder, "id">;
 
   constructor() {
     super("slidecue");
@@ -111,6 +133,10 @@ class SlideCueDB extends Dexie {
     // v2 (stage 2): rehearsal runs.
     this.version(2).stores({
       runs: "id, projectId, [projectId+startedAt]",
+    });
+    // v3 (first release, step 3): folders in 내 발표.
+    this.version(3).stores({
+      folders: "id, createdAt",
     });
   }
 }
@@ -171,8 +197,48 @@ export async function updateProjectInfo(projectId: string, info: ProjectInfo): P
   await db.projects.update(projectId, {
     name: info.name,
     context: info.context,
+    when: info.when,
     targetSec: info.targetSec,
     updatedAt: Date.now(),
+  });
+}
+
+/** Opening a deck puts it first in 최근. */
+export async function markOpened(projectId: string): Promise<void> {
+  await db.projects.update(projectId, { openedAt: Date.now() });
+}
+
+/** Deletes a deck with everything that belongs to it. */
+export async function deleteProject(projectId: string): Promise<void> {
+  await db.transaction("rw", db.projects, db.pdfs, db.scriptVersions, db.runs, async () => {
+    await db.runs.where("projectId").equals(projectId).delete();
+    await db.scriptVersions.where("projectId").equals(projectId).delete();
+    await db.pdfs.delete(projectId);
+    await db.projects.delete(projectId);
+  });
+}
+
+export async function createFolder(name: string): Promise<Folder> {
+  const folder: Folder = { id: newId(), name, createdAt: Date.now() };
+  await db.folders.add(folder);
+  return folder;
+}
+
+export async function renameFolder(folderId: string, name: string): Promise<void> {
+  await db.folders.update(folderId, { name });
+}
+
+/** undefined takes the deck out of its folder. */
+export async function moveToFolder(projectId: string, folderId: string | undefined): Promise<void> {
+  await db.projects.update(projectId, { folderId });
+}
+
+/** Deletes the folder only: the decks in it go back to 내 발표. */
+export async function deleteFolder(folderId: string): Promise<void> {
+  await db.transaction("rw", db.folders, db.projects, async () => {
+    const inside = await db.projects.filter((p) => p.folderId === folderId).primaryKeys();
+    for (const id of inside) await db.projects.update(id, { folderId: undefined });
+    await db.folders.delete(folderId);
   });
 }
 
@@ -181,8 +247,9 @@ export async function createProject(
   pdf: Blob,
   pageCount: number,
   thumbnail?: string,
+  folderId?: string,
 ): Promise<Project> {
-  const { name, context, targetSec } = info;
+  const { name, context, when, targetSec } = info;
   const now = Date.now();
   const version: ScriptVersion = {
     id: newId(),
@@ -200,7 +267,9 @@ export async function createProject(
     currentScriptVersionId: version.id,
     thumbnail,
     context,
+    when,
     targetSec,
+    folderId,
   };
   version.projectId = project.id;
   await db.transaction("rw", db.projects, db.pdfs, db.scriptVersions, async () => {

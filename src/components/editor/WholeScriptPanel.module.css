@@ -36,7 +36,7 @@
 
 .rawInput:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--ink-muted);
 }
 
 

@@ -1,25 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
-import { createProject, db } from "@/lib/db";
+import { createFolder, createProject, db, markOpened } from "@/lib/db";
+import { byRecent } from "@/lib/library";
 import { FileIcon, FolderIcon, PlusIcon, SidebarIcon } from "@/components/ui/Icons";
+import { FolderDialog } from "./FolderDialog";
 import { Library } from "./Library";
+import { NewMenu } from "./NewMenu";
 import { Workspace } from "./Workspace";
 import { ProjectInfoDialog } from "./ProjectInfoDialog";
 import styles from "./Shell.module.css";
 
+const RECENT_COUNT = 8;
+
 export function EditorApp() {
   const router = useRouter();
   const params = useSearchParams();
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<"deck" | "folder" | null>(null);
   const [collapsedByUser, setCollapsedByUser] = useState<boolean | null>(null);
 
-  const projects = useLiveQuery(() => db.projects.orderBy("updatedAt").reverse().toArray(), []);
+  const projects = useLiveQuery(() => db.projects.toArray().then((all) => all.sort(byRecent)), []);
+  const folders = useLiveQuery(() => db.folders.orderBy("createdAt").toArray(), []);
   const requested = params.get("project");
   const openId = projects && requested && projects.some((p) => p.id === requested) ? requested : null;
+
+  const folder = openId === null ? folders?.find((f) => f.id === params.get("folder")) : undefined;
+
+  useEffect(() => {
+    // Only orders 최근: a failure changes nothing else.
+    if (openId) markOpened(openId).catch(() => {});
+  }, [openId]);
 
   // The workspace needs room for slides + scripts, so the menu folds to icons there by default.
   const collapsed = collapsedByUser ?? openId !== null;
@@ -28,12 +41,14 @@ export function EditorApp() {
     setCollapsedByUser(null);
     router.push(`/app?project=${id}`);
   };
-  const goLibrary = () => {
+  /** 내 발표, or one folder in it. */
+  const goLibrary = (folderId?: string) => {
     setCollapsedByUser(null);
-    router.push("/app");
+    router.push(folderId ? `/app?folder=${folderId}` : "/app");
   };
 
-  const openPicker = () => setCreating(true);
+  const newDeck = () => setCreating("deck");
+  const newFolder = () => setCreating("folder");
 
   return (
     <div className={`${styles.shell} ${collapsed ? styles.collapsed : ""}`}>
@@ -56,14 +71,21 @@ export function EditorApp() {
         </div>
 
         <nav className={styles.nav}>
-          <button type="button" className={styles.navItem} onClick={openPicker} title="새 발표">
-            <PlusIcon />
-            <span className={styles.label}>새 발표</span>
-          </button>
+          <NewMenu
+            buttonClassName={styles.navItem}
+            button={
+              <>
+                <PlusIcon />
+                <span className={styles.label}>새로 만들기</span>
+              </>
+            }
+            onNewDeck={newDeck}
+            onNewFolder={newFolder}
+          />
           <button
             type="button"
             className={`${styles.navItem} ${openId === null ? styles.navItemActive : ""}`}
-            onClick={goLibrary}
+            onClick={() => goLibrary()}
             title="내 발표"
           >
             <FolderIcon />
@@ -73,9 +95,9 @@ export function EditorApp() {
 
         {!collapsed && projects && projects.length > 0 && (
           <>
-            <h2 className={styles.eyebrow}>발표</h2>
+            <h2 className={styles.eyebrow}>최근</h2>
             <ul className={styles.fileList}>
-              {projects.map((p) => (
+              {projects.slice(0, RECENT_COUNT).map((p) => (
                 <li key={p.id}>
                   <button
                     type="button"
@@ -94,22 +116,40 @@ export function EditorApp() {
       </aside>
 
       <main className={styles.content}>
-        {projects === undefined ? null : openId ? (
-          <Workspace key={openId} projectId={openId} initialRunId={params.get("run")} onBack={goLibrary} />
+        {projects === undefined || folders === undefined ? null : openId ? (
+          <Workspace key={openId} projectId={openId} initialRunId={params.get("run")} onBack={() => goLibrary(projects.find((p) => p.id === openId)?.folderId)} />
         ) : (
-          <Library projects={projects} onNew={openPicker} onOpen={openProject} />
+          <Library
+            key={folder?.id}
+            projects={projects}
+            folders={folders}
+            folder={folder}
+            onNewDeck={newDeck}
+            onNewFolder={newFolder}
+            onOpen={openProject}
+            onOpenFolder={goLibrary}
+          />
         )}
       </main>
 
-      {creating && (
+      {creating === "deck" && (
         <ProjectInfoDialog
-          mode="create"
-          onClose={() => setCreating(false)}
+          onClose={() => setCreating(null)}
           onSubmit={async (info, pdf) => {
             if (!pdf) return;
-            const project = await createProject(info, pdf.file, pdf.pageCount, pdf.thumbnail);
-            setCreating(false);
+            const project = await createProject(info, pdf.file, pdf.pageCount, pdf.thumbnail, folder?.id);
+            setCreating(null);
             openProject(project.id);
+          }}
+        />
+      )}
+      {creating === "folder" && (
+        <FolderDialog
+          onClose={() => setCreating(null)}
+          onSubmit={async (name) => {
+            const created = await createFolder(name);
+            setCreating(null);
+            goLibrary(created.id);
           }}
         />
       )}

@@ -799,12 +799,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
 
       {editingInfo && (
         <ProjectInfoDialog
-          mode="edit"
-          initial={{
-            name: project.name,
-            context: project.context,
-            targetSec: project.targetSec,
-          }}
+          project={project}
           onClose={() => setEditingInfo(false)}
           onSubmit={async (info) => {
             await updateProjectInfo(project.id, info);

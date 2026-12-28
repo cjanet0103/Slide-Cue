@@ -313,23 +313,22 @@
   gap: 4px;
 }
 
-/* ⋯ at the right end, its last dot on the rule's end; not making the row taller */
+/* ⋮ at the right end, near the rule's end; not making the row taller */
 .scriptMenu {
-  position: relative;
   flex-shrink: 0;
   align-self: center;
-  margin: -4px -7px -4px 0;
+  margin: -4px -10px -4px 0;
 }
 
 /* Only on the current slide, or the one under the pointer */
-.scriptMenu .moreBtn {
+.scriptMenu > button {
   opacity: 0;
 }
 
-.sectionActive .moreBtn,
-.section:hover .moreBtn,
-.scriptMenu .moreBtn:focus-visible,
-.scriptMenu .moreBtn[aria-expanded="true"] {
+.sectionActive .scriptMenu > button,
+.section:hover .scriptMenu > button,
+.scriptMenu > button:focus-visible,
+.scriptMenu > button[aria-expanded="true"] {
   opacity: 1;
 }
 

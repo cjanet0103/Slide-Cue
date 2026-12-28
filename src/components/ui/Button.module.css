@@ -69,7 +69,8 @@
 
 /* A question's two answers (종료, 설치): go back in grey, go ahead in mint */
 .soft,
-.accept {
+.accept,
+.danger {
   min-height: 38px;
   padding: 4px 16px;
   border-radius: 10px;
@@ -93,6 +94,16 @@
 
 .accept:hover:not(:disabled) {
   background: var(--brand-active);
+}
+
+/* Deleting for good */
+.danger {
+  background: var(--danger-bg);
+  color: #793400;
+}
+
+.danger:hover:not(:disabled) {
+  background: #fae3d3;
 }
 
 .ghost {
