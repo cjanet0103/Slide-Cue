@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
+import { replaceInMarks, type Mark } from "./marks";
 import type { Part } from "./parts";
 import { replaceSentence, type DismissedWording } from "./refine";
 
@@ -90,6 +91,8 @@ export interface ScriptVersion {
   locked: boolean;
   /** Raw script text per slide, index 0 = page 1. */
   slides: string[];
+  /** Bold / italic / underline per slide; missing in scripts saved before this existed. Not indexed. */
+  marks?: Mark[][];
 }
 
 class SlideCueDB extends Dexie {
@@ -208,9 +211,10 @@ export async function createProject(
  * If that version is locked (already used by a run), copies it into a new
  * version first so past runs keep the script they used (PRD §4.1).
  */
-export function saveSlideScript(projectId: string, slideIndex: number, text: string): Promise<void> {
-  return updateScripts(projectId, (slides) => {
+export function saveSlideScript(projectId: string, slideIndex: number, text: string, marks: Mark[]): Promise<void> {
+  return updateScripts(projectId, (slides, allMarks) => {
     slides[slideIndex] = text;
+    allMarks[slideIndex] = marks;
   });
 }
 
@@ -227,9 +231,11 @@ export async function saveSlideTitle(projectId: string, slideIndex: number, titl
 
 /** Replaces every slide's script at once (used by "paste the whole script"). */
 export function saveAllSlideScripts(projectId: string, texts: string[]): Promise<void> {
-  return updateScripts(projectId, (slides) => {
+  return updateScripts(projectId, (slides, marks) => {
     texts.forEach((t, i) => {
-      if (i < slides.length) slides[i] = t;
+      if (i >= slides.length) return;
+      slides[i] = t;
+      marks[i] = [];
     });
   });
 }
@@ -247,9 +253,12 @@ export async function adoptSpokenSentence(
   replacement: string,
 ): Promise<"applied" | "changed"> {
   let result: "applied" | "changed" = "changed";
-  await updateScripts(projectId, (slides) => {
-    const next = replaceSentence(slides[slideIndex] ?? "", sentence, replacement);
+  await updateScripts(projectId, (slides, marks) => {
+    const before = slides[slideIndex] ?? "";
+    const next = replaceSentence(before, sentence, replacement);
     if (next === null) return false;
+    const added = next.length - before.length + sentence.length;
+    marks[slideIndex] = replaceInMarks(marks[slideIndex] ?? [], before.indexOf(sentence), sentence.length, added);
     slides[slideIndex] = next;
     result = "applied";
   });
@@ -266,7 +275,7 @@ export async function dismissWording(projectId: string, d: DismissedWording): Pr
 }
 
 /** `edit` returns false to leave the script untouched (no new version). */
-async function updateScripts(projectId: string, edit: (slides: string[]) => void | false): Promise<void> {
+async function updateScripts(projectId: string, edit: (slides: string[], marks: Mark[][]) => void | false): Promise<void> {
   await db.transaction("rw", db.projects, db.scriptVersions, async () => {
     const project = await db.projects.get(projectId);
     if (!project) throw new Error("project not found");
@@ -274,15 +283,16 @@ async function updateScripts(projectId: string, edit: (slides: string[]) => void
     if (!current) throw new Error("script version not found");
 
     const slides = [...current.slides];
-    if (edit(slides) === false) return;
+    const marks = slides.map((_, i) => current.marks?.[i] ?? []);
+    if (edit(slides, marks) === false) return;
     const now = Date.now();
 
     if (current.locked) {
-      const next: ScriptVersion = { id: newId(), projectId, createdAt: now, locked: false, slides };
+      const next: ScriptVersion = { id: newId(), projectId, createdAt: now, locked: false, slides, marks };
       await db.scriptVersions.add(next);
       await db.projects.update(projectId, { currentScriptVersionId: next.id, updatedAt: now });
     } else {
-      await db.scriptVersions.update(current.id, { slides });
+      await db.scriptVersions.update(current.id, { slides, marks });
       await db.projects.update(projectId, { updatedAt: now });
     }
   });

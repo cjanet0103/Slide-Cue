@@ -110,6 +110,24 @@ export const PencilIcon = (p: P) => (
   </svg>
 );
 
+export const BoldIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z" />
+  </svg>
+);
+
+export const ItalicIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M11 5h6M7 19h6M14 5l-4 14" />
+  </svg>
+);
+
+export const UnderlineIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 5v6a5 5 0 0 0 10 0V5M6 20h12" />
+  </svg>
+);
+
 /** Panel on the right (mirror of SidebarIcon), for showing/hiding the script pane. */
 export const PanelRightIcon = (p: P) => (
   <svg {...base(p)}>

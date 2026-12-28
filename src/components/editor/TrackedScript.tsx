@@ -1,11 +1,15 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState } from "react";
-import { splitScript } from "@/lib/scriptSegments";
+import { sliceMarks, stylesAt, type Mark } from "@/lib/marks";
+import { segmentStarts, splitScript } from "@/lib/scriptSegments";
+import { markCss, StyledText } from "./StyledText";
 import styles from "./TrackedScript.module.css";
 
 interface Props {
   text: string;
+  /** Bold / italic / underline in it. */
+  marks?: Mark[];
   /** Phrase being spoken. */
   current: number;
   /** Last spoken character in that phrase (string index; -1 = not started). */
@@ -19,27 +23,45 @@ interface Props {
 /** Words and the spaces between them. keep-all still breaks "30%로" after the %, so each word is a block. */
 const splitWords = (text: string) => text.split(/(\s+)/);
 
+/** The script's phrases, each with its own marks. */
+const splitMarked = (text: string, marks: Mark[]) => {
+  const starts = segmentStarts(text);
+  return splitScript(text).map((seg, i) => ({ seg, marks: sliceMarks(marks, starts[i], starts[i] + seg.length) }));
+};
+
 /** A phrase that isn't being spoken, laid out exactly like the one that is. */
-function PlainPhrase({ text }: { text: string }) {
-  return splitWords(text).map((word, i) =>
-    i % 2 ? (
-      <Fragment key={i}>{word}</Fragment>
+function PlainPhrase({ text, marks }: { text: string; marks: Mark[] }) {
+  return splitWords(text).map((word, i, words) => {
+    const from = words.slice(0, i).join("").length;
+    const styled = <StyledText text={word} marks={sliceMarks(marks, from, from + word.length)} />;
+    return i % 2 ? (
+      <Fragment key={i}>{styled}</Fragment>
     ) : (
       <span key={i} className={styles.word}>
-        {word}
+        {styled}
       </span>
-    ),
-  );
+    );
+  });
 }
 
 /** The other slides' scripts while following, so nothing changes size when a slide becomes current. */
-export function WaitingScript({ text, past, onSelect }: { text: string; past: boolean; onSelect: () => void }) {
+export function WaitingScript({
+  text,
+  marks,
+  past,
+  onSelect,
+}: {
+  text: string;
+  marks: Mark[];
+  past: boolean;
+  onSelect: () => void;
+}) {
   return (
     <ol className={styles.list} aria-label="대본 구절">
-      {splitScript(text).map((seg, i) => (
+      {splitMarked(text, marks).map(({ seg, marks: own }, i) => (
         <li key={i}>
           <button type="button" className={`${styles.phrase} ${past ? styles.past : ""}`} onClick={onSelect}>
-            <PlainPhrase text={seg} />
+            <PlainPhrase text={seg} marks={own} />
           </button>
         </li>
       ))}
@@ -52,8 +74,8 @@ export function WaitingScript({ text, past, onSelect }: { text: string; past: bo
  * speaker is on is tinted and a thick mint line runs under the words said so
  * far, with the star at its end. What was said is light grey, what comes is dark grey.
  */
-export function TrackedScript({ text, current, charIndex, onSelect, drawn }: Props) {
-  const segments = splitScript(text);
+export function TrackedScript({ text, marks = [], current, charIndex, onSelect, drawn }: Props) {
+  const segments = splitMarked(text, marks);
   const currentRef = useRef<HTMLButtonElement>(null);
 
   // When a phrase was said to its end, the star first finishes it, then the emphasis
@@ -64,7 +86,7 @@ export function TrackedScript({ text, current, charIndex, onSelect, drawn }: Pro
   const [prevChar, setPrevChar] = useState(charIndex);
   if (current !== prevCurrent) {
     setPrevCurrent(current);
-    const unsaid = (segments[prevCurrent]?.length ?? 0) - 1 - prevChar;
+    const unsaid = (segments[prevCurrent]?.seg.length ?? 0) - 1 - prevChar;
     if (current !== shownIndex + 1 || unsaid > WORD_LEFT) setShownIndex(current);
   }
   if (charIndex !== prevChar) setPrevChar(charIndex);
@@ -92,7 +114,7 @@ export function TrackedScript({ text, current, charIndex, onSelect, drawn }: Pro
 
   return (
     <ol className={styles.list} aria-label="대본 구절">
-      {segments.map((seg, i) => (
+      {segments.map(({ seg, marks: own }, i) => (
         <li key={i}>
           <button
             ref={i === shown ? currentRef : undefined}
@@ -106,12 +128,13 @@ export function TrackedScript({ text, current, charIndex, onSelect, drawn }: Pro
               <SpokenPhrase
                 key={`${i}:${seg}`}
                 text={seg}
+                marks={own}
                 target={finishing ? seg.length - 1 : charIndex}
                 onFinished={finishing ? () => setShownIndex(current) : undefined}
                 drawn={drawn}
               />
             ) : (
-              <PlainPhrase text={seg} />
+              <PlainPhrase text={seg} marks={own} />
             )}
           </button>
         </li>
@@ -159,11 +182,13 @@ type Row = Box & { to: number };
  */
 function SpokenPhrase({
   text,
+  marks,
   target,
   onFinished,
   drawn = false,
 }: {
   text: string;
+  marks: Mark[];
   target: number;
   /** Set while finishing the phrase: called once the star reaches the end. */
   onFinished?: () => void;
@@ -383,6 +408,7 @@ function SpokenPhrase({
             {Array.from(word).map((ch, k) => (
               <span
                 key={k}
+                style={markCss(stylesAt(marks, chars[from + k].at))}
                 ref={(el) => {
                   charRefs.current[from + k] = el;
                 }}

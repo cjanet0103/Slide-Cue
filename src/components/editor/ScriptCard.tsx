@@ -2,6 +2,9 @@
 
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { saveSlideScript } from "@/lib/db";
+import { sliceMarks, type Mark } from "@/lib/marks";
+import { ScriptField } from "./ScriptField";
+import { StyledText } from "./StyledText";
 import { TrackedScript, WaitingScript } from "./TrackedScript";
 import type { WordingSuggestion } from "@/lib/refine";
 import { PencilIcon } from "@/components/ui/Icons";
@@ -13,6 +16,8 @@ interface Props {
   projectId: string;
   index: number;
   initialText: string;
+  /** Bold / italic / underline in it. */
+  initialMarks: Mark[];
   /** Heading: the presenter's own, else the slide's PDF text; "" shows "슬라이드 N". */
   title: string;
   /** The PDF's titles are still being read: show a quiet grey bar instead of "슬라이드 N". */
@@ -45,6 +50,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
     projectId,
     index,
     initialText,
+    initialMarks,
     title,
     titlePending = false,
     active,
@@ -61,22 +67,23 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
   },
   ref,
 ) {
-  const [text, setText] = useState(initialText);
+  const [script, setScript] = useState({ text: initialText, marks: initialMarks });
+  const { text, marks } = script;
   const [saveState, setSaveState] = useState<SaveState>("idle");
-  const pending = useRef<{ timer: ReturnType<typeof setTimeout>; text: string } | null>(null);
+  const pending = useRef<{ timer: ReturnType<typeof setTimeout>; script: typeof script } | null>(null);
 
-  const save = (value: string) => {
+  const save = (value: typeof script) => {
     pending.current = null;
     setSaveState("saving");
-    saveSlideScript(projectId, index, value)
+    saveSlideScript(projectId, index, value.text, value.marks)
       .then(() => setSaveState("saved"))
       .catch(() => setSaveState("error"));
   };
 
-  const onChange = (value: string) => {
-    setText(value);
+  const onChange = (value: typeof script) => {
+    setScript(value);
     if (pending.current) clearTimeout(pending.current.timer);
-    pending.current = { timer: setTimeout(() => save(value), SAVE_DELAY_MS), text: value };
+    pending.current = { timer: setTimeout(() => save(value), SAVE_DELAY_MS), script: value };
   };
 
   // Flush an unsaved edit if the section unmounts (e.g. going back to the list).
@@ -85,7 +92,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
       const p = pending.current;
       if (p) {
         clearTimeout(p.timer);
-        saveSlideScript(projectId, index, p.text).catch(() => {});
+        saveSlideScript(projectId, index, p.script.text, p.script.marks).catch(() => {});
       }
     };
   }, [projectId, index]);
@@ -94,19 +101,19 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
 
   // Script editing: view by default, double-click to edit (like the title).
   const [editingScript, setEditingScript] = useState(false);
-  const textBeforeEdit = useRef(text);
+  const beforeEdit = useRef(script);
 
   const flushSave = () => {
     const p = pending.current;
     if (p) {
       clearTimeout(p.timer);
-      save(p.text);
+      save(p.script);
     }
   };
 
   const startScript = () => {
     if (readOnly) return;
-    textBeforeEdit.current = text;
+    beforeEdit.current = script;
     setEditingScript(true);
   };
 
@@ -116,11 +123,11 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
   };
 
   const cancelScript = () => {
-    const before = textBeforeEdit.current;
-    if (before !== text) {
+    const before = beforeEdit.current;
+    if (before !== script) {
       if (pending.current) clearTimeout(pending.current.timer);
       pending.current = null;
-      setText(before);
+      setScript(before);
       save(before);
     }
     setEditingScript(false);
@@ -199,46 +206,28 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
           </span>
         </div>
         {editingScript ? (
-          // Same soft field as editing a title (no pencil here). Clicking elsewhere or
+          // Same soft field and pencil as editing a title. Clicking elsewhere or
           // Ctrl/⌘+Enter saves; Esc puts back what was there before this edit.
-          <div className={styles.scriptEditRow}>
-            <label className="visually-hidden" htmlFor={`script-${index}`}>
-              {slideNo}번 슬라이드 대본
-            </label>
-            <textarea
-              id={`script-${index}`}
-              className={`${styles.textarea} ${styles.textareaEditing}`}
-              value={text}
-              onChange={(e) => onChange(e.target.value)}
-              onFocus={(e) => {
-                const end = e.currentTarget.value.length;
-                e.currentTarget.setSelectionRange(end, end);
-                onFocusSlide(index);
-              }}
-              onBlur={finishScript}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  e.preventDefault();
-                  cancelScript();
-                } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-                  e.preventDefault();
-                  finishScript();
-                }
-              }}
-              placeholder="대본을 붙여 넣으세요"
-              autoFocus
-              rows={2}
-            />
-          </div>
+          <ScriptField
+            id={`script-${index}`}
+            label={`${slideNo}번 슬라이드 대본`}
+            text={text}
+            marks={marks}
+            onChange={(t, m) => onChange({ text: t, marks: m })}
+            onFocus={() => onFocusSlide(index)}
+            onDone={finishScript}
+            onCancel={cancelScript}
+          />
         ) : trackedIndex !== null ? (
           <TrackedScript
             text={text}
+            marks={marks}
             current={trackedIndex}
             charIndex={trackChar}
             onSelect={onSelectSegment}
           />
         ) : waiting ? (
-          <WaitingScript text={text} past={waiting === "past"} onSelect={() => onFocusSlide(index)} />
+          <WaitingScript text={text} marks={marks} past={waiting === "past"} onSelect={() => onFocusSlide(index)} />
         ) : (
           <div
             className={`${styles.scriptView} ${readOnly ? "" : styles.scriptViewEditable}`}
@@ -256,7 +245,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
             }}
           >
             {text.trim() ? (
-              withSuggestionDots(text, readOnly ? [] : suggestions, openSuggestion, setOpenSuggestion)
+              withSuggestionDots(text, marks, readOnly ? [] : suggestions, openSuggestion, setOpenSuggestion)
             ) : (
               <span className={styles.scriptPlaceholder}>{readOnly ? "" : "두 번 클릭해 대본을 붙여 넣으세요"}</span>
             )}
@@ -283,13 +272,17 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
 /** The script text with a small mint dot right after each sentence that has a settled wording. */
 function withSuggestionDots(
   text: string,
+  marks: Mark[],
   suggestions: WordingSuggestion[],
   open: number | null,
   setOpen: (i: number | null) => void,
 ) {
-  if (suggestions.length === 0) return text;
+  const piece = (from: number, to: number) => (
+    <StyledText key={from} text={text.slice(from, to)} marks={sliceMarks(marks, from, to)} />
+  );
+  if (suggestions.length === 0) return piece(0, text.length);
   const parts: React.ReactNode[] = [];
-  let rest = text;
+  let done = 0;
   let key = 0;
   // in script order, so each sentence is found after the previous one
   const ordered = suggestions
@@ -297,10 +290,10 @@ function withSuggestionDots(
     .filter((x) => x.at >= 0)
     .sort((a, b) => a.at - b.at);
   for (const { sg, i } of ordered) {
-    const at = rest.indexOf(sg.sentence);
+    const at = text.indexOf(sg.sentence, done);
     if (at < 0) continue;
     const end = at + sg.sentence.length;
-    parts.push(rest.slice(0, end));
+    parts.push(piece(done, end));
     parts.push(
       <button
         key={`dot-${key++}`}
@@ -315,9 +308,9 @@ function withSuggestionDots(
         aria-expanded={open === i}
       />,
     );
-    rest = rest.slice(end);
+    done = end;
   }
-  parts.push(rest);
+  parts.push(piece(done, text.length));
   return parts;
 }
 

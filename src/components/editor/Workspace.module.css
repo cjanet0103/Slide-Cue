@@ -400,29 +400,6 @@
   color: var(--primary);
 }
 
-.textarea {
-  width: 100%;
-  min-height: 56px;
-  field-sizing: content;
-  resize: none;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  font-size: 17px;
-  line-height: 1.85;
-  color: var(--ink-secondary);
-}
-
-.textarea:focus {
-  outline: none;
-  color: var(--ink);
-}
-
-.textarea::placeholder {
-  color: #c9c5c0;
-  font-size: 15px;
-}
-
 .saveState {
   flex-shrink: 0;
   font-size: 12px;
@@ -807,21 +784,6 @@
 .scriptPlaceholder {
   font-size: 15px;
   color: #c9c5c0;
-}
-
-.scriptEditRow {
-  display: flex;
-  align-items: flex-start;
-}
-
-.textareaEditing {
-  flex: 1;
-  min-width: 0;
-  margin: -6px -10px;
-  padding: 6px 10px;
-  border-radius: var(--rounded-md);
-  background: var(--canvas-soft);
-  color: var(--ink);
 }
 
 /* Mic state in the rehearsal bar */

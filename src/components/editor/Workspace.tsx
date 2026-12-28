@@ -12,6 +12,7 @@ import {
   saveSlideTitle,
   updateProjectInfo,
   updateProjectTiming,
+  type ScriptVersion,
 } from "@/lib/db";
 import { settledWordings, type WordingSuggestion } from "@/lib/refine";
 import { formatClock, formatDuration } from "@/lib/timing";
@@ -48,6 +49,7 @@ import { TimeSettingsDialog } from "./TimeSettingsDialog";
 import styles from "./Workspace.module.css";
 
 type ScriptMode = "slides" | "runs";
+type Script = Pick<ScriptVersion, "slides" | "marks">;
 
 // Slides/script split, remembered per browser as a convenience.
 const SPLIT_KEY = "slidecue.splitRatio";
@@ -130,8 +132,14 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   } | null>(null);
   // Bumped after applying the whole script so script cards reload their text.
   const [cardsKey, setCardsKey] = useState(0);
-  // Applied text, shown immediately while storage catches up.
-  const [appliedSlides, setAppliedSlides] = useState<string[] | null>(null);
+  // Applied script, shown until storage has caught up (`version` is a new object after every
+  // save); kept any longer, it would bring old text back when the cards are drawn again.
+  const [applied, setApplied] = useState<{ over: typeof version; script: Script } | null>(null);
+  const applyScript = (script: Script) => {
+    setApplied({ over: version, script });
+    setCardsKey((k) => k + 1);
+  };
+  const script: Script | undefined = applied && applied.over === version ? applied.script : version;
   const scriptScroll = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLLIElement | null)[]>([]);
   const pageCount = project?.pageCount ?? 0;
@@ -289,7 +297,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
 
   // Sentences said alike (but not as written) in 2 of the last 3 runs: suggested in the script tab.
   const suggestions: WordingSuggestion[] =
-    version && runs ? settledWordings(appliedSlides ?? version.slides, runs, project?.dismissedWordings) : [];
+    script && runs ? settledWordings(script.slides, runs, project?.dismissedWordings) : [];
 
   const adoptSuggestion = async (sg: WordingSuggestion) => {
     if (!project) return;
@@ -297,8 +305,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     // script cards keep their own text: reload them from the new version
     const fresh = await db.projects.get(project.id);
     const v = fresh && (await db.scriptVersions.get(fresh.currentScriptVersionId));
-    if (v) setAppliedSlides(v.slides);
-    setCardsKey((k) => k + 1);
+    if (v) applyScript(v);
   };
 
   const dismissSuggestion = async (sg: WordingSuggestion) => {
@@ -309,12 +316,12 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   if (project === undefined || (versionId && version === undefined)) {
     return <div className={styles.workspace} />;
   }
-  if (project === null || !version) {
+  if (project === null || !version || !script) {
     return <p className={styles.status}>발표를 찾을 수 없어요. 내 발표 목록에서 다시 선택해 주세요.</p>;
   }
 
   // Before any script: the top row offers 슬라이드별로 / 전체 붙여넣기. After: 대본 / 시간 기록.
-  const hasScript = (appliedSlides ?? version.slides).some((t) => t.trim());
+  const hasScript = script.slides.some((t) => t.trim());
   const showTabs = hasScript || runCount > 0 || rehearsing;
   const pasteView = pasting && !showTabs;
 
@@ -520,11 +527,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                     aria-selected={mode === value}
                     disabled={rehearsing && value !== "slides"}
                     className={`${styles.segment} ${mode === value ? styles.segmentActive : ""}`}
-                    onClick={() => {
-                      // Storage has caught up by now; reload cards from it.
-                      setAppliedSlides(null);
-                      setMode(value);
-                    }}
+                    onClick={() => setMode(value)}
                   >
                     {label}
                   </button>
@@ -579,8 +582,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                       const previous = splitDone.previous;
                       setSplitDone(null);
                       await saveAllSlideScripts(project.id, previous).catch(() => {});
-                      setAppliedSlides(previous);
-                      setCardsKey((k) => k + 1);
+                      applyScript({ slides: previous });
                     }}
                   >
                     되돌리기
@@ -604,10 +606,9 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                   onDraftChange={setWholeDraft}
                   onSplit={({ previous, slides }) => {
                     // Back to the slides, each page now holding its part.
-                    setAppliedSlides(slides);
+                    applyScript({ slides });
                     setWholeDraft(null);
                     setPasting(false);
-                    setCardsKey((k) => k + 1);
                     setSplitDone({
                       previous,
                       count: slides.filter((t) => t.trim()).length,
@@ -631,7 +632,8 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                         }}
                         projectId={project.id}
                         index={i}
-                        initialText={appliedSlides?.[i] ?? version.slides[i] ?? ""}
+                        initialText={script.slides[i] ?? ""}
+                        initialMarks={script.marks?.[i] ?? []}
                         title={titles[i] ?? ""}
                         titlePending={!titlesReady && !error}
                         active={i === current}

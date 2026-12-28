@@ -1,0 +1,94 @@
+/* The field gives up a little width so the pencil fits beside it, as with titles. */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Same soft field as a title being edited; the text stays exactly where it was. */
+.field {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  margin: -6px 0 -6px -10px;
+  padding: 6px 10px;
+  border-radius: var(--rounded-md);
+  background: var(--canvas-soft);
+  font-size: 17px;
+  line-height: 1.85;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  outline: none;
+}
+
+.field b {
+  font-weight: 700;
+}
+
+.field u {
+  text-decoration: underline 1.5px;
+  text-underline-offset: 3px;
+}
+
+.field[data-placeholder]::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  font-size: 15px;
+  color: #c9c5c0;
+  pointer-events: none;
+}
+
+.pencil {
+  flex-shrink: 0;
+  color: var(--primary);
+  animation: pencilIn 140ms ease-out;
+}
+
+@keyframes pencilIn {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+
+.toolbar {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--rounded-md);
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.toolbar button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.toolbar button:hover {
+  background: var(--canvas-soft);
+}
+
+.toolbar button[aria-pressed="true"] {
+  background: var(--brand-pill);
+  color: var(--primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pencil {
+    animation: none;
+  }
+}

@@ -11,3 +11,13 @@ export function splitScript(text: string): string[] {
     .map((s) => s.trim())
     .filter((s) => s.length > 0);
 }
+
+/** Where each segment of splitScript starts in the text. */
+export function segmentStarts(text: string): number[] {
+  let at = 0;
+  return splitScript(text).map((segment) => {
+    const start = text.indexOf(segment, at);
+    at = start + segment.length;
+    return start;
+  });
+}
