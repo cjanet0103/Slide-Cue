@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { alignParagraphs, composeWholeScript, splitByMarkers, splitBySeparator, splitParagraphs, splitWholeScript } from "./scriptAlign";
+import { alignUnits, composeWholeScript, moveBorder, splitByMarkers, splitBySeparator, splitWholeScript, toUnits } from "./scriptAlign";
+import { DECKS } from "./scriptAlign.decks";
+import { splitScript } from "./scriptSegments";
 
 const empty3 = ["", "", ""];
 
@@ -29,33 +31,75 @@ describe("splitByMarkers", () => {
   });
 });
 
-describe("splitParagraphs", () => {
-  it("prefers blank-line paragraphs, falls back to lines", () => {
-    expect(splitParagraphs("a\nb\n\nc")).toEqual(["a\nb", "c"]);
-    expect(splitParagraphs("a\nb\nc")).toEqual(["a", "b", "c"]);
+const units = (...texts: string[]) => texts.map((text) => ({ text, start: 0 }));
+
+describe("toUnits", () => {
+  it("cuts at every sentence and prefers blank lines, then lines, as a new slide's start", () => {
+    const [a, b, c, d] = toUnits("하나입니다. 둘입니다.\n셋입니다.\n\n넷입니다.");
+    expect([a, b, c, d].map((u) => u.text)).toEqual(["하나입니다.", "둘입니다.", "셋입니다.", "넷입니다."]);
+    expect(b.start).toBe(0);
+    expect(c.start).toBeGreaterThan(b.start);
+    expect(d.start).toBeGreaterThan(c.start);
   });
 });
 
-describe("alignParagraphs", () => {
-  it("spreads paragraphs in order when slides have no text", () => {
-    expect(alignParagraphs(["가", "나", "다"], empty3).slides).toEqual(["가", "나", "다"]);
-    const two = alignParagraphs(["가", "나"], ["", "", "", ""]).slides;
+describe("alignUnits", () => {
+  it("spreads sentences in order when slides have no text", () => {
+    expect(alignUnits(units("가", "나", "다"), empty3).slides).toEqual(["가", "나", "다"]);
+    const two = alignUnits(units("가", "나"), ["", "", "", ""]).slides;
     expect(two.filter(Boolean)).toEqual(["가", "나"]);
-    expect(two.indexOf("가")).toBeLessThan(two.indexOf("나"));
   });
 
-  it("places paragraphs on the slide whose text matches", () => {
-    const { slides, usedText } = alignParagraphs(
-      ["안녕하세요, 저희 팀 소개부터 하겠습니다.", "저희의 해결책은 자동 넘김입니다."],
-      ["팀 소개", "고객 문제", "해결책 자동 넘김"],
-    );
-    expect(usedText).toBe(true);
-    expect(slides).toEqual(["안녕하세요, 저희 팀 소개부터 하겠습니다.", "", "저희의 해결책은 자동 넘김입니다."]);
-  });
-
-  it("never reorders paragraphs", () => {
-    const { slides } = alignParagraphs(["해결책 이야기", "팀 소개 이야기"], ["팀 소개", "해결책"]);
+  it("never reorders sentences", () => {
+    const { slides } = alignUnits(units("해결책 이야기", "팀 소개 이야기"), ["팀 소개", "해결책"]);
     expect(slides.join("|").indexOf("해결책")).toBeLessThan(slides.join("|").indexOf("팀 소개"));
+  });
+});
+
+describe("dividing talks with a known answer", () => {
+  const share = (paste: (said: string[]) => string) => {
+    let right = 0;
+    let all = 0;
+    for (const deck of Object.values(DECKS)) {
+      const said = deck.map(([, text]) => text);
+      const place = (slides: string[]) => slides.flatMap((t, i) => splitScript(t).map(() => i));
+      const got = place(splitWholeScript(paste(said.filter(Boolean)), deck.map(([text]) => text)).slides);
+      const answer = place(said);
+      expect(got.length).toBe(answer.length); // no sentence lost
+      right += answer.filter((slide, i) => got[i] === slide).length;
+      all += answer.length;
+    }
+    return right / all;
+  };
+
+  it("is right for a paragraph per slide", () => {
+    expect(share((s) => s.join("\n\n"))).toBe(1);
+  });
+
+  it("is mostly right for one block, or a sentence per line", () => {
+    expect(share((s) => s.join(" "))).toBeGreaterThan(0.85);
+    expect(share((s) => s.flatMap(splitScript).join("\n"))).toBeGreaterThan(0.85);
+  });
+});
+
+describe("moveBorder", () => {
+  const slides = ["가1.", "나1.\n나2.\n나3.", "다1."];
+  it("takes everything up to the sentence to the slide before", () => {
+    expect(moveBorder(slides, [], 1, 1, -1).slides).toEqual(["가1.\n나1.\n나2.", "나3.", "다1."]);
+  });
+  it("takes everything from the sentence on to the next slide", () => {
+    expect(moveBorder(slides, [], 1, 1, 1).slides).toEqual(["가1.", "나1.", "나2.\n나3.\n다1."]);
+  });
+  it("stops at the first and last slide", () => {
+    expect(moveBorder(slides, [], 0, 0, -1).slides).toEqual(slides);
+    expect(moveBorder(slides, [], 2, 0, 1).slides).toEqual(slides);
+  });
+  it("keeps bold and underline on their words", () => {
+    const marks = [[], [{ from: 4, to: 6, style: "bold" as const }, { from: 8, to: 9, style: "underline" as const }], []];
+    const up = moveBorder(slides, marks, 1, 1, -1);
+    expect(up.slides[0].slice(up.marks[0][0].from, up.marks[0][0].to)).toBe("나2");
+    expect(up.slides[1].slice(up.marks[1][0].from, up.marks[1][0].to)).toBe("나");
+    expect(up.marks[1][0].style).toBe("underline");
   });
 });
 
@@ -79,7 +123,7 @@ describe("composeWholeScript", () => {
     const slides = ["표지 인사", "", "해결책 첫 줄\n해결책 둘째 줄"];
     const whole = composeWholeScript(slides);
     expect(whole).toBe("표지 인사\n/\n\n/\n해결책 첫 줄\n해결책 둘째 줄");
-    expect(splitWholeScript(whole, ["", "", ""])).toEqual({ slides, method: "separator" });
+    expect(splitWholeScript(whole, ["", "", ""])).toEqual({ slides, method: "separator", unsure: [] });
   });
 });
 

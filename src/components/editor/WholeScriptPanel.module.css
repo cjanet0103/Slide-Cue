@@ -16,8 +16,6 @@
   gap: var(--space-sm);
 }
 
-
-
 .rawInput {
   flex: 1;
   width: 100%;
@@ -37,12 +35,7 @@
 
 .rawInput:focus {
   outline: none;
-  border-color: var(--color-on-surface);
 }
-
-
-
-
 
 .error {
   margin: 0 var(--spacing-32) var(--spacing-16);
@@ -53,16 +46,180 @@
 .footer {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: var(--spacing-12);
+  min-height: calc(var(--round-button) + var(--spacing-32)); /* the round mic button sits at its right */
   /* right under the paste box, no divider */
   padding: 0 var(--spacing-32) var(--spacing-32);
   flex-shrink: 0;
   flex-wrap: wrap;
 }
 
-.status {
-  margin-right: auto;
+.ask {
+  margin: 0;
+  font-size: var(--text-body-m);
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+/* Under the draft: always in reach, a quiet line apart from the text that scrolls */
+.reviewFooter {
+  min-height: 0;
+  padding-top: var(--spacing-16);
+  padding-bottom: var(--spacing-24);
+  border-top: 1px solid var(--color-border);
+}
+
+.note {
+  margin: var(--spacing-8) 0 0;
   font-size: var(--text-caption);
-  color: var(--ink-faint);
+  color: var(--color-secondary);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--spacing-4) var(--spacing-12);
+}
+
+/* Typed in where it stands: no box, only the cursor tells */
+.title {
+  flex: 1;
+  min-width: 160px;
+  outline: none;
+  cursor: text;
+}
+
+.pending {
+  width: 160px;
+}
+
+.script {
+  position: relative;
+  margin: -4px 0; /* its first line stands where the slide cards have it */
+}
+
+.field {
+  position: relative; /* over the tint */
+  min-height: 52px; /* a one-line script is as tall as in the slide cards */
+  font-size: var(--text-body-l);
+  line-height: 41.8px; /* one line + the gap between sentences in TrackedScript.module.css */
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  color: var(--ink-secondary);
+  outline: none;
+  cursor: text;
+}
+
+.field b {
+  font-weight: 700;
+}
+
+.field u {
+  text-decoration: underline 1.5px;
+  text-underline-offset: 3px;
+}
+
+.field[data-placeholder]::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  font-size: var(--text-body-s);
+  color: var(--color-secondary);
+  pointer-events: none;
+}
+
+.tint {
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  border-radius: 4px;
+  background: var(--color-raised);
+}
+
+/* In the margin under the slide number, so the text is never covered */
+.arrows {
+  position: absolute;
+  right: 100%;
+  display: flex;
+  justify-content: flex-end;
+  width: calc(36px + var(--space-sm));
+  padding-right: 13px; /* clear of the tint */
+}
+
+.arrows button {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-disabled);
+  cursor: pointer;
+}
+
+.arrows button + button {
+  margin-left: -3px;
+}
+
+.arrows button:hover {
+  color: var(--color-on-surface);
+}
+
+/* One quiet bar, icons only */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  height: 46px;
+  padding: 0 var(--spacing-12);
+  border-radius: 23px;
+  background: var(--color-raised);
+}
+
+.barRow {
+  flex-shrink: 0;
+  padding: 0 var(--spacing-32);
+}
+
+.bar button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.bar button:hover:not(:disabled) {
+  background: var(--color-raised-hover);
+}
+
+.bar button[aria-pressed="true"] {
+  background: var(--color-raised-pressed);
+}
+
+.bar button:disabled {
+  color: var(--color-disabled);
+  cursor: default;
+}
+
+.barLine {
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--spacing-8);
+  background: var(--color-outline);
+}
+
+.unsure {
+  font-size: var(--text-caption);
+  color: var(--color-warning-line);
 }

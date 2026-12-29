@@ -31,6 +31,23 @@ export interface Project {
   openedAt?: number;
   /** Settled-wording suggestions the presenter answered with 그대로 둘게요 (PRD F2). Not indexed. */
   dismissedWordings?: DismissedWording[];
+  /** Pasted script divided over the slides, not confirmed yet (PRD 6단계). Not indexed. */
+  scriptDraft?: ScriptDraft;
+  /** The whole script as pasted, until it is confirmed. Not indexed. */
+  pastedScript?: string;
+}
+
+export interface ScriptDraft {
+  slides: string[];
+  marks?: Mark[][];
+  /** Slides whose first sentence may belong to the slide before. */
+  unsure: number[];
+  /** The PDF has no text to go by: divided evenly, in order. */
+  byOrder?: boolean;
+  /** Written slide by slide from blank, not divided from a pasted script. */
+  byHand?: boolean;
+  /** Moved or edited since it was divided. */
+  touched?: boolean;
 }
 
 /** A folder in 내 발표; folders never hold folders. */
@@ -299,14 +316,23 @@ export async function saveSlideTitle(projectId: string, slideIndex: number, titl
 }
 
 /** Replaces every slide's script at once (used by "paste the whole script"). */
-export function saveAllSlideScripts(projectId: string, texts: string[]): Promise<void> {
+export function saveAllSlideScripts(projectId: string, texts: string[], allMarks?: Mark[][]): Promise<void> {
   return updateScripts(projectId, (slides, marks) => {
     texts.forEach((t, i) => {
       if (i >= slides.length) return;
       slides[i] = t;
-      marks[i] = [];
+      marks[i] = allMarks?.[i] ?? [];
     });
   });
+}
+
+/** undefined: confirmed, or pasted anew. */
+export async function saveScriptDraft(projectId: string, scriptDraft: ScriptDraft | undefined): Promise<void> {
+  await db.projects.update(projectId, { scriptDraft });
+}
+
+export async function savePastedScript(projectId: string, text: string): Promise<void> {
+  await db.projects.update(projectId, { pastedScript: text || undefined });
 }
 
 /**

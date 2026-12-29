@@ -157,6 +157,30 @@ export const ArrowLeftIcon = (p: P) => (
   </svg>
 );
 
+export const ArrowUpIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 20V4M7 9l5-5 5 5" />
+  </svg>
+);
+
+export const ArrowDownIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 4v16M7 15l5 5 5-5" />
+  </svg>
+);
+
+export const UndoIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M8 5 4 9l4 4M4 9h11a5 5 0 0 1 0 10H8" />
+  </svg>
+);
+
+export const RedoIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m16 5 4 4-4 4M20 9H9a5 5 0 0 0 0 10h7" />
+  </svg>
+);
+
 export const ChevronLeftIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M15 6l-6 6 6 6" />

@@ -735,6 +735,14 @@
 
 .tabsRow {
   position: relative;
+  min-height: 78px; /* as tall as with the tabs, before there are any */
+}
+
+/* The draft's editing bar stands where the tabs will be, right of the pane toggle */
+.barSlot {
+  flex: 1;
+  min-width: 0;
+  margin-left: 38px;
 }
 
 .paneToggle {

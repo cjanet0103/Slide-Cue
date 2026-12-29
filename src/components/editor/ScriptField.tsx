@@ -6,7 +6,7 @@ import { breakSentences } from "@/lib/scriptSegments";
 import { BoldIcon, ItalicIcon, PencilIcon, UnderlineIcon } from "@/components/ui/Icons";
 import styles from "./ScriptField.module.css";
 
-const BUTTONS = [
+export const STYLE_BUTTONS = [
   { style: "bold", label: "굵게", key: "b", Icon: BoldIcon },
   { style: "italic", label: "기울임", key: "i", Icon: ItalicIcon },
   { style: "underline", label: "밑줄", key: "u", Icon: UnderlineIcon },
@@ -44,17 +44,10 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
     const field = fieldRef.current;
     const row = rowRef.current;
     if (!field || !row) return;
-    fill(field, first.current.text, first.current.marks);
+    fillField(field, first.current.text, first.current.marks);
     field.focus();
     getSelection()?.selectAllChildren(field);
     getSelection()?.collapseToEnd();
-
-    // Enter adds a line break, not a new block, so the text stays one simple flow.
-    const onBeforeInput = (e: InputEvent) => {
-      if (e.inputType !== "insertParagraph") return;
-      e.preventDefault();
-      document.execCommand("insertLineBreak");
-    };
 
     // The buttons appear once the selection is made, not while it is being dragged.
     let dragging = false;
@@ -80,7 +73,7 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
       setToolbar({
         left: Math.max(-10, Math.min((from + to - TOOLBAR.width) / 2 - box.left, box.width - TOOLBAR.width)),
         top: (below ? all.bottom + TOOLBAR.gap : above) - box.top,
-        on: BUTTONS.map((b) => b.style).filter((s) => document.queryCommandState(s)),
+        on: STYLE_BUTTONS.map((b) => b.style).filter((s) => document.queryCommandState(s)),
       });
     };
     const onDown = () => {
@@ -92,13 +85,13 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
       dragging = false;
       place();
     };
-    field.addEventListener("beforeinput", onBeforeInput);
+    field.addEventListener("beforeinput", lineBreakOnEnter);
     field.addEventListener("pointerdown", onDown);
     document.addEventListener("pointerup", onUp);
     document.addEventListener("pointercancel", onUp);
     document.addEventListener("selectionchange", place);
     return () => {
-      field.removeEventListener("beforeinput", onBeforeInput);
+      field.removeEventListener("beforeinput", lineBreakOnEnter);
       field.removeEventListener("pointerdown", onDown);
       document.removeEventListener("pointerup", onUp);
       document.removeEventListener("pointercancel", onUp);
@@ -108,7 +101,7 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
 
   const toggle = (style: MarkStyle) => {
     document.execCommand(style);
-    setToolbar((t) => t && { ...t, on: BUTTONS.map((b) => b.style).filter((s) => document.queryCommandState(s)) });
+    setToolbar((t) => t && { ...t, on: STYLE_BUTTONS.map((b) => b.style).filter((s) => document.queryCommandState(s)) });
   };
 
   return (
@@ -123,22 +116,16 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
         aria-label={label}
         data-placeholder={text ? undefined : "대본을 입력해 주세요"}
         onInput={(e) => {
-          const next = read(e.currentTarget);
+          const next = readField(e.currentTarget);
           onChange(next.text, next.marks);
         }}
         onFocus={onFocus}
         onBlur={onDone}
-        // Letters only (colours and sizes from other apps stay behind), one sentence per line.
-        onPaste={(e) => {
-          e.preventDefault();
-          const plain = document.createElement("div");
-          plain.textContent = breakSentences(e.clipboardData.getData("text/plain"));
-          document.execCommand("insertHTML", false, plain.innerHTML.replace(/\n/g, "<br>"));
-        }}
+        onPaste={pasteLetters}
         onDrop={(e) => e.preventDefault()}
         onKeyDown={(e) => {
           const command = e.ctrlKey || e.metaKey;
-          const button = BUTTONS.find((b) => b.key === e.key.toLowerCase());
+          const button = STYLE_BUTTONS.find((b) => b.key === e.key.toLowerCase());
           if (e.key === "Escape") {
             e.preventDefault();
             onCancel();
@@ -161,7 +148,7 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
           // Keeps the selection (and the field open) while a button is pressed.
           onMouseDown={(e) => e.preventDefault()}
         >
-          {BUTTONS.map(({ style, label: name, Icon }) => (
+          {STYLE_BUTTONS.map(({ style, label: name, Icon }) => (
             <button
               key={style}
               type="button"
@@ -179,7 +166,22 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
   );
 }
 
-function fill(field: HTMLElement, text: string, marks: Mark[]) {
+/** Enter adds a line break, not a new block, so the text stays one simple flow. */
+export function lineBreakOnEnter(e: InputEvent) {
+  if (e.inputType !== "insertParagraph") return;
+  e.preventDefault();
+  document.execCommand("insertLineBreak");
+}
+
+/** Letters only (colours and sizes from other apps stay behind), one sentence per line. */
+export function pasteLetters(e: React.ClipboardEvent) {
+  e.preventDefault();
+  const plain = document.createElement("div");
+  plain.textContent = breakSentences(e.clipboardData.getData("text/plain"));
+  document.execCommand("insertHTML", false, plain.innerHTML.replace(/\n/g, "<br>"));
+}
+
+export function fillField(field: HTMLElement, text: string, marks: Mark[]) {
   field.replaceChildren(
     ...toRuns(text, marks).map((run) =>
       run.styles.reduce<Node>((inner, style) => {
@@ -194,7 +196,7 @@ function fill(field: HTMLElement, text: string, marks: Mark[]) {
 }
 
 /** The field's content as plain text and marks. */
-function read(field: HTMLElement): { text: string; marks: Mark[] } {
+export function readField(field: HTMLElement): { text: string; marks: Mark[] } {
   const runs: StyledRun[] = [];
   const walk = (node: Node, underlined: boolean) => {
     for (const child of node.childNodes) {

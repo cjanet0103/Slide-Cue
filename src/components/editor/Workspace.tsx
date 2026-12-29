@@ -9,9 +9,11 @@ import {
   dismissWording,
   listRuns,
   saveAllSlideScripts,
+  saveScriptDraft,
   saveSlideTitle,
   updateProjectInfo,
   updateProjectTiming,
+  type ScriptDraft,
   type ScriptVersion,
 } from "@/lib/db";
 import { settledWordings, type WordingSuggestion } from "@/lib/refine";
@@ -126,13 +128,15 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   const [selectedRunId, setSelectedRunId] = useState<string | null>(initialRunId);
   const [editingInfo, setEditingInfo] = useState(false);
   const [editingTime, setEditingTime] = useState(false);
-  // 전체 붙여넣기 view instead of the slide cards (switch above the script).
-  const [pasting, setPasting] = useState(false);
-  const [wholeDraft, setWholeDraft] = useState<string | null>(null);
-  // Just split a pasted whole script: how many pages got text, and the script before (for 되돌리기).
+  // Text in the paste box; null = untouched here, so the one kept on this device counts.
+  const [typedScript, setTypedScript] = useState<string | null>(null);
+  /** Where the draft's editing bar goes while there are no tabs. */
+  const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
+  const pasted = typedScript ?? project?.pastedScript ?? "";
+  // Just confirmed a pasted script: the script before and the draft it came from (for 되돌리기).
   const [splitDone, setSplitDone] = useState<{
     previous: string[];
-    count: number;
+    draft: ScriptDraft;
   } | null>(null);
   // Bumped after applying the whole script so script cards reload their text.
   const [cardsKey, setCardsKey] = useState(0);
@@ -389,25 +393,20 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     return <p className={styles.status}>발표를 찾을 수 없어요. 내 발표 목록에서 다시 선택해 주세요.</p>;
   }
 
-  // With a script: 대본 / 연습 기록. Without one: 슬라이드별 대본 / 전체 대본 (and 연습 기록 if there are runs).
   const hasScript = script.slides.some((t) => t.trim());
-  const pasteView = pasting && mode === "slides" && !hasScript && !rehearsing;
+  // Until a script is confirmed: the paste box or the divided draft. Not while a card is open:
+  // emptying the only script would take the field away from under the cursor.
+  const settled = hasScript && !project.scriptDraft;
+  const pasteView = mode === "slides" && !settled && !rehearsing && editing === null;
   const viewingRuns = mode === "runs" && !scriptsClosed;
-  const tabs: { label: string; active: boolean; select: () => void; disabled?: boolean }[] = [
-    ...(hasScript || rehearsing
-      ? [{ label: "대본", active: mode === "slides", select: () => setMode("slides") }]
-      : [false, true].map((paste) => ({
-          label: paste ? "전체 대본" : "슬라이드별 대본",
-          active: mode === "slides" && pasting === paste,
-          select: () => {
-            setMode("slides");
-            setPasting(paste);
-          },
-        }))),
-    ...(hasScript || rehearsing || runCount > 0
-      ? [{ label: "연습 기록", active: mode === "runs", select: () => setMode("runs"), disabled: rehearsing }]
-      : []),
-  ];
+  // Nothing to choose between before there is a script or a run.
+  const tabs: { label: string; active: boolean; select: () => void; disabled?: boolean }[] =
+    settled || rehearsing || runCount > 0
+      ? [
+          { label: "대본", active: mode === "slides", select: () => setMode("slides") },
+          { label: "연습 기록", active: mode === "runs", select: () => setMode("runs"), disabled: rehearsing },
+        ]
+      : [];
 
   const overTarget = !!project.targetSec && rehearsal.totalMs > project.targetSec * 1000;
 
@@ -571,21 +570,24 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
             >
               <PanelRightIcon />
             </button>
-            <div className={styles.segmented} role="tablist" aria-label="대본과 연습 기록">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.label}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab.active}
-                  disabled={tab.disabled}
-                  className={`${styles.segment} ${tab.active ? styles.segmentActive : ""}`}
-                  onClick={tab.select}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            {tabs.length === 0 && <div ref={setBarSlot} className={styles.barSlot} />}
+            {tabs.length > 0 && (
+              <div className={styles.segmented} role="tablist" aria-label="대본과 연습 기록">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.label}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab.active}
+                    disabled={tab.disabled}
+                    className={`${styles.segment} ${tab.active ? styles.segmentActive : ""}`}
+                    onClick={tab.select}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {mode === "runs" ? (
@@ -600,13 +602,15 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
             <>
               {splitDone && !pasteView && (
                 <div className={styles.splitBar} role="status">
-                  <span>{splitDone.count}장으로 나눴어요</span>
+                  <span>대본을 확정했어요</span>
                   <button
                     type="button"
                     className={styles.splitUndo}
                     onClick={async () => {
-                      const previous = splitDone.previous;
+                      const { previous, draft } = splitDone;
                       setSplitDone(null);
+                      // The draft first: if anything fails, the work on it is still there.
+                      await saveScriptDraft(project.id, draft).catch(() => {});
                       await saveAllSlideScripts(project.id, previous).catch(() => {});
                       applyScript({ slides: previous });
                     }}
@@ -627,18 +631,26 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                 <WholeScriptPanel
                   projectId={project.id}
                   doc={doc}
+                  docFailed={error}
                   slides={version.slides}
-                  draft={wholeDraft}
-                  onDraftChange={setWholeDraft}
-                  onSplit={({ previous, slides }) => {
+                  saved={project.scriptDraft}
+                  titles={titles}
+                  titlesReady={titlesReady || error}
+                  onRename={(index, title) => {
+                    saveSlideTitle(project.id, index, title).catch(() => {});
+                  }}
+                  current={current}
+                  onFocusSlide={changeSlide}
+                  scrollRef={scriptScroll}
+                  cardRefs={cardRefs}
+                  barSlot={barSlot}
+                  pasted={pasted}
+                  onPastedChange={setTypedScript}
+                  onConfirm={(previous, confirmed) => {
                     // Back to the slides, each page now holding its part.
-                    applyScript({ slides });
-                    setWholeDraft(null);
-                    setPasting(false);
-                    setSplitDone({
-                      previous,
-                      count: slides.filter((t) => t.trim()).length,
-                    });
+                    applyScript({ slides: confirmed.slides, marks: confirmed.marks });
+                    setTypedScript(null);
+                    setSplitDone({ previous, draft: confirmed });
                   }}
                 />
               ) : (
@@ -693,9 +705,9 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
         </section>
 
         {/* One round button in the bottom-right corner: 연습 시작 (mic), or
-            일시정지/재개 · 종료 while rehearsing. Hidden on the paste screen and
-            while reading 연습 기록: a rehearsal starts from the script. */}
-        {!pasteView && (rehearsing || !viewingRuns) && (
+            일시정지/재개 · 종료 while rehearsing. Hidden while a script is being
+            divided and while reading 연습 기록; on the empty paste screen it times a talk without a script. */}
+        {!(pasteView && (project.scriptDraft || pasted.trim())) && (rehearsing || !viewingRuns) && (
           <div ref={endingRef} className={styles.fab}>
             {rehearsing ? (
               <>
