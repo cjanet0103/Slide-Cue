@@ -36,7 +36,7 @@ type Support = OnDeviceSupport | "checking" | "installing" | "install-failed";
 
 const SUPPORT_TEXT: Record<Support, string> = {
   checking: "사용할 수 있는지 확인하는 중…",
-  available: "말하는 위치를 대본에 표시해요",
+  available: "", // nothing to say: the switch works
   "needs-install": "언어팩을 설치하면 사용할 수 있어요",
   installing: "언어팩 설치 중…",
   "install-failed": "언어팩을 설치하지 못했어요. 인터넷 연결과 저장 공간을 확인해 주세요",
@@ -171,110 +171,111 @@ export function StartRehearsalButton({
           {/* What the menu is for: two buttons, one above the other. Everything below only sets how. */}
           <div className={styles.starts}>
             <button type="button" role="menuitem" className={`${styles.start} ${styles.startMain}`} onClick={() => start(0)}>
-              <PlayIcon width={20} height={20} />
+              <span className={styles.startIcon}>
+                <PlayIcon width={16} height={16} />
+              </span>
               <span>첫 슬라이드부터 연습하기</span>
             </button>
             {current > 0 && (
               <button type="button" role="menuitem" className={styles.start} onClick={() => start(current)}>
-                <PlayFromHereIcon width={20} height={20} />
+                <span className={styles.startIcon}>
+                  <PlayFromHereIcon width={16} height={16} />
+                </span>
                 <span>현재 슬라이드부터 연습하기</span>
               </button>
             )}
           </div>
 
-          <p className={styles.settingsTitle}>연습 설정</p>
-
-          <div className={styles.trackRow}>
-            <div className={styles.trackText}>
-              <span className={styles.itemTitle}>대본 따라가기</span>
-              <span className={styles.itemSub} aria-live="polite">
-                {justInstalled && trackingUsable && "설치를 마쳤어요. "}
-                {SUPPORT_TEXT[support]}
-                {support === "installing" && installPct > 0 && ` ${installPct}%`}
-              </span>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={trackingOn}
-              aria-label="대본 따라가기"
-              className={`${styles.switch} ${trackingOn ? styles.switchOn : ""}`}
-              onClick={toggleTracking}
-              disabled={!trackingUsable}
-            >
-              <span className={styles.knob} />
-            </button>
-          </div>
-
-          <div className={styles.trackOptions}>
-            <div className={styles.langs} role="radiogroup" aria-label="발표 언어">
-              {(
-                [
-                  ["ko", "한국어"],
-                  ["en", "English"],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={lang === value}
-                  className={`${styles.lang} ${lang === value ? styles.langActive : ""}`}
-                  onClick={() => chooseLang(value)}
-                  disabled={support === "installing"}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {support === "other-browser" && <CopyAddressButton className={styles.copy} />}
-          </div>
-
-          {(support === "needs-install" || support === "install-failed") && (
-            <button type="button" className={styles.install} onClick={() => setAsking(true)}>
-              {support === "install-failed" ? "언어팩 다시 설치하기" : "언어팩 설치하기"}
-            </button>
-          )}
-
-          <div className={`${styles.trackRow} ${trackingOn ? "" : styles.rowDisabled}`}>
-            <div className={styles.trackText}>
-              <span className={styles.itemTitle}>슬라이드 자동 넘김</span>
-              <span className={styles.itemSub}>
-                {trackingOn ? "장 끝까지 말하면 자동으로 넘겨요" : "대본 따라가기와 함께 사용해요"}
-              </span>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={trackingOn && autoAdvancePref}
-              aria-label="슬라이드 자동 넘김"
-              className={`${styles.switch} ${trackingOn && autoAdvancePref ? styles.switchOn : ""}`}
-              onClick={toggleAutoAdvance}
-              disabled={!trackingOn}
-            >
-              <span className={styles.knob} />
-            </button>
-          </div>
-
-          {/* Only with a projector connected: slides there, script here (PowerPoint-style presenter view) */}
-          {secondScreen && (
+          {/* One line each: name left, control right. A second line only when something is missing. */}
+          <div className={styles.settings}>
             <div className={styles.trackRow}>
               <div className={styles.trackText}>
-                <span className={styles.itemTitle}>프로젝터에 슬라이드 띄우기</span>
-                <span className={styles.itemSub}>대본은 이 화면에만 보이고, 기록은 남지 않아요</span>
+                <span className={styles.itemTitle}>대본 따라가기</span>
+                <span className={styles.itemSub} aria-live="polite">
+                  {justInstalled && trackingUsable && "설치를 마쳤어요"}
+                  {SUPPORT_TEXT[support]}
+                  {support === "installing" && installPct > 0 && ` ${installPct}%`}
+                </span>
+                {support === "other-browser" && <CopyAddressButton className={styles.copy} />}
               </div>
               <button
                 type="button"
                 role="switch"
-                aria-checked={audienceOn}
-                aria-label="프로젝터에 슬라이드 띄우기"
-                className={`${styles.switch} ${audienceOn ? styles.switchOn : ""}`}
-                onClick={toggleAudience}
+                aria-checked={trackingOn}
+                aria-label="대본 따라가기"
+                className={`${styles.switch} ${trackingOn ? styles.switchOn : ""}`}
+                onClick={toggleTracking}
+                disabled={!trackingUsable}
               >
                 <span className={styles.knob} />
               </button>
             </div>
-          )}
+
+            {(support === "needs-install" || support === "install-failed") && (
+              <button type="button" className={styles.install} onClick={() => setAsking(true)}>
+                {support === "install-failed" ? "언어팩 다시 설치하기" : "언어팩 설치하기"}
+              </button>
+            )}
+
+            <div className={`${styles.trackRow} ${trackingOn ? "" : styles.rowDisabled}`}>
+              <span className={styles.itemTitle}>슬라이드 자동 넘김</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={trackingOn && autoAdvancePref}
+                aria-label="슬라이드 자동 넘김"
+                className={`${styles.switch} ${trackingOn && autoAdvancePref ? styles.switchOn : ""}`}
+                onClick={toggleAutoAdvance}
+                disabled={!trackingOn}
+              >
+                <span className={styles.knob} />
+              </button>
+            </div>
+
+            <div className={styles.trackRow}>
+              <span className={styles.itemTitle}>발표 언어</span>
+              <div className={styles.langs} role="radiogroup" aria-label="발표 언어">
+                {(
+                  [
+                    ["ko", "한국어"],
+                    ["en", "English"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={lang === value}
+                    className={`${styles.lang} ${lang === value ? styles.langActive : ""}`}
+                    onClick={() => chooseLang(value)}
+                    disabled={support === "installing"}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Only with a projector connected: slides there, script here (PowerPoint-style presenter view) */}
+            {secondScreen && (
+              <div className={styles.trackRow}>
+                <div className={styles.trackText}>
+                  <span className={styles.itemTitle}>프로젝터에 슬라이드 띄우기</span>
+                  <span className={styles.itemSub}>기록은 남지 않아요</span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={audienceOn}
+                  aria-label="프로젝터에 슬라이드 띄우기"
+                  className={`${styles.switch} ${audienceOn ? styles.switchOn : ""}`}
+                  onClick={toggleAudience}
+                >
+                  <span className={styles.knob} />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
         <button
           ref={buttonRef}

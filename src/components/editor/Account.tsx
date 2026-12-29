@@ -1,7 +1,8 @@
 "use client";
 
 import { authClient } from "@/lib/authClient";
-import { FileIcon, InfoIcon, LockIcon, LogoutIcon, SettingsIcon, UserIcon } from "@/components/ui/Icons";
+import { PASS_READY } from "@/lib/passClient";
+import { FileIcon, InfoIcon, LockIcon, LogoutIcon, PassIcon, SettingsIcon, UserIcon } from "@/components/ui/Icons";
 import { Menu, MenuItem, MenuLink } from "@/components/ui/Menu";
 import styles from "./Shell.module.css";
 
@@ -9,7 +10,7 @@ import styles from "./Shell.module.css";
 const initials = (name: string) => (/^[가-힣]{2,}$/.test(name) ? name.slice(-2) : name.slice(0, 1).toUpperCase());
 
 /** The foot of the sidebar: 로그인하기, or who is signed in with a menu that opens upwards. */
-export function Account({ onLogin, onSettings }: { onLogin: () => void; onSettings: () => void }) {
+export function Account({ onLogin, onSettings, onPass }: { onLogin: () => void; onSettings: () => void; onPass: () => void }) {
   const { data, isPending } = authClient.useSession();
   if (isPending) return null; // not a login button that turns into a name a moment later
   if (!data)
@@ -47,6 +48,11 @@ export function Account({ onLogin, onSettings }: { onLogin: () => void; onSettin
         <MenuItem icon={<SettingsIcon />} onClick={onSettings}>
           설정
         </MenuItem>
+        {PASS_READY && (
+          <MenuItem icon={<PassIcon />} onClick={onPass}>
+            이용권 관리
+          </MenuItem>
+        )}
         <MenuLink icon={<InfoIcon />} href="/guides/presentation-rehearsal">
           사용 방법
         </MenuLink>

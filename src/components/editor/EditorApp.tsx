@@ -7,6 +7,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { authClient } from "@/lib/authClient";
 import { createFolder, createProject, db, deleteFolder, deleteProject, markOpened, setStarred, type Folder, type Project } from "@/lib/db";
 import { byRecent, starred } from "@/lib/library";
+import { PASS_READY } from "@/lib/passClient";
 import { offerSample } from "@/lib/sample";
 import { FileIcon, FolderIcon, FolderOpenIcon, HomeIcon, MoreIcon, PlusIcon, SidebarIcon, TrashIcon } from "@/components/ui/Icons";
 import { Menu, MenuItem } from "@/components/ui/Menu";
@@ -16,6 +17,7 @@ import { FolderDialog } from "./FolderDialog";
 import { Library, StarItem } from "./Library";
 import { LoginDialog } from "./LoginDialog";
 import { NewMenu } from "./NewMenu";
+import { PassPage } from "./PassPage";
 import { useTheme } from "@/lib/prefs";
 import { Settings } from "./Settings";
 import { Workspace } from "./Workspace";
@@ -50,11 +52,11 @@ export function EditorApp() {
   const folders = useLiveQuery(() => db.folders.orderBy("createdAt").toArray(), []);
   const requested = params.get("project");
   const deckId = projects && requested && projects.some((p) => p.id === requested) ? requested : null;
-  /** 설정 lies over the deck or folder in the address, which 뒤로 goes back to. */
-  const inSettings = params.has("settings");
-  const openId = inSettings ? null : deckId;
+  /** 설정 and 이용권 관리 lie over the deck or folder in the address, which 뒤로 goes back to. */
+  const over = params.has("settings") ? "settings" : PASS_READY && params.has("pass") ? "pass" : null;
+  const openId = over ? null : deckId;
 
-  const folder = openId === null && !inSettings ? folders?.find((f) => f.id === params.get("folder")) : undefined;
+  const folder = openId === null && !over ? folders?.find((f) => f.id === params.get("folder")) : undefined;
 
   const empty = projects && folders && projects.length + folders.length === 0;
   useEffect(() => {
@@ -74,10 +76,10 @@ export function EditorApp() {
     setCollapsedByUser(null);
     router.push(`/app?project=${id}`);
   };
-  const openSettings = () => {
+  const openOver = (page: "settings" | "pass") => {
     setCollapsedByUser(null);
     const behind = deckId ? `/app?project=${deckId}` : libraryPath(params.get("folder"));
-    router.push(`${behind}${behind.includes("?") ? "&" : "?"}settings=1`);
+    router.push(`${behind}${behind.includes("?") ? "&" : "?"}${page}=1`);
   };
   /** 내 발표, or one folder in it. */
   const goLibrary = (folderId?: string) => {
@@ -188,6 +190,8 @@ export function EditorApp() {
 
   const newFolder = () => setCreating("folder");
 
+  const goBehind = () => (deckId ? openProject(deckId) : goLibrary(params.get("folder") ?? undefined));
+
   return (
     <div data-app className={`${styles.shell} ${collapsed ? styles.collapsed : ""}`}>
       <aside className={`${styles.sidebar} ${openId === null ? styles.roomy : ""}`} aria-label="메뉴">
@@ -222,7 +226,7 @@ export function EditorApp() {
           />
           <button
             type="button"
-            className={`${styles.navItem} ${openId === null && !folder && !inSettings ? styles.navItemActive : ""}`}
+            className={`${styles.navItem} ${openId === null && !folder && !over ? styles.navItemActive : ""}`}
             onClick={() => goLibrary()}
             title="내 발표"
           >
@@ -256,7 +260,7 @@ export function EditorApp() {
             )}
           </div>
         )}
-        <Account onLogin={() => setAskLogin("only")} onSettings={openSettings} />
+        <Account onLogin={() => setAskLogin("only")} onSettings={() => openOver("settings")} onPass={() => openOver("pass")} />
       </aside>
 
       <main className={styles.content}>
@@ -265,11 +269,10 @@ export function EditorApp() {
             삭제하지 못했어요. 다시 시도해 주세요.
           </p>
         )}
-        {projects === undefined || folders === undefined ? null : inSettings ? (
-          <Settings
-            onBack={() => (deckId ? openProject(deckId) : goLibrary(params.get("folder") ?? undefined))}
-            onLogin={() => setAskLogin("only")}
-          />
+        {projects === undefined || folders === undefined ? null : over === "settings" ? (
+          <Settings onBack={goBehind} onLogin={() => setAskLogin("only")} />
+        ) : over === "pass" ? (
+          <PassPage onBack={goBehind} onLogin={() => setAskLogin("only")} />
         ) : openId ? (
           <Workspace key={openId} projectId={openId} initialRunId={params.get("run")} onBack={() => goLibrary(projects.find((p) => p.id === openId)?.folderId)} />
         ) : (
