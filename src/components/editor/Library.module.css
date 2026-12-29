@@ -313,7 +313,8 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(clamp(184px, 12.5vw, 320px), 1fr));
+  /* Four in a row on a laptop; fewer when they would be under 200px, more on a very wide screen. */
+  grid-template-columns: repeat(auto-fill, minmax(clamp(200px, 25% - 30.1px, 360px), 1fr));
   gap: var(--spacing-48) var(--spacing-40);
 }
 
@@ -505,7 +506,8 @@
 }
 
 .large {
-  grid-template-columns: repeat(auto-fill, minmax(clamp(240px, 19vw, 460px), 1fr));
+  /* Three in a row, in the same way */
+  grid-template-columns: repeat(auto-fill, minmax(clamp(240px, 33.33% - 26.8px, 480px), 1fr));
 }
 
 /* 목록: one row each, with the cover small on the left */

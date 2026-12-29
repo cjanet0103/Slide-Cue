@@ -104,7 +104,7 @@
   position: relative; /* over the tint */
   min-height: 52px; /* a one-line script is as tall as in the slide cards */
   font-size: var(--text-script);
-  line-height: 41.8px; /* one line + the gap between sentences in TrackedScript.module.css */
+  line-height: calc(2.1em + 4px); /* one line + the gap between sentences in TrackedScript.module.css */
   white-space: pre-wrap;
   word-break: keep-all;
   overflow-wrap: break-word;

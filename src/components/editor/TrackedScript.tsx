@@ -26,7 +26,7 @@ interface Props {
 const splitWords = (text: string) => text.split(/(\s+)/);
 
 /** One line of script plus the gap under it, as in the CSS; a blank line in the script takes this much. */
-const LINE_STEP = 41.8;
+const blankLines = (n: number) => `calc(${n} * (2.1 * var(--text-script) + 4px))`;
 
 /** The script's phrases, each with its own marks and the blank lines the presenter left above it. */
 const splitMarked = (text: string, marks: Mark[]) => {
@@ -38,7 +38,7 @@ const splitMarked = (text: string, marks: Mark[]) => {
     return {
       seg,
       marks: sliceMarks(marks, starts[i], starts[i] + seg.length),
-      space: blank ? { marginTop: blank * LINE_STEP } : undefined,
+      space: blank ? { marginTop: blankLines(blank) } : undefined,
     };
   });
 };

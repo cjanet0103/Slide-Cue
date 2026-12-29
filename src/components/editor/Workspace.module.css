@@ -311,6 +311,7 @@
   display: flex;
   align-items: baseline;
   gap: 4px;
+  min-height: 24px; /* as with its ⋮, which goes while the script is edited: the text must not move */
 }
 
 /* ⋮ at the right end, near the rule's end; not making the row taller */
@@ -338,7 +339,7 @@
   border: 0;
   background: transparent;
   text-align: left;
-  font-size: var(--text-heading-xs);
+  font-size: var(--text-script-title);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.3;
@@ -367,25 +368,6 @@
   gap: 4px;
 }
 
-/* Pencil shown only while a title is being edited */
-.editingPencil {
-  flex-shrink: 0;
-  margin-left: 8px;
-  color: var(--primary);
-  animation: pencilIn 140ms ease-out;
-}
-
-@keyframes pencilIn {
-  from {
-    opacity: 0;
-    transform: translateX(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 /* Title while editing: same type, just a soft field — no underline */
 .sectionTitleInput {
   min-width: 120px;
@@ -398,7 +380,7 @@
   border: 0;
   border-radius: var(--rounded-md);
   background: var(--canvas-soft);
-  font-size: var(--text-heading-xs);
+  font-size: var(--text-script-title);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.3;

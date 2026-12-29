@@ -67,7 +67,8 @@
   --text-heading-m: 32px;
   --text-heading-s: 24px;
   --text-heading-xs: 20px;
-  --text-script: 18px; /* 대본: 떨어져서 읽으므로 어디서나 같은 크기 */
+  --text-script: 18px; /* 대본. 보기, 고치기, 연습 중 모두 같은 크기 */
+  --text-script-title: 20px; /* 대본 위 슬라이드 제목 */
   --text-body-l: 18px;
   --text-body-m: 16px;
   --text-body-s: 15px;
@@ -109,6 +110,8 @@
   :root:has([data-app]) {
     --text-heading-s: 20px;
     --text-heading-xs: 18px;
+    --text-script: 16px;
+    --text-script-title: 16px;
     --text-body-l: 15px;
     --text-body-m: 14px;
     --text-body-s: 13px;

@@ -172,7 +172,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
       <div className={styles.sectionBody}>
         <div className={styles.sectionHead}>
           {editingTitle ? (
-            // Pencil appears only while editing; Enter or clicking elsewhere saves and hides it.
+            // Enter or clicking elsewhere saves.
             <div className={styles.titleRow}>
               <input
                 className={styles.sectionTitleInput}
@@ -190,7 +190,6 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
                   }
                 }}
               />
-              <PencilIcon width={16} height={16} className={styles.editingPencil} />
             </div>
           ) : (
             <button
@@ -226,7 +225,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
           )}
         </div>
         {editing ? (
-          // Same soft field and pencil as editing a title. Clicking elsewhere or
+          // Same soft field as editing a title. Clicking elsewhere or
           // Ctrl/⌘+Enter saves; Esc puts back what was there before this edit.
           <ScriptField
             id={`script-${index}`}

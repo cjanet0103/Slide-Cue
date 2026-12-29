@@ -3,7 +3,8 @@
 import { useEffect, useRef, type RefObject } from "react";
 import styles from "./ShortCaret.module.css";
 
-const HEIGHT = 22; // the letters' own height at --text-script
+/** The letters' own height: 22px at 18px, 20px at 16px. */
+const letterHeight = (field: HTMLElement) => Math.round(parseFloat(getComputedStyle(field).fontSize) * 1.22);
 
 /**
  * Safari stretches the cursor from the line above down to this one, twice as tall as the
@@ -26,9 +27,11 @@ export function ShortCaret({ fieldRef }: { fieldRef: RefObject<HTMLElement | nul
       const spot = here ? caretSpot(field, sel.anchorNode!, sel.anchorOffset) : null;
       caret.hidden = !spot;
       if (!spot) return;
+      const height = letterHeight(field);
+      caret.style.height = `${height}px`;
       const box = caret.offsetParent!.getBoundingClientRect();
       caret.style.left = `${spot.x - box.left}px`;
-      caret.style.top = `${spot.bottom - HEIGHT - box.top}px`;
+      caret.style.top = `${spot.bottom - height - box.top}px`;
       // Starts over, so the cursor is seen while typing.
       for (const blink of caret.getAnimations()) blink.currentTime = 0;
     };
@@ -49,7 +52,7 @@ export function ShortCaret({ fieldRef }: { fieldRef: RefObject<HTMLElement | nul
     };
   }, [fieldRef]);
 
-  return <span ref={own} className={styles.caret} style={{ height: HEIGHT }} hidden aria-hidden="true" />;
+  return <span ref={own} className={styles.caret} hidden aria-hidden="true" />;
 }
 
 /** Where the cursor stands: its left edge and the bottom of the letters on its line. */
@@ -67,7 +70,7 @@ function caretSpot(field: HTMLElement, node: Node, offset: number): { x: number;
       range.setEnd(node, offset + 1);
       const next = range.getClientRects();
       const after = edge(next[next.length - 1], "left");
-      if (after && after.bottom > before.bottom + HEIGHT / 2) return after;
+      if (after && after.bottom > before.bottom + letterHeight(field) / 2) return after;
     }
     return before;
   }
@@ -102,6 +105,6 @@ function caretSpot(field: HTMLElement, node: Node, offset: number): { x: number;
   const css = getComputedStyle(field);
   return {
     x: left + parseFloat(css.paddingLeft),
-    bottom: top + parseFloat(css.paddingTop) + (parseFloat(css.lineHeight) + HEIGHT) / 2,
+    bottom: top + parseFloat(css.paddingTop) + (parseFloat(css.lineHeight) + letterHeight(field)) / 2,
   };
 }
