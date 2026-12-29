@@ -34,6 +34,14 @@ export const StarIcon = (p: P) => (
   </svg>
 );
 
+/** A magic wand: what the AI does. */
+export const WandIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m4.2 17.6 11-11a1.55 1.55 0 0 1 2.2 2.2l-11 11a1.55 1.55 0 0 1-2.2-2.2zM12.9 8.9l2.2 2.2" />
+    <path d="M8 3.2v4M6 5.2h4M19 13.4v4M17 15.4h4M20.4 3.6v.01" />
+  </svg>
+);
+
 export const FolderIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -217,6 +225,18 @@ export const ArrowLeftIcon = (p: P) => (
   </svg>
 );
 
+export const ArrowUpIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 20V4M7 9l5-5 5 5" />
+  </svg>
+);
+
+export const ArrowDownIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 4v16M7 15l5 5 5-5" />
+  </svg>
+);
+
 export const UndoIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M8 5 4 9l4 4M4 9h11a5 5 0 0 1 0 10H8" />
@@ -260,13 +280,6 @@ export const ProjectorIcon = (p: P) => (
   <svg {...base(p)}>
     <rect x="3" y="4" width="18" height="12" rx="2" />
     <path d="M12 16v4M8 20h8" />
-  </svg>
-);
-
-/** Six dots: the handle something is dragged by. */
-export const GripIcon = (p: P) => (
-  <svg {...base(p)} stroke="none">
-    {[5.5, 12, 18.5].flatMap((y) => [8.5, 15.5].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" fill="currentColor" />))}
   </svg>
 );
 

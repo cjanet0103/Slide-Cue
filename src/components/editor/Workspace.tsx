@@ -595,6 +595,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
               {pasteView ? (
                 <WholeScriptPanel
                   projectId={project.id}
+                  project={project}
                   doc={doc}
                   docFailed={error}
                   slides={version.slides}

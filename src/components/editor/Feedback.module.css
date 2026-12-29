@@ -1,0 +1,231 @@
+/* On top of the draft, on the page itself: no box */
+.summary {
+  padding: var(--spacing-16) 0 var(--spacing-32);
+  border-bottom: 1px solid var(--color-border);
+  word-break: keep-all;
+}
+
+.summary h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.summary p {
+  margin: 0;
+}
+
+.summary .looked {
+  margin-top: var(--spacing-8);
+  font-size: var(--text-body-s);
+  line-height: 1.6;
+  color: var(--color-secondary);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--spacing-24) var(--spacing-40);
+  margin: var(--spacing-24) 0 var(--spacing-20);
+  font-size: var(--text-body-m);
+  line-height: 1.75;
+}
+
+.columns h3 {
+  display: inline-block;
+  margin: 0 0 var(--spacing-8) -6px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--color-raised);
+  font-size: var(--text-body-m);
+  font-weight: 600;
+}
+
+.columns .more {
+  background: var(--color-marked);
+}
+
+.text {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--text-caption);
+  color: var(--color-secondary);
+  cursor: pointer;
+}
+
+.text:hover {
+  color: var(--color-on-surface);
+  text-decoration: underline;
+}
+
+.input {
+  display: block;
+  width: 100%;
+  margin-top: var(--spacing-12);
+  padding: var(--spacing-12) var(--spacing-16);
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font: inherit;
+  font-size: var(--text-body-m);
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-8);
+  margin-top: var(--spacing-12);
+}
+
+/* Holds the notes too: one after the last sentence hangs below the text */
+.script {
+  position: relative;
+  display: flow-root;
+  margin: -4px 0; /* its first line stands where the slide cards have it */
+}
+
+/* One block: hold (down to the sentence), gap, the note, and beside it side (as tall as the
+   sentence) and rest (what the note is taller by) */
+.hold,
+.side {
+  float: left;
+  clear: both;
+  width: 0;
+}
+
+.gap {
+  float: left;
+  clear: both;
+  width: 100%;
+}
+
+/* Over the editing field, whose box reaches behind it */
+.note {
+  position: relative;
+  z-index: 1;
+  float: left;
+  clear: both;
+  width: 100%;
+  padding-top: var(--spacing-4);
+}
+
+/* Its own ground, so the tint of a sentence ends before it */
+.beside .note {
+  float: right;
+  clear: right;
+  width: calc(42% + 36px);
+  margin-right: -8px;
+  padding: var(--spacing-8) 8px 0 28px;
+  background: var(--color-neutral);
+}
+
+.rest {
+  float: left;
+  clear: left;
+  width: calc(58% - 28px);
+}
+
+.card {
+  padding-left: var(--spacing-16);
+  border-left: 2px solid var(--color-primary);
+  font-size: var(--text-body-s);
+  line-height: 1.65;
+  word-break: keep-all;
+}
+
+.card p {
+  margin: 0;
+}
+
+.card .about {
+  font-size: var(--text-caption);
+  color: var(--color-secondary);
+}
+
+.card .problem {
+  font-size: var(--text-body-m);
+  font-weight: 600;
+}
+
+.card .advice {
+  margin-top: var(--spacing-4);
+  color: var(--color-secondary);
+}
+
+.card .suggestion {
+  margin-top: var(--spacing-12);
+}
+
+.answers {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  margin-top: var(--spacing-12);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-secondary);
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--color-on-surface);
+}
+
+/* The same grey field as in the results: what goes into the script is written here first */
+.edit {
+  margin-top: var(--spacing-12);
+  padding: var(--spacing-8) var(--spacing-8) var(--spacing-8) var(--spacing-12);
+  border-radius: var(--radius-sm);
+  background: var(--color-raised);
+}
+
+.wording {
+  composes: input from "./RunResults.module.css";
+  display: block;
+  width: 100%;
+}
+
+.wording::selection {
+  background: var(--color-marked);
+}
+
+.rounds {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-4);
+  margin-top: var(--spacing-4);
+}
+
+.round {
+  composes: round from "./RunResults.module.css";
+}
+
+.accept {
+  composes: accept from "./RunResults.module.css";
+}
+
+.details {
+  color: var(--color-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.details:hover {
+  color: var(--color-on-surface);
+}

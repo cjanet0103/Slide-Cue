@@ -145,11 +145,6 @@
   width: 160px;
 }
 
-.script {
-  position: relative;
-  margin: -4px 0; /* its first line stands where the slide cards have it */
-}
-
 .field {
   position: relative; /* over the tint */
   min-height: 52px; /* a one-line script is as tall as in the slide cards */
@@ -189,65 +184,71 @@
   background: var(--color-raised);
 }
 
+/* The sentence the AI is reading */
+.reading {
+  composes: tint;
+  background: var(--color-marked);
+  animation: read 200ms ease-out;
+}
+
+@keyframes read {
+  from {
+    opacity: 0;
+  }
+}
+
 /* In the margin under the slide number, so the text is never covered */
-.handle {
+.arrows {
   position: absolute;
-  right: calc(100% + 13px); /* clear of the tint */
+  right: 100%;
+  display: flex;
+  justify-content: flex-end;
+  width: calc(36px + var(--space-sm));
+  padding-right: 13px; /* clear of the tint */
+}
+
+.arrows button {
   display: grid;
   place-items: center;
-  width: 24px;
+  width: 19px;
   height: 24px;
   padding: 0;
   border: 0;
   border-radius: 4px;
   background: transparent;
   color: var(--color-disabled);
-  cursor: grab;
-  touch-action: none;
+  cursor: pointer;
 }
 
-.handle:hover,
-.dragging .handle {
-  background: var(--color-raised);
+.arrows button + button {
+  margin-left: -3px;
+}
+
+.arrows button:hover {
   color: var(--color-on-surface);
 }
 
-.dragging,
-.dragging * {
-  cursor: grabbing !important;
-  user-select: none;
+/* What one does oneself on the left, what the AI does on the right */
+.top {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-12);
 }
 
-/* Where the held sentence would go */
-.drop {
-  position: absolute;
-  z-index: 1;
-  left: -8px;
-  right: -8px;
-  height: 3px;
-  margin-top: -1.5px;
-  border-radius: 2px;
-  background: var(--color-primary);
-  pointer-events: none;
+.short {
+  display: none;
 }
 
-.ghost {
-  position: fixed;
-  z-index: 60;
-  top: 0;
-  left: 0;
-  max-width: 360px;
-  padding: var(--spacing-8) var(--spacing-12);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-md);
-  font-size: var(--text-body-s);
-  color: var(--color-on-surface);
-  pointer-events: none;
+@container (max-width: 430px) {
+  .long {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
 }
 
 /* One quiet bar, icons only */
@@ -299,6 +300,32 @@
   background: var(--color-outline);
 }
 
+/* A narrow script pane: smaller tools first, then the AI button without its words */
+@container (max-width: 360px) {
+  .bar {
+    gap: 2px;
+    padding: 0 var(--spacing-8);
+  }
+
+  .bar button {
+    width: 30px;
+  }
+
+  .barLine {
+    margin: 0 var(--spacing-4);
+  }
+}
+
+@container (max-width: 312px) {
+  .top .short {
+    display: none;
+  }
+
+  .top > button {
+    padding: 0 var(--spacing-12);
+  }
+}
+
 .unsure {
   display: inline-flex;
   align-items: center;
@@ -313,4 +340,22 @@
 
 .unsure:hover {
   color: var(--color-on-surface);
+}
+
+/* Turns a little while the script is read */
+.twinkle {
+  animation: twinkle 1.2s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  50% {
+    transform: scale(1.2) rotate(18deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twinkle,
+  .reading {
+    animation: none;
+  }
 }

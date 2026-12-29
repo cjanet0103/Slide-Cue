@@ -200,53 +200,36 @@ export function composeWholeScript(slides: string[]): string {
   return slides.map((s) => s.trim()).join("\n/\n");
 }
 
-/** A place between two sentences: before sentence `at` of a slide, or after its last one. */
-export interface SentenceSpot {
-  slide: number;
-  at: number;
-}
-
-/** Takes sentences `first`–`last` of a slide out and puts them at another place, on any slide. */
-export function moveSentences(slides: string[], marks: Mark[][], slide: number, first: number, last: number, to: SentenceSpot) {
-  type Part = { text: string; marks: Mark[] };
-  const parts: Part[] = slides.map((text, i) => ({ text, marks: marks[i] ?? [] }));
-  const cut = (p: Part, from: number, end = p.text.length): Part => ({
-    text: p.text.slice(from, end),
-    marks: sliceMarks(p.marks, from, end),
-  });
-  const join = (...all: Part[]): Part =>
-    all.reduce((a, b) => ({
-      text: a.text + b.text,
-      marks: [...a.marks, ...b.marks.map((m) => ({ ...m, from: m.from + a.text.length, to: m.to + a.text.length }))],
-    }));
-  const trimEnd = (p: Part) => cut(p, 0, p.text.trimEnd().length);
-  const gap = (text: string): Part => ({ text, marks: [] });
-
-  const own = parts[slide];
-  const starts = segmentStarts(own.text);
-  const inPlace = to.slide === slide && to.at >= first && to.at <= last + 1;
-  if (parts[to.slide] && starts[last] !== undefined && !inPlace) {
-    const raw = own.text.slice(starts[first], starts[last + 1]);
-    const piece = cut(own, starts[first], starts[first] + raw.trimEnd().length);
-    // What stood around the sentences closes up; a blank line on either side stays.
-    const head = trimEnd(cut(own, 0, starts[first]));
-    const before = own.text.slice(head.text.length, starts[first]);
-    const after = raw.slice(piece.text.length);
-    const lines = (t: string) => t.split("\n").length;
-    const rest = starts[last + 1] === undefined ? null : cut(own, starts[last + 1]);
-    parts[slide] = !rest ? head : head.text ? join(head, gap(lines(before) > lines(after) ? before : after), rest) : rest;
-
-    const other = parts[to.slide];
-    const at = to.slide === slide && to.at > last ? to.at - (last - first + 1) : to.at;
-    const start = segmentStarts(other.text)[at];
-    if (start === undefined) {
-      const up = trimEnd(other);
-      parts[to.slide] = up.text ? join(up, gap("\n"), piece) : piece;
-    } else {
-      const up = cut(other, 0, start);
-      const line = !up.text.trim() || up.text.endsWith("\n") ? up : join(trimEnd(up), gap("\n"));
-      parts[to.slide] = join(line, piece, gap("\n"), cut(other, start));
-    }
+/**
+ * Moves the border between two slides: everything up to this sentence goes to the slide before
+ * (-1), or everything from it on to the next one (1), so the talk keeps its order.
+ */
+export function moveBorder(slides: string[], marks: Mark[][], slide: number, sentence: number, by: -1 | 1) {
+  const parts = slides.map((text, i) => ({ text, marks: marks[i] ?? [] }));
+  type Part = (typeof parts)[number];
+  const to = slide + by;
+  if (parts[to]) {
+    const own = parts[slide];
+    const cut = segmentStarts(own.text)[by < 0 ? sentence + 1 : sentence] ?? own.text.length;
+    const piece = (from: number, end: number): Part => {
+      const raw = own.text.slice(from, end);
+      const at = from + raw.length - raw.trimStart().length;
+      const text = raw.trim();
+      return { text, marks: sliceMarks(own.marks, at, at + text.length) };
+    };
+    const join = (a: Part, b: Part): Part => {
+      if (!a.text.trim()) return b;
+      if (!b.text.trim()) return a;
+      const shift = a.text.length + 1;
+      return {
+        text: `${a.text}\n${b.text}`,
+        marks: [...a.marks, ...b.marks.map((m) => ({ ...m, from: m.from + shift, to: m.to + shift }))],
+      };
+    };
+    const [head, tail] = [piece(0, cut), piece(cut, own.text.length)];
+    const other = parts[to];
+    parts[slide] = by < 0 ? tail : head;
+    parts[to] = by < 0 ? join(other, head) : join(tail, other);
   }
   return { slides: parts.map((p) => p.text), marks: parts.map((p) => p.marks) };
 }

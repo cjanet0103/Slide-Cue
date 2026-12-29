@@ -109,6 +109,18 @@
   background: var(--color-primary-pressed);
 }
 
+/* What the AI does, in the pale cyan of its highlighter; grey is what one does oneself */
+.ai {
+  background: var(--color-marked);
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-8) var(--spacing-16);
+}
+
+.ai:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-primary) 40%, transparent);
+}
+
 /* Deleting for good */
 .danger {
   background: var(--color-surface);

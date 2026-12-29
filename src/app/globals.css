@@ -114,3 +114,9 @@ textarea {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Sentences the AI has a note on (DraftReview.tsx), painted by the browser: the text itself stays as it is.
+   Here because CSS Modules would rename the highlight. */
+::highlight(feedback-note) {
+  background-color: var(--color-marked);
+}

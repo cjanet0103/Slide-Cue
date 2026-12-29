@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alignUnits, composeWholeScript, moveSentences, splitByMarkers, splitBySeparator, splitWholeScript, toUnits } from "./scriptAlign";
+import { alignUnits, composeWholeScript, moveBorder, splitByMarkers, splitBySeparator, splitWholeScript, toUnits } from "./scriptAlign";
 import { DECKS } from "./scriptAlign.decks";
 import { splitScript } from "./scriptSegments";
 
@@ -82,37 +82,24 @@ describe("dividing talks with a known answer", () => {
   });
 });
 
-describe("moveSentences", () => {
-  const slides = ["가1.", "나1.\n나2.\n나3.", "다1.", ""];
-  const move = (slide: number, first: number, last: number, to: number, at: number, from = slides) =>
-    moveSentences(from, [], slide, first, last, { slide: to, at }).slides;
-  it("puts one sentence on any slide, first, between or last", () => {
-    expect(move(1, 1, 1, 0, 0)).toEqual(["나2.\n가1.", "나1.\n나3.", "다1.", ""]);
-    expect(move(0, 0, 0, 1, 1)).toEqual(["", "나1.\n가1.\n나2.\n나3.", "다1.", ""]);
-    expect(move(1, 2, 2, 2, 1)).toEqual(["가1.", "나1.\n나2.", "다1.\n나3.", ""]);
-    expect(move(1, 0, 0, 3, 0)).toEqual(["가1.", "나2.\n나3.", "다1.", "나1."]);
+describe("moveBorder", () => {
+  const slides = ["가1.", "나1.\n나2.\n나3.", "다1."];
+  it("takes everything up to the sentence to the slide before", () => {
+    expect(moveBorder(slides, [], 1, 1, -1).slides).toEqual(["가1.\n나1.\n나2.", "나3.", "다1."]);
   });
-  it("reorders within a slide", () => {
-    expect(move(1, 0, 0, 1, 3)[1]).toBe("나2.\n나3.\n나1.");
-    expect(move(1, 2, 2, 1, 0)[1]).toBe("나3.\n나1.\n나2.");
+  it("takes everything from the sentence on to the next slide", () => {
+    expect(moveBorder(slides, [], 1, 1, 1).slides).toEqual(["가1.", "나1.", "나2.\n나3.\n다1."]);
   });
-  it("leaves everything alone when dropped where it was", () => {
-    expect(move(1, 1, 1, 1, 1)).toEqual(slides);
-    expect(move(1, 1, 1, 1, 2)).toEqual(slides);
-  });
-  it("moves several sentences together", () => {
-    expect(move(1, 1, 2, 0, 1)).toEqual(["가1.\n나2.\n나3.", "나1.", "다1.", ""]);
-  });
-  it("keeps blank lines, and cuts a line that held two sentences", () => {
-    const from = ["가1.\n가2.\n\n가3.", "나1. 나2."];
-    expect(move(0, 1, 1, 1, 1, from)).toEqual(["가1.\n\n가3.", "나1.\n가2.\n나2."]);
+  it("stops at the first and last slide", () => {
+    expect(moveBorder(slides, [], 0, 0, -1).slides).toEqual(slides);
+    expect(moveBorder(slides, [], 2, 0, 1).slides).toEqual(slides);
   });
   it("keeps bold and underline on their words", () => {
-    const marks = [[], [{ from: 4, to: 6, style: "bold" as const }, { from: 8, to: 9, style: "underline" as const }], [], []];
-    const next = moveSentences(slides, marks, 1, 1, 1, { slide: 0, at: 1 });
-    expect(next.slides[0].slice(next.marks[0][0].from, next.marks[0][0].to)).toBe("나2");
-    expect(next.slides[1].slice(next.marks[1][0].from, next.marks[1][0].to)).toBe("나");
-    expect(next.marks[1][0].style).toBe("underline");
+    const marks = [[], [{ from: 4, to: 6, style: "bold" as const }, { from: 8, to: 9, style: "underline" as const }], []];
+    const up = moveBorder(slides, marks, 1, 1, -1);
+    expect(up.slides[0].slice(up.marks[0][0].from, up.marks[0][0].to)).toBe("나2");
+    expect(up.slides[1].slice(up.marks[1][0].from, up.marks[1][0].to)).toBe("나");
+    expect(up.marks[1][0].style).toBe("underline");
   });
 });
 

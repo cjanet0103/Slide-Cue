@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/public/LegalPage";
+import { FEEDBACK_READY } from "@/lib/feedback";
 import { CONTACT_EMAIL, OPERATOR } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -15,7 +16,7 @@ const ITEMS = [
   },
   {
     title: "서버로 보내지 않는 정보",
-    body: "발표 PDF, 대본, 인식한 말, 연습 기록은 지금 쓰는 브라우저에만 저장돼요. 브라우저의 사이트 데이터를 지우면 함께 사라져요. 말소리는 기기 안에서 인식하고 저장하지 않아요.",
+    body: `발표 PDF, 대본, 인식한 말, 연습 기록은 지금 쓰는 브라우저에만 저장돼요.${FEEDBACK_READY ? " 대본은 AI 피드백을 받을 때만 밖으로 보내요." : ""} 브라우저의 사이트 데이터를 지우면 함께 사라져요. 말소리는 기기 안에서 인식하고 저장하지 않아요.`,
   },
   {
     title: "보관 기간",
@@ -25,6 +26,15 @@ const ITEMS = [
     title: "맡기는 곳과 해외 보관",
     body: "사이트 운영은 Vercel(미국), 회원 정보 저장은 Neon(싱가포르)에 맡겨요. 로그인할 때 위의 정보가 암호화된 통신으로 두 회사의 서버에 전달되고, 탈퇴할 때까지 보관돼요. 원하지 않으면 로그인하지 않으면 되고, 그때는 예시 발표만 쓸 수 있어요. 그 밖의 다른 곳에는 제공하지 않아요.",
   },
+  // Told from the day it is sent, not before.
+  ...(FEEDBACK_READY
+    ? [
+        {
+          title: "AI 피드백을 받을 때",
+          body: "대본, 심사 기준, 청중, 발표 상황과 시간을 Anthropic(미국)의 AI에 보내 분석해요. 심사 기준으로 넣은 캡처나 파일도 함께 보내요. 발표 PDF와 녹음, 이름과 이메일은 보내지 않아요. Anthropic은 이 내용을 AI 학습에 쓰지 않고 보통 30일 안에 지워요. 우리 서버는 전달만 하고 저장하지 않아요. 원하지 않으면 AI 피드백을 받지 않으면 되고, 다른 기능은 그대로 쓸 수 있어요.",
+        },
+      ]
+    : []),
   {
     title: "쿠키와 접속 기록",
     body: "로그인을 유지하는 데 필요한 쿠키만 써요. 광고 쿠키는 쓰지 않아요. IP 주소 같은 접속 기록은 Vercel이 사이트를 운영하고 지키는 데 필요한 만큼 처리해요. 음성 인식 파일을 설치할 때는 브라우저나 Hugging Face에서 파일을 내려받아요.",
@@ -49,6 +59,6 @@ const ITEMS = [
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="개인정보 처리방침" lead="로그인에 필요한 정보만 받고, 발표 자료는 받지 않아요." items={ITEMS} />
+    <LegalPage title="개인정보 처리방침" lead={FEEDBACK_READY ? "로그인에 필요한 정보만 받고, 발표 자료는 저장하지 않아요." : "로그인에 필요한 정보만 받고, 발표 자료는 받지 않아요."} items={ITEMS} />
   );
 }

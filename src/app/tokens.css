@@ -47,6 +47,7 @@
   --color-primary-hover: var(--key-hover); /* 마우스를 올린 주요 버튼 */
   --color-primary-pressed: var(--key-pressed); /* 눌린 주요 버튼 */
   --color-on-primary: var(--black); /* 키컬러와 알림 색 위의 글자와 아이콘 */
+  --color-marked: color-mix(in srgb, var(--key) 28%, transparent); /* AI가 읽는 문장, 의견이 달린 문장의 바탕 */
   --color-focus: var(--black); /* 키보드 포커스 테두리 2px */
   --color-disabled: var(--gray-400); /* 비활성 글자와 아이콘 */
   --color-success: var(--green-500); /* 완료 아이콘 바탕 */

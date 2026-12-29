@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from "dexie";
 import { replaceInMarks, type Mark } from "./marks";
 import type { Month } from "./library";
 import { replaceSentence, type DismissedWording } from "./refine";
+import type { Feedback } from "./feedback";
 
 /**
  * All presentation data lives only in this browser (PRD §4.5).
@@ -41,6 +42,8 @@ export interface Project {
   scriptDraft?: ScriptDraft;
   /** The whole script as pasted, until it is confirmed. Not indexed. */
   pastedScript?: string;
+  /** AI feedback on the draft, less what was closed (PRD 6단계); dropped on confirming. Not indexed. */
+  feedback?: Feedback;
 }
 
 export interface ScriptDraft {
@@ -52,6 +55,8 @@ export interface ScriptDraft {
   byOrder?: boolean;
   /** Written slide by slide from blank, not divided from a pasted script. */
   byHand?: boolean;
+  /** AI notes already applied to it, by id. */
+  applied?: string[];
   /** Moved or edited since it was divided. */
   touched?: boolean;
 }
@@ -393,6 +398,10 @@ export function saveAllSlideScripts(projectId: string, texts: string[], allMarks
 /** undefined: confirmed, or pasted anew. */
 export async function saveScriptDraft(projectId: string, scriptDraft: ScriptDraft | undefined): Promise<void> {
   await db.projects.update(projectId, { scriptDraft });
+}
+
+export async function saveFeedback(projectId: string, feedback: Feedback | undefined): Promise<void> {
+  await db.projects.update(projectId, { feedback });
 }
 
 export async function savePastedScript(projectId: string, text: string): Promise<void> {

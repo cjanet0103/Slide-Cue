@@ -10,6 +10,7 @@ const KEYS = {
 } as const;
 const LANG_KEY = "slidecue.lang";
 const VIEW_KEY = "slidecue.libraryView";
+const AI_KEY = "slidecue.aiAgreed";
 
 export type SwitchPref = keyof typeof KEYS;
 /** "auto" = the language the script is written in. */
@@ -56,6 +57,10 @@ export function readLang(): LangPref {
   return stored === "ko" || stored === "en" ? stored : "auto";
 }
 export const writeLang = (lang: LangPref) => write(LANG_KEY, lang);
+
+/** Agreed once, in this browser, that the script goes to the AI (PRD 4.6). */
+export const readAiAgreed = () => read(AI_KEY) === "1";
+export const writeAiAgreed = () => write(AI_KEY, "1");
 
 export function readView(): LibraryView {
   const stored = read(VIEW_KEY);
