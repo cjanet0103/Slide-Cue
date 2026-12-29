@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   adoptSpokenSentence,
@@ -167,7 +167,6 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     pageCount,
     scriptVersionId: versionId ?? "",
     targetSec: project?.targetSec,
-    parts: project?.parts,
     onSaved: (run) => {
       setSelectedRunId(run.id);
       setMode("runs");
@@ -362,8 +361,12 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   }, [current, mode]);
 
   // Sentences said alike (but not as written) in 2 of the last 3 runs: suggested in the script tab.
-  const suggestions: WordingSuggestion[] =
-    script && runs ? settledWordings(script.slides, runs, project?.dismissedWordings) : [];
+  // Kept between renders: this screen draws again on every word heard.
+  const dismissed = project?.dismissedWordings;
+  const suggestions = useMemo<WordingSuggestion[]>(
+    () => (script && runs ? settledWordings(script.slides, runs, dismissed) : []),
+    [script, runs, dismissed],
+  );
 
   const adoptSuggestion = async (sg: WordingSuggestion) => {
     if (!project) return;
@@ -389,6 +392,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   // With a script: 대본 / 연습 기록. Without one: 슬라이드별 대본 / 전체 대본 (and 연습 기록 if there are runs).
   const hasScript = script.slides.some((t) => t.trim());
   const pasteView = pasting && mode === "slides" && !hasScript && !rehearsing;
+  const viewingRuns = mode === "runs" && !scriptsClosed;
   const tabs: { label: string; active: boolean; select: () => void; disabled?: boolean }[] = [
     ...(hasScript || rehearsing
       ? [{ label: "대본", active: mode === "slides", select: () => setMode("slides") }]
@@ -479,7 +483,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                 )}
               </span>
             </button>
-            {/* 발표 시간 설정: total target and optional parts */}
+            {/* 발표 시간 설정: the target for the whole talk */}
             <button
               type="button"
               className={`${styles.infoBtn} ${styles.timeBtn}`}
@@ -488,14 +492,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
             >
               <span className={styles.infoItem}>
                 <ClockIcon width={15} height={15} />
-                {project.targetSec || project.parts?.length
-                  ? [
-                      project.targetSec ? `목표 ${formatDuration(project.targetSec * 1000)}` : "목표 없음",
-                      project.parts?.length ? `${project.parts.length}개 파트` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")
-                  : "발표 시간 설정"}
+                {project.targetSec ? `목표 ${formatDuration(project.targetSec * 1000)}` : "발표 시간 설정"}
                 <ChevronDownIcon width={14} height={14} />
               </span>
             </button>
@@ -701,8 +698,9 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
         </section>
 
         {/* One round button in the bottom-right corner: 연습 시작 (mic), or
-            일시정지/재개 · 종료 while rehearsing. Hidden only on the paste screen. */}
-        {!pasteView && (
+            일시정지/재개 · 종료 while rehearsing. Hidden on the paste screen and
+            while reading 연습 기록: a rehearsal starts from the script. */}
+        {!pasteView && (rehearsing || !viewingRuns) && (
           <div ref={endingRef} className={styles.fab}>
             {rehearsing ? (
               <>
@@ -791,12 +789,10 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
 
       {editingTime && (
         <TimeSettingsDialog
-          pageCount={pageCount}
           targetSec={project.targetSec}
-          parts={project.parts}
           onClose={() => setEditingTime(false)}
-          onSubmit={async (timing) => {
-            await updateProjectTiming(project.id, timing);
+          onSubmit={async (targetSec) => {
+            await updateProjectTiming(project.id, targetSec);
             setEditingTime(false);
           }}
         />

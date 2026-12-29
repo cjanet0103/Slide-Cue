@@ -34,7 +34,6 @@
 }
 
 .headBlock {
-  border-bottom: 1px solid var(--hairline);
 }
 
 /* A run's memo, under its own row (inside the row's lines, so it can't be
@@ -122,6 +121,14 @@
   color: var(--primary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* As in the top bar: the target small and grey after the time */
+.headTarget {
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-faint);
 }
 
 /* ---- Memo and trash icons (same size, stroke and colour; no fills) ---- */
@@ -228,41 +235,6 @@
   color: var(--color-error-line);
 }
 
-/* ---- Parts → slides ---- */
-.parts {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.partItem {
-  border-bottom: 1px solid var(--hairline);
-}
-
-.partRow {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: var(--space-sm);
-  width: 100%;
-  padding: var(--spacing-16) 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  font-size: var(--text-body-s);
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-
-.partRow:disabled {
-  cursor: default;
-}
-
-.partRow:not(:disabled):hover .partName {
-  color: var(--primary);
-}
-
 .caret {
   display: inline-flex;
   color: var(--ink-faint);
@@ -271,100 +243,6 @@
 
 .caretOpen {
   transform: rotate(90deg);
-}
-
-.partRow:disabled .caret {
-  visibility: hidden;
-}
-
-.partName {
-  min-width: 0;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.partTarget {
-  font-size: var(--text-caption);
-  color: var(--ink-faint);
-  white-space: nowrap;
-}
-
-.partActual {
-  white-space: nowrap;
-}
-
-.partDelta {
-  min-width: 64px;
-  text-align: right;
-  font-size: var(--text-caption);
-  white-space: nowrap;
-}
-
-.restTitle {
-  margin: 0;
-  padding: var(--spacing-16) 0 var(--spacing-8) 26px;
-  font-size: var(--text-caption);
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-
-.slides {
-  list-style: none;
-  margin: 0;
-  padding: var(--spacing-12) 0;
-}
-
-.parts .slides {
-  padding-left: 26px;
-}
-
-.slideRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--spacing-12) 0;
-  font-size: var(--text-body-s);
-  font-variant-numeric: tabular-nums;
-}
-
-.slideBtn {
-  flex: 1;
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-sm);
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.slideNo {
-  flex-shrink: 0;
-  min-width: 1.3em; /* a 1 is narrow: keeps the names in one column */
-  font-size: var(--text-caption);
-  font-weight: 600;
-  color: var(--ink-faint);
-}
-
-.slideName {
-  font-weight: 500;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.slideBtn:hover .slideName {
-  color: var(--primary);
-}
-
-.slideTime {
-  flex-shrink: 0;
-  color: var(--ink-secondary);
 }
 
 /* ---- The other runs, listed under the current one (toggle rows) ---- */
@@ -455,48 +333,9 @@
   color: var(--ink-faint);
 }
 
-.over {
-  color: var(--accent-orange);
-  font-weight: 600;
-}
-
-.under {
-  color: var(--primary);
-  font-weight: 600;
-}
-
-.same {
-  color: var(--ink-muted);
-}
-
 .memoFull {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-/* 말한 내용: opens the script-vs-speech comparison under a slide row */
-.spokenBtn {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px 6px;
-  border: 0;
-  border-radius: var(--rounded-md);
-  background: transparent;
-  font: inherit;
-  font-size: var(--text-caption);
-  color: var(--ink-faint);
-  cursor: pointer;
-}
-
-.spokenBtn:hover,
-.spokenBtnOpen {
-  color: var(--primary);
-}
-
-.caretDown {
-  transform: rotate(90deg);
 }
 
 /* one line on top: sentences whose wording has settled (PRD F2) */

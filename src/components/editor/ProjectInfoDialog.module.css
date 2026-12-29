@@ -92,6 +92,29 @@
   border-color: var(--color-on-surface);
 }
 
+/* A number with its unit beside it */
+.small {
+  width: min(360px, 100%);
+}
+
+.minutes {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.minutes .input {
+  width: 96px;
+  text-align: right;
+  appearance: textfield;
+}
+
+.minutes .input::-webkit-outer-spin-button,
+.minutes .input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
 .input::placeholder {
   color: var(--color-secondary);
 }

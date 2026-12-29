@@ -102,7 +102,7 @@ export default function Home() {
             <h2 className={styles.featureTitle}>어느 장이 길었는지 막대로 보여요</h2>
             <p className={styles.featureText}>
               시작 버튼 하나로 전체 시간과 장마다 걸린 시간을 함께 재요. 회차를 거듭하면 줄어든 장과 그대로인 장이
-              바로 보여요. 팀 발표라면 파트별 목표 시간도 정할 수 있어요.
+              바로 보여요.
             </p>
           </div>
           <figure className={styles.featureArt} aria-label="1회차와 2회차의 슬라이드별 시간 비교">

@@ -4,11 +4,8 @@ import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { deleteRun, listRuns, saveRunMemo, type Run } from "@/lib/db";
 import { formatDuration } from "@/lib/timing";
-import { partLabel, partResults, rangeLabel, targetDeltaText, type PartResult } from "@/lib/parts";
-import { slideLabel } from "@/hooks/useSlideTitles";
 import { ChevronRightIcon, MoreIcon, NoteIcon, TrashIcon } from "@/components/ui/Icons";
-import { spokenOnSlide } from "@/lib/refine";
-import { SpokenCompare } from "./SpokenCompare";
+import { RunResults } from "./RunResults";
 import menu from "@/components/ui/Menu.module.css";
 import styles from "./RunsPanel.module.css";
 
@@ -33,7 +30,7 @@ const dateFmt = new Intl.DateTimeFormat("ko-KR", {
 
 /**
  * 연습 기록: the current run on top (회차 · date · total, memo and trash icons,
- * parts → slides); the other runs listed below as toggle rows that open in place.
+ * results, slide times); the other runs listed below as toggle rows that open in place.
  */
 export function RunsPanel({
   projectId,
@@ -99,8 +96,13 @@ export function RunsPanel({
           </div>
           <div className={styles.headRight}>
             <span className={styles.headTotalBox}>
-              <span className={styles.colLabel}>총 시간</span>
-              <span className={styles.headTotal}>{formatDuration(selected.totalMs)}</span>
+              <span className={styles.colLabel}>{selected.targetSec ? "총 시간 / 목표" : "총 시간"}</span>
+              <span className={styles.headTotal}>
+                {formatDuration(selected.totalMs)}
+                {selected.targetSec ? (
+                  <span className={styles.headTarget}> / {formatDuration(selected.targetSec * 1000)}</span>
+                ) : null}
+              </span>
             </span>
             <RunActions
               run={selected}
@@ -115,7 +117,7 @@ export function RunsPanel({
         <MemoLine memo={selected.memo} full />
       </div>
 
-      <RunDetail key={selected.id} run={selected} titles={titles} onFocusSlide={onFocusSlide} />
+      <RunResults key={selected.id} run={selected} titles={titles} onFocusSlide={onFocusSlide} />
 
       {/* The other runs, right below: each row opens its own result in place */}
       {others.length > 0 && (
@@ -145,7 +147,7 @@ export function RunsPanel({
                   <MemoLine memo={r.memo} indent full={open} />
                   {open && (
                     <div className={styles.otherDetail}>
-                      <RunDetail run={r} titles={titles} onFocusSlide={onFocusSlide} />
+                      <RunResults run={r} titles={titles} onFocusSlide={onFocusSlide} />
                     </div>
                   )}
                 </li>
@@ -297,130 +299,5 @@ function RunActions({ run, label, onDeleted }: { run: Run; label: string; onDele
         )}
       </div>
     </div>
-  );
-}
-
-/** One run's result: parts (collapsed) → slides, or the practiced slides. */
-function RunDetail({ run, titles, onFocusSlide }: { run: Run; titles: string[]; onFocusSlide: (index: number) => void }) {
-  const [openParts, setOpenParts] = useState<Set<number>>(new Set());
-  const hasParts = (run.parts?.length ?? 0) > 0;
-  const { parts: partRows, rest } = partResults(run.slideMs, run.parts ?? []);
-
-  const practicedSlides = (from: number, to: number) => {
-    const out: number[] = [];
-    for (let s = from; s <= to; s++) if ((run.slideMs[s] ?? 0) > 0) out.push(s);
-    return out;
-  };
-  const allPracticed = practicedSlides(0, run.slideMs.length - 1);
-
-  const togglePart = (i: number) =>
-    setOpenParts((s) => {
-      const n = new Set(s);
-      if (n.has(i)) n.delete(i);
-      else n.add(i);
-      return n;
-    });
-
-  // F2: slides with a transcript can open "what was said" next to the script.
-  const [openSpoken, setOpenSpoken] = useState<Set<number>>(new Set());
-  const toggleSpoken = (slide: number) =>
-    setOpenSpoken((s) => {
-      const n = new Set(s);
-      if (n.has(slide)) n.delete(slide);
-      else n.add(slide);
-      return n;
-    });
-
-  const slideRow = (slide: number) => {
-    const hasSpoken = spokenOnSlide(run.transcripts, slide) !== "";
-    const open = openSpoken.has(slide);
-    return (
-      <li key={slide}>
-        <div className={styles.slideRow}>
-          <button type="button" className={styles.slideBtn} onClick={() => onFocusSlide(slide)}>
-            <span className={styles.slideNo}>{String(slide + 1).padStart(2, "0")}</span>
-            <span className={styles.slideName}>{slideLabel(titles, slide)}</span>
-          </button>
-          {hasSpoken && (
-            <button
-              type="button"
-              className={`${styles.spokenBtn} ${open ? styles.spokenBtnOpen : ""}`}
-              onClick={() => toggleSpoken(slide)}
-              aria-expanded={open}
-            >
-              말한 내용
-              <span className={`${styles.caret} ${open ? styles.caretDown : ""}`}>
-                <ChevronRightIcon width={12} height={12} />
-              </span>
-            </button>
-          )}
-          <span className={styles.slideTime}>{formatDuration(run.slideMs[slide])}</span>
-        </div>
-        {open && <SpokenCompare run={run} slide={slide} />}
-      </li>
-    );
-  };
-
-  const partResultText = (p: PartResult) => {
-    if (p.status === "none") return <span className={styles.muted}>미연습</span>;
-    if (p.status === "partial")
-      return (
-        <span>
-          {formatDuration(p.actualMs)}
-          <span className={styles.muted}>
-            {" "}
-            · {p.practiced}/{p.slides}장 연습
-          </span>
-        </span>
-      );
-    return <span>{formatDuration(p.actualMs)}</span>;
-  };
-
-  return (
-    <>
-      {hasParts ? (
-        <ul className={styles.parts}>
-          {partRows.map((p) => {
-            const open = openParts.has(p.index);
-            return (
-              <li key={p.index} className={styles.partItem}>
-                <button
-                  type="button"
-                  className={styles.partRow}
-                  aria-expanded={open}
-                  onClick={() => togglePart(p.index)}
-                  disabled={p.status === "none"}
-                >
-                  <span className={`${styles.caret} ${open ? styles.caretOpen : ""}`}>
-                    <ChevronRightIcon width={14} height={14} />
-                  </span>
-                  <span className={styles.partName}>
-                    {partLabel(p.part, p.index)} <span className={styles.muted}>({rangeLabel(p.part)})</span>
-                  </span>
-                  <span className={styles.partTarget}>{p.part.targetSec ? `목표 ${formatDuration(p.part.targetSec * 1000)}` : ""}</span>
-                  <span className={styles.partActual}>{partResultText(p)}</span>
-                  <span className={styles.partDelta}>
-                    {p.deltaMs !== null &&
-                      (() => {
-                        const d = targetDeltaText(p.deltaMs, formatDuration);
-                        return <span className={styles[d.tone]}>{d.text}</span>;
-                      })()}
-                  </span>
-                </button>
-                {open && <ul className={styles.slides}>{practicedSlides(p.part.from, p.part.to).map(slideRow)}</ul>}
-              </li>
-            );
-          })}
-          {rest.length > 0 && (
-            <li className={styles.partItem}>
-              <p className={styles.restTitle}>파트 밖 슬라이드</p>
-              <ul className={styles.slides}>{rest.map(slideRow)}</ul>
-            </li>
-          )}
-        </ul>
-      ) : (
-        <ul className={styles.slides}>{allPracticed.map(slideRow)}</ul>
-      )}
-    </>
   );
 }

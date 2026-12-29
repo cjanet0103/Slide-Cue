@@ -1,7 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import { replaceInMarks, type Mark } from "./marks";
 import type { Month } from "./library";
-import type { Part } from "./parts";
 import { replaceSentence, type DismissedWording } from "./refine";
 
 /**
@@ -22,8 +21,6 @@ export interface Project {
   slideTitles?: string[];
   /** Target presentation length in seconds, if the presenter set one. */
   targetSec?: number;
-  /** Optional parts (named slide ranges with their own target). Not indexed. */
-  parts?: Part[];
   /** Where the talk is given, e.g. { kind: "contest", name: "캡스톤 디자인 공모전" }. */
   context?: PresentationContext;
   /** Month the talk is given, if chosen. Not indexed. */
@@ -44,7 +41,7 @@ export interface Folder {
 }
 
 /** Split by who listens and what they decide (PRD 3단계). The first four names are stored in older decks: keep them. */
-export type ContextKind = "class" | "contest" | "pitch" | "other" | "work" | "interview" | "event" | "activity";
+export type ContextKind = "class" | "contest" | "pitch" | "other" | "work" | "interview" | "event" | "activity" | "research";
 
 export interface PresentationContext {
   kind: ContextKind;
@@ -55,7 +52,8 @@ export interface PresentationContext {
 export const CONTEXT_KINDS: { kind: ContextKind; label: string }[] = [
   { kind: "class", label: "수업" },
   { kind: "contest", label: "공모전·대회" },
-  { kind: "activity", label: "동아리·학회" },
+  { kind: "research", label: "연구·학회" },
+  { kind: "activity", label: "동아리·대외활동" },
   { kind: "pitch", label: "투자" },
   { kind: "work", label: "업무" },
   { kind: "interview", label: "면접" },
@@ -91,8 +89,6 @@ export interface Run {
   visits: { slide: number; startMs: number; endMs: number }[];
   /** Target length at the time of the run, if any. */
   targetSec?: number;
-  /** Parts as set when the run started (later edits don't change past runs). */
-  parts?: Part[];
   /** What was said on each slide visit (on-device recognition), when tracking was on. */
   transcripts?: { slide: number; text: string }[];
   /** The presenter's own review note for this run (PRD 개인 회고 메모). Not indexed. */
@@ -142,11 +138,10 @@ class SlideCueDB extends Dexie {
 }
 
 /** Saves a finished run and locks the script version it used (PRD §4.1). */
-/** Target time and parts for the next rehearsals (past runs keep their own copy). */
-export async function updateProjectTiming(projectId: string, timing: { targetSec?: number; parts: Part[] }): Promise<void> {
+/** Target time for the next rehearsals (past runs keep their own copy). */
+export async function updateProjectTiming(projectId: string, targetSec: number | undefined): Promise<void> {
   await db.projects.update(projectId, {
-    targetSec: timing.targetSec,
-    parts: timing.parts.length ? timing.parts : undefined,
+    targetSec,
     updatedAt: Date.now(),
   });
 }

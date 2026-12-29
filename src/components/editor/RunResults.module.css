@@ -1,0 +1,255 @@
+/* 연습 결과: the pace curve, then the sentences to fix in groups. No rules between them: space only. */
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-8);
+  margin-top: var(--spacing-32);
+}
+
+.group {
+  height: var(--control-height-sm);
+  padding: 0 var(--spacing-16);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-raised);
+  font: inherit;
+  font-size: var(--text-caption);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.group:hover:not(:disabled, [aria-pressed="true"]) {
+  background: var(--color-raised-hover);
+}
+
+.group[aria-pressed="true"] {
+  background: var(--color-on-surface);
+  color: var(--color-inverse);
+}
+
+.group:disabled {
+  color: var(--color-disabled);
+  cursor: default;
+}
+
+.message {
+  margin: var(--spacing-20) 0 0;
+  font-size: var(--text-body-s);
+  color: var(--ink);
+}
+
+.slide {
+  margin-top: var(--spacing-32);
+}
+
+.title {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-body-m);
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.title:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--spacing-16);
+  margin-top: var(--spacing-20);
+}
+
+.row:first-child {
+  margin-top: var(--spacing-12);
+}
+
+/* The icon tells the script (grey) from what was said (black); the other lines hang under the first */
+.what .line {
+  display: flex;
+  gap: var(--spacing-8);
+}
+
+.what .line[data-quiet] {
+  color: var(--ink-muted);
+}
+
+.who {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 1.65em;
+}
+
+.what > .open,
+.what > .fail,
+.what > .note {
+  margin-left: 26px;
+}
+
+/* The words said turn into a field where they stand */
+.what .line[data-editing] {
+  width: 100%;
+}
+
+.line[data-editing] > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.line[data-editing] > .who {
+  height: 48px;
+}
+
+.what {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-8);
+}
+
+.what p {
+  margin: 0;
+  font-size: var(--text-body-m);
+  line-height: 1.65;
+  color: var(--ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* The line runs behind the letters, so a sentence left out can still be read */
+.missed {
+  background: linear-gradient(var(--color-outline), var(--color-outline)) 0 54% / 100% 1.5px no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  text-decoration: none;
+}
+
+/* What was said and is not in the script */
+.mark {
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-primary) 22%, white);
+  color: inherit;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.tag {
+  font-size: var(--text-caption);
+  line-height: calc(var(--text-body-m) * 1.65); /* level with the sentence's first line */
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.open:hover {
+  color: var(--ink);
+}
+
+/* Same soft field as a script being edited, its two buttons inside */
+.edit {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--spacing-4);
+  box-sizing: border-box;
+  padding: var(--spacing-8);
+  padding-left: var(--spacing-12);
+  border-radius: var(--radius-sm);
+  background: var(--color-raised);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 3px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  line-height: 1.65;
+  color: var(--ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  resize: none;
+  field-sizing: content; /* as tall as its text, where supported */
+}
+
+.round {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.round:hover:not(:disabled) {
+  background: var(--color-raised-hover);
+}
+
+.round.accept {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.round.accept:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.round:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.open:focus-visible,
+.round:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.what .note {
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.what .fail {
+  font-size: var(--text-caption);
+  color: var(--color-error-line);
+}

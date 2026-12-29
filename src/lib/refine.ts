@@ -6,7 +6,8 @@
  * Speech transcripts carry little punctuation, so sentences can't be split on
  * the spoken side. Instead each script sentence looks for the run of spoken
  * words that resembles it most, in order (a sentence never pairs with words
- * before the previous sentence's). Weak matches are left unpaired; with too few
+ * before the previous sentence's), and the pairs that fit the slide best as a
+ * whole win. Weak matches are left unpaired; with too few
  * pairs the whole slide is compared at once and the presenter picks the target.
  */
 import { splitScript } from "./scriptSegments";
@@ -31,10 +32,8 @@ export interface Comparison {
 }
 
 const MIN_SCORE = 0.4;
-// Ad-libs between sentences: how many spoken words a sentence may skip before its start.
-const MAX_SKIP_WORDS = 12;
 
-const letters = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+export const letters = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
 function bigramCounts(s: string): Map<string, number> {
   const t = letters(s);
@@ -61,55 +60,100 @@ export function resemblance(a: string, b: string): number {
   return sizeA + sizeB === 0 ? 0 : (2 * inter) / (sizeA + sizeB);
 }
 
+export interface Span {
+  /** Spoken words `start`..`end` (end not included). */
+  start: number;
+  end: number;
+  score: number;
+}
+
 /**
- * How well a run of spoken words covers a sentence: mostly recall (how much of
- * the sentence is in it), some precision (how little else), so a paraphrase
- * that adds words still wins over a cut-off fragment.
+ * Every run of spoken words that covers the sentence well enough, the best one
+ * per start and end. The score is mostly recall (how much of the sentence is in
+ * it), some precision (how little else), so a paraphrase that adds words still
+ * wins over a cut-off fragment.
  */
-function matchScore(sentence: Map<string, number>, sentenceSize: number, span: string): number {
-  const B = bigramCounts(span);
-  let sizeB = 0;
-  let inter = 0;
-  B.forEach((n, g) => {
-    sizeB += n;
-    inter += Math.min(n, sentence.get(g) ?? 0);
-  });
-  if (sentenceSize === 0 || sizeB === 0) return 0;
-  return 0.7 * (inter / sentenceSize) + 0.3 * (inter / sizeB);
+function candidates(sentence: string, words: string[]): Span[] {
+  const target = bigramCounts(sentence);
+  const targetLetters = letters(sentence).length;
+  let size = 0;
+  target.forEach((n) => (size += n));
+  if (size === 0) return [];
+  const out: Span[] = [];
+  for (let start = 0; start < words.length; start++) {
+    const used = new Map<string, number>();
+    let last = "";
+    let len = 0;
+    let total = 0;
+    let shared = 0;
+    for (let end = start + 1; end <= words.length; end++) {
+      // Add one word's letters to the running count.
+      for (const c of words[end - 1]) {
+        if (last) {
+          const g = last + c;
+          const n = (used.get(g) ?? 0) + 1;
+          used.set(g, n);
+          total++;
+          if (n <= (target.get(g) ?? 0)) shared++;
+        }
+        last = c;
+        len++;
+      }
+      // Room for a long aside in the middle of the sentence.
+      if (len > Math.max(targetLetters * 2 + 4, targetLetters + MAX_ASIDE)) break;
+      if (total === 0) continue;
+      const score = 0.7 * (shared / size) + 0.3 * (shared / total);
+      if (score >= MIN_SCORE) out.push({ start, end, score });
+    }
+  }
+  return out;
 }
 
 // Words left between two paired sentences (or before the end) that still belong
 // to the earlier one: a differently said ending such as "드릴게요" after "소개해".
 const MAX_TAIL_WORDS = 2;
 
-/** Compares one slide's script with what was said on it. */
-export function compareSpoken(script: string, spoken: string): Comparison {
+/** Letters that may be said on top of a sentence, inside it. */
+const MAX_ASIDE = 60;
+
+// What a pair must beat to be worth making: stops a skipped sentence from
+// taking a scrap of the next one's words.
+const PAIR_COST = 0.3;
+
+/** Pairs sentences with runs of spoken words, in order, for the best total over the slide. */
+export function alignSpoken(script: string, spoken: string): { sentences: string[]; words: string[]; spans: (Span | null)[] } {
   const sentences = splitScript(script);
   const words = spoken.split(/\s+/).filter(Boolean);
-  const spans: ({ start: number; end: number; score: number } | null)[] = [];
-  let pos = 0;
+  const spelled = words.map(letters);
 
+  // best[p]: the best total for the sentences so far using only the first p words.
+  let best = new Array<number>(words.length + 1).fill(0);
+  const picks: (Span | null)[][] = [];
   for (const sentence of sentences) {
-    const target = letters(sentence).length;
-    const grams = bigramCounts(sentence);
-    let size = 0;
-    grams.forEach((n) => (size += n));
-    let best = { score: 0, start: -1, end: -1 };
-    for (let start = pos; start <= Math.min(pos + MAX_SKIP_WORDS, words.length - 1); start++) {
-      let len = 0;
-      for (let end = start + 1; end <= words.length; end++) {
-        len += letters(words[end - 1]).length;
-        if (len > target * 2 + 4) break;
-        const score = matchScore(grams, size, words.slice(start, end).join(" "));
-        if (score > best.score) best = { score, start, end };
+    const next = [...best];
+    const pick = new Array<Span | null>(words.length + 1).fill(null);
+    for (const span of candidates(sentence, spelled)) {
+      const total = best[span.start] + span.score - PAIR_COST;
+      if (total > next[span.end]) {
+        next[span.end] = total;
+        pick[span.end] = span;
       }
     }
-    if (best.score >= MIN_SCORE) {
-      spans.push(best);
-      pos = best.end;
-    } else {
-      spans.push(null);
+    for (let p = 1; p <= words.length; p++) {
+      if (next[p - 1] > next[p]) {
+        next[p] = next[p - 1];
+        pick[p] = pick[p - 1];
+      }
     }
+    picks.push(pick);
+    best = next;
+  }
+  const spans = new Array<Span | null>(sentences.length).fill(null);
+  for (let i = sentences.length - 1, p = words.length; i >= 0; i--) {
+    const span = picks[i][p];
+    if (!span) continue;
+    spans[i] = { ...span };
+    p = span.start;
   }
 
   // A short leftover right before the next paired sentence (or the end) is this sentence's ending.
@@ -119,6 +163,12 @@ export function compareSpoken(script: string, spoken: string): Comparison {
     if (nextStart - span.end > 0 && nextStart - span.end <= MAX_TAIL_WORDS) span.end = nextStart;
   });
 
+  return { sentences, words, spans };
+}
+
+/** Compares one slide's script with what was said on it. */
+export function compareSpoken(script: string, spoken: string): Comparison {
+  const { sentences, words, spans } = alignSpoken(script, spoken);
   const pairs: SpokenPair[] = sentences.map((sentence, i) => {
     const span = spans[i];
     if (!span) return { sentence, spoken: null, score: 0, same: false };

@@ -210,9 +210,30 @@ export const CloseIcon = (p: P) => (
   </svg>
 );
 
+export const CheckIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+);
+
 export const TrashIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
     <path d="M6 7v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7" />
+  </svg>
+);
+
+/** The script's own words */
+export const ScriptIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 7h16M4 12h16M4 17h10" />
+  </svg>
+);
+
+/** What the presenter said: a speaking mouth, seen from the side */
+export const SpeechIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M6 2c.6 3 5.5 4.6 5.5 6.3 0 1.5-1.7 1-1.7 2.3 0 1 .4 1.4-.8 1.7l-4.5 1c1.2 2.6 2.5 3.9 4 4.4 1 .4.8 1 .6 1.8-.4 1.5-1.6 2.2-4.1 2" />
+    <path d="M16 11.5a5.5 5.5 0 0 1 0 7M19.3 9a9.5 9.5 0 0 1 0 12" />
   </svg>
 );
