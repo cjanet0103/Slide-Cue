@@ -7,7 +7,7 @@ import type { Mark, MarkStyle } from "@/lib/marks";
 import { segmentStarts, splitScript } from "@/lib/scriptSegments";
 import { moveBorder } from "@/lib/scriptAlign";
 import { Button } from "@/components/ui/Button";
-import { ArrowDownIcon, ArrowUpIcon, RedoIcon, UndoIcon } from "@/components/ui/Icons";
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, RedoIcon, UndoIcon } from "@/components/ui/Icons";
 import { fillField, lineBreakOnEnter, pasteLetters, readField, STYLE_BUTTONS } from "./ScriptField";
 import workspace from "./Workspace.module.css";
 import styles from "./WholeScriptPanel.module.css";
@@ -27,8 +27,6 @@ interface Row {
 
 export interface DraftReviewProps {
   projectId: string;
-  /** The script before (to restore if confirming is undone). */
-  slides: string[];
   value: ScriptDraft;
   error: string | null;
   onChange: (next: ScriptDraft) => void;
@@ -42,7 +40,7 @@ export interface DraftReviewProps {
   cardRefs: RefObject<(HTMLLIElement | null)[]>;
   /** Where the bar goes: the row the tabs will take; null while tabs are there. */
   barSlot: HTMLElement | null;
-  onConfirm: (previous: string[], confirmed: ScriptDraft) => void;
+  onConfirm: (confirmed: ScriptDraft) => void;
 }
 
 /**
@@ -53,7 +51,6 @@ export interface DraftReviewProps {
  */
 export function DraftReview({
   projectId,
-  slides: previous,
   value,
   error,
   onChange: save,
@@ -200,7 +197,7 @@ export function DraftReview({
       await saveAllSlideScripts(projectId, slides, value.marks);
       await saveScriptDraft(projectId, undefined);
       await savePastedScript(projectId, "");
-      onConfirm(previous, value);
+      onConfirm(value);
     } catch {
       setFailed(true);
       setConfirming(false);
@@ -256,7 +253,18 @@ export function DraftReview({
                   ) : (
                     <span className={`${workspace.titlePending} ${styles.pending}`} />
                   )}
-                  {unsure.includes(i) && <span className={styles.unsure}>첫 문장이 맞는지 확인해 주세요</span>}
+                  {unsure.includes(i) && (
+                    <button
+                      type="button"
+                      className={styles.unsure}
+                      title="확인했으면 눌러 주세요"
+                      // Not a change to the text, so nothing to undo.
+                      onClick={() => save({ ...value, unsure: unsure.filter((s) => s !== i) })}
+                    >
+                      첫 문장이 맞는지 확인해 주세요
+                      <CheckIcon width={16} height={16} />
+                    </button>
+                  )}
                 </div>
                 <div className={styles.script}>
                   {tint?.slide === i && <span className={styles.tint} style={{ top: tint.top, height: tint.height }} />}

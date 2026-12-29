@@ -840,49 +840,6 @@
   white-space: nowrap;
 }
 
-/* Right after a split: how many pages, and undo */
-.splitBar {
-  word-break: keep-all;
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  margin: var(--spacing-8) var(--spacing-32) 0;
-  padding: var(--spacing-12) var(--spacing-12) var(--spacing-12) var(--spacing-16);
-  border: 1px solid var(--hairline);
-  border-radius: var(--rounded-md);
-  background: var(--surface);
-  font-size: var(--text-caption);
-  color: var(--ink);
-  flex-shrink: 0;
-}
-
-.splitUndo {
-  margin-left: auto;
-  flex-shrink: 0;
-  padding: 2px 6px;
-  border: 0;
-  background: transparent;
-  font-size: var(--text-caption);
-  font-weight: 600;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.splitClose {
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  font-size: var(--text-body-m);
-  line-height: 1;
-  color: var(--ink-faint);
-  cursor: pointer;
-}
-
-.splitClose:hover,
-.splitUndo:hover {
-  color: var(--ink);
-}
-
 /* Room under the last slide so the round button never covers it */
 .scriptScrollFabRoom {
   padding-bottom: 116px;

@@ -18,6 +18,8 @@ interface Props extends Omit<DraftReviewProps, "value" | "error" | "onChange" | 
   doc: PDFDocumentProxy | null;
   /** The PDF can't be opened: divide without its text. */
   docFailed: boolean;
+  /** The script as it is now: one text per slide. */
+  slides: string[];
   /** The unconfirmed draft kept on this device. */
   saved: ScriptDraft | undefined;
   /** Text in the paste box. */

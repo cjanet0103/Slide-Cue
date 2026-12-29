@@ -8,12 +8,9 @@ import {
   db,
   dismissWording,
   listRuns,
-  saveAllSlideScripts,
-  saveScriptDraft,
   saveSlideTitle,
   updateProjectInfo,
   updateProjectTiming,
-  type ScriptDraft,
   type ScriptVersion,
 } from "@/lib/db";
 import { settledWordings, type WordingSuggestion } from "@/lib/refine";
@@ -133,11 +130,6 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   /** Where the draft's editing bar goes while there are no tabs. */
   const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
   const pasted = typedScript ?? project?.pastedScript ?? "";
-  // Just confirmed a pasted script: the script before and the draft it came from (for 되돌리기).
-  const [splitDone, setSplitDone] = useState<{
-    previous: string[];
-    draft: ScriptDraft;
-  } | null>(null);
   // Bumped after applying the whole script so script cards reload their text.
   const [cardsKey, setCardsKey] = useState(0);
   // Applied script, shown until storage has caught up (`version` is a new object after every
@@ -600,33 +592,6 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
             />
           ) : (
             <>
-              {splitDone && !pasteView && (
-                <div className={styles.splitBar} role="status">
-                  <span>대본을 확정했어요</span>
-                  <button
-                    type="button"
-                    className={styles.splitUndo}
-                    onClick={async () => {
-                      const { previous, draft } = splitDone;
-                      setSplitDone(null);
-                      // The draft first: if anything fails, the work on it is still there.
-                      await saveScriptDraft(project.id, draft).catch(() => {});
-                      await saveAllSlideScripts(project.id, previous).catch(() => {});
-                      applyScript({ slides: previous });
-                    }}
-                  >
-                    되돌리기
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.splitClose}
-                    onClick={() => setSplitDone(null)}
-                    aria-label="닫기"
-                  >
-                    ×
-                  </button>
-                </div>
-              )}
               {pasteView ? (
                 <WholeScriptPanel
                   projectId={project.id}
@@ -646,11 +611,10 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                   barSlot={barSlot}
                   pasted={pasted}
                   onPastedChange={setTypedScript}
-                  onConfirm={(previous, confirmed) => {
+                  onConfirm={(confirmed) => {
                     // Back to the slides, each page now holding its part.
                     applyScript({ slides: confirmed.slides, marks: confirmed.marks });
                     setTypedScript(null);
-                    setSplitDone({ previous, draft: confirmed });
                   }}
                 />
               ) : (

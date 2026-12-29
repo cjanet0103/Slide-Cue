@@ -220,6 +220,17 @@
 }
 
 .unsure {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  padding: 0;
+  border: 0;
+  background: transparent;
   font-size: var(--text-caption);
   color: var(--color-warning-line);
+  cursor: pointer;
+}
+
+.unsure:hover {
+  color: var(--color-on-surface);
 }
