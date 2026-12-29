@@ -34,6 +34,7 @@
   /* 2. Roles */
   --color-neutral: var(--white); /* 화면 바탕 */
   --color-surface: var(--white); /* 카드, 입력창 바탕. 테두리로 구분 */
+  --color-page: var(--gray-100); /* 흰 카드가 놓이는 설정 화면의 바탕 */
   --color-raised: var(--gray-100); /* 보조 버튼, 지금 말하는 문장, 비활성 부품의 바탕 */
   --color-raised-hover: var(--gray-200); /* 마우스를 올린 보조 버튼 */
   --color-raised-pressed: var(--gray-300); /* 눌린 보조 버튼 */
@@ -118,4 +119,37 @@
     --round-button: 48px;
     --menu-width: 232px;
   }
+}
+
+/*
+ * 어두운 화면 (설정 > 화면 테마). 앱 화면에서만 쓴다: 소개 페이지와 약관은 언제나 밝다.
+ * 역할 이름은 그대로 두고 값만 바꾼다. 값은 디자인 시스템 보드의 어두운 쪽이다.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-neutral: var(--black);
+  --color-surface: var(--black);
+  --color-raised: var(--gray-700);
+  --color-raised-hover: #3a3a3a;
+  --color-raised-pressed: #4a4a4a;
+  --color-on-surface: var(--white);
+  --color-inverse: var(--black);
+  --color-secondary: var(--gray-400);
+  --color-border: var(--gray-700);
+  --color-outline: var(--gray-600);
+  --color-focus: var(--white);
+  --color-disabled: var(--gray-500);
+  --color-success-line: var(--green-500);
+  --color-error-line: var(--red-500);
+  --color-warning-line: var(--yellow-500);
+  --color-page: var(--black);
+
+  --folder-front: #6fd0d8;
+  --folder-back: #2f98a2;
+
+  /* 검은 바탕에서는 그림자가 보이지 않아 얇은 선으로 띄운다 */
+  --shadow-sm: 0 0 0 1px var(--gray-700);
+  --shadow-md: 0 0 0 1px var(--gray-600), 0 8px 24px rgba(0, 0, 0, 0.6);
+  --scrim: rgba(0, 0, 0, 0.6);
 }

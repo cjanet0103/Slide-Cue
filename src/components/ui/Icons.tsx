@@ -21,6 +21,19 @@ export const PlusIcon = (p: P) => (
   </svg>
 );
 
+export const HomeIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 10.8 12 4l8 6.8V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+    <path d="M9.5 20v-5.5h5V20" />
+  </svg>
+);
+
+export const StarIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
+  </svg>
+);
+
 export const FolderIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -310,6 +323,40 @@ export const LogoutIcon = (p: P) => (
     <path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h11M17 8l4 4-4 4" />
   </svg>
 );
+export const SunIcon = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 3v1.6M12 19.4V21M3 12h1.6M19.4 12H21M5.6 5.6l1.2 1.2M17.2 17.2l1.2 1.2M5.6 18.4l1.2-1.2M17.2 6.8l1.2-1.2" />
+  </svg>
+);
+
+export const MoonIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z" />
+  </svg>
+);
+
+export const DeviceIcon = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="3" y="4.5" width="18" height="12" rx="2" />
+    <path d="M9 20h6M12 16.5V20" />
+  </svg>
+);
+
+export const BellIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10z" />
+    <path d="M10 20a2.2 2.2 0 0 0 4 0" />
+  </svg>
+);
+
+export const SettingsIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M10.3 3.9a1.8 1.8 0 0 1 3.4 0l.2.6a1.8 1.8 0 0 0 2.5 1l.6-.2a1.8 1.8 0 0 1 2.3 2.4l-.3.5a1.8 1.8 0 0 0 1 2.5l.6.2a1.8 1.8 0 0 1 0 3.3l-.6.2a1.8 1.8 0 0 0-1 2.5l.3.5a1.8 1.8 0 0 1-2.3 2.4l-.6-.3a1.8 1.8 0 0 0-2.5 1l-.2.6a1.8 1.8 0 0 1-3.4 0l-.2-.6a1.8 1.8 0 0 0-2.5-1l-.6.3a1.8 1.8 0 0 1-2.3-2.4l.3-.5a1.8 1.8 0 0 0-1-2.5l-.6-.2a1.8 1.8 0 0 1 0-3.3l.6-.2a1.8 1.8 0 0 0 1-2.5l-.3-.5a1.8 1.8 0 0 1 2.3-2.4l.6.2a1.8 1.8 0 0 0 2.5-1z" />
+    <circle cx="12" cy="12.4" r="2.8" />
+  </svg>
+);
+
 export const TrashIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />

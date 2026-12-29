@@ -127,11 +127,20 @@
   display: none;
 }
 
+/* Groups stand clearly apart; a heading stays close to its own list */
+.listGroup {
+  margin-top: var(--spacing-24);
+}
+
+.listGroup + .listGroup {
+  margin-top: var(--spacing-40);
+}
+
 .eyebrow {
   font-size: var(--text-caption);
   font-weight: 600;
   color: var(--ink-faint);
-  margin: var(--space-md) var(--space-sm) var(--space-xxs);
+  margin: 0 var(--space-sm) var(--spacing-8);
 }
 
 .inFolder {
@@ -149,8 +158,8 @@
   color: var(--ink-faint);
 }
 
-/* Only the list scrolls: the 새로 만들기 menu may reach past the sidebar */
-.fileList {
+/* Only the lists scroll: the 새로 만들기 menu may reach past the sidebar */
+.lists {
   min-height: 0;
   overflow-y: auto;
 }

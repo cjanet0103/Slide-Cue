@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Lang } from "@/lib/matching";
 import { checkOnDevice, installOnDevice, usesLocal, type OnDeviceSupport } from "@/lib/speech";
+import { readSwitch, useLangPref, useSwitchPref, writeSwitch } from "@/lib/prefs";
 import { prepareSemantic } from "@/lib/semantic";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -34,34 +35,6 @@ interface Props {
   variant?: "pill" | "fab";
 }
 
-const AUDIENCE_KEY = "slidecue.audienceScreen";
-// With a projector connected, showing the slides there is on unless turned off.
-function readAudiencePref(): boolean {
-  try {
-    return localStorage.getItem(AUDIENCE_KEY) !== "0";
-  } catch {
-    return true;
-  }
-}
-
-const TRACKING_KEY = "slidecue.tracking";
-const AUTO_ADVANCE_KEY = "slidecue.autoAdvance";
-// PRD: auto-advance is on until the presenter turns it off.
-function readAutoAdvancePref(): boolean {
-  try {
-    return localStorage.getItem(AUTO_ADVANCE_KEY) !== "0";
-  } catch {
-    return false;
-  }
-}
-function readTrackingPref(): boolean {
-  try {
-    return localStorage.getItem(TRACKING_KEY) !== "0";
-  } catch {
-    return true;
-  }
-}
-
 type Support = OnDeviceSupport | "checking" | "installing" | "install-failed";
 
 const SUPPORT_TEXT: Record<Support, string> = {
@@ -88,11 +61,14 @@ export function StartRehearsalButton({
   variant = "pill",
 }: Props) {
   const [open, setOpen] = useState(false);
-  const [audiencePref, setAudiencePref] = useState(readAudiencePref);
+  const audiencePref = useSwitchPref("audience");
   const audienceOn = secondScreen && audiencePref;
-  const [trackingPref, setTrackingPref] = useState(readTrackingPref);
-  const [autoAdvancePref, setAutoAdvancePref] = useState(readAutoAdvancePref);
-  const [lang, setLang] = useState<Lang>(defaultLang);
+  const trackingPref = useSwitchPref("tracking");
+  const autoAdvancePref = useSwitchPref("autoAdvance");
+  const langPref = useLangPref();
+  /** Picked here: for this deck, until it is closed. */
+  const [pickedLang, setPickedLang] = useState<Lang | null>(null);
+  const lang = pickedLang ?? (langPref === "auto" ? defaultLang : langPref);
   const [support, setSupport] = useState<Support>("checking");
   const [asking, setAsking] = useState(false);
   const [justInstalled, setJustInstalled] = useState(false);
@@ -120,7 +96,7 @@ export function StartRehearsalButton({
     checkOnDevice(l).then((result) => {
       setSupport(result);
       // Fetch the meaning model ahead of time so it's ready when speaking starts.
-      if (result === "available" && readTrackingPref()) prepareSemantic();
+      if (result === "available" && readSwitch("tracking")) prepareSemantic();
     });
   };
 
@@ -133,41 +109,23 @@ export function StartRehearsalButton({
   };
 
   const chooseLang = (l: Lang) => {
-    setLang(l);
+    setPickedLang(l);
     setJustInstalled(false);
     check(l);
   };
 
   const toggleTracking = () => {
     const next = !trackingPref;
-    setTrackingPref(next);
+    writeSwitch("tracking", next);
     if (next && trackingUsable) prepareSemantic();
-    try {
-      localStorage.setItem(TRACKING_KEY, next ? "1" : "0");
-    } catch {
-      // Storage blocked: the choice lasts until reload.
-    }
   };
 
-  const toggleAutoAdvance = () => {
-    const next = !autoAdvancePref;
-    setAutoAdvancePref(next);
-    try {
-      localStorage.setItem(AUTO_ADVANCE_KEY, next ? "1" : "0");
-    } catch {
-      // Storage blocked: the choice lasts until reload.
-    }
-  };
+  const toggleAutoAdvance = () => writeSwitch("autoAdvance", !autoAdvancePref);
 
   const toggleAudience = () => {
     const next = !audiencePref;
-    setAudiencePref(next);
+    writeSwitch("audience", next);
     if (next) onPrepareAudience?.();
-    try {
-      localStorage.setItem(AUDIENCE_KEY, next ? "1" : "0");
-    } catch {
-      // Storage blocked: the choice lasts until reload.
-    }
   };
 
   const install = async () => {

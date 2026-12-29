@@ -5,15 +5,17 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import { authClient } from "@/lib/authClient";
-import { createFolder, createProject, db, markOpened, type Project } from "@/lib/db";
-import { byRecent } from "@/lib/library";
+import { createFolder, createProject, db, markOpened, type Folder, type Project } from "@/lib/db";
+import { byRecent, starred } from "@/lib/library";
 import { offerSample } from "@/lib/sample";
-import { FileIcon, FolderIcon, FolderOpenIcon, PlusIcon, SidebarIcon } from "@/components/ui/Icons";
+import { FileIcon, FolderIcon, FolderOpenIcon, HomeIcon, PlusIcon, SidebarIcon } from "@/components/ui/Icons";
 import { Account } from "./Account";
 import { FolderDialog } from "./FolderDialog";
 import { Library } from "./Library";
 import { LoginDialog } from "./LoginDialog";
 import { NewMenu } from "./NewMenu";
+import { useTheme } from "@/lib/prefs";
+import { Settings } from "./Settings";
 import { Workspace } from "./Workspace";
 import { ProjectInfoDialog } from "./ProjectInfoDialog";
 import styles from "./Shell.module.css";
@@ -33,6 +35,7 @@ async function needsLogin(): Promise<boolean> {
 export function EditorApp() {
   const router = useRouter();
   const params = useSearchParams();
+  useTheme();
   const [creating, setCreating] = useState<"deck" | "folder" | null>(null);
   const [askLogin, setAskLogin] = useState<"upload" | "only" | null>(null);
   /** Folders opened or closed by hand in the menu; the rest are open while they, or a deck in them, are on the screen. */
@@ -42,9 +45,12 @@ export function EditorApp() {
   const projects = useLiveQuery(() => db.projects.toArray().then((all) => all.sort(byRecent)), []);
   const folders = useLiveQuery(() => db.folders.orderBy("createdAt").toArray(), []);
   const requested = params.get("project");
-  const openId = projects && requested && projects.some((p) => p.id === requested) ? requested : null;
+  const deckId = projects && requested && projects.some((p) => p.id === requested) ? requested : null;
+  /** 설정 lies over the deck or folder in the address, which 뒤로 goes back to. */
+  const inSettings = params.has("settings");
+  const openId = inSettings ? null : deckId;
 
-  const folder = openId === null ? folders?.find((f) => f.id === params.get("folder")) : undefined;
+  const folder = openId === null && !inSettings ? folders?.find((f) => f.id === params.get("folder")) : undefined;
 
   const empty = projects && folders && projects.length + folders.length === 0;
   useEffect(() => {
@@ -63,6 +69,11 @@ export function EditorApp() {
   const openProject = (id: string) => {
     setCollapsedByUser(null);
     router.push(`/app?project=${id}`);
+  };
+  const openSettings = () => {
+    setCollapsedByUser(null);
+    const behind = deckId ? `/app?project=${deckId}` : libraryPath(params.get("folder"));
+    router.push(`${behind}${behind.includes("?") ? "&" : "?"}settings=1`);
   };
   /** 내 발표, or one folder in it. */
   const goLibrary = (folderId?: string) => {
@@ -92,6 +103,36 @@ export function EditorApp() {
       </button>
     </li>
   );
+
+  const folderItem = (f: Folder) => {
+    const open = isUnfolded(f.id);
+    const inside = (projects ?? []).filter((p) => p.folderId === f.id);
+    return (
+      <li key={f.id}>
+        <button
+          type="button"
+          className={`${styles.navItem} ${folder?.id === f.id ? styles.navItemActive : ""}`}
+          onClick={() => pressFolder(f.id)}
+          aria-expanded={open}
+          aria-current={folder?.id === f.id ? "page" : undefined}
+        >
+          {open ? <FolderOpenIcon /> : <FolderIcon />}
+          <span className={styles.label}>{f.name}</span>
+        </button>
+        {open && (
+          <ul className={styles.inFolder}>
+            {inside.length > 0 ? inside.map(deckItem) : <li className={styles.emptyFolder}>비어 있어요</li>}
+          </ul>
+        )}
+      </li>
+    );
+  };
+
+  /** A favourite is not listed again under 최근, but a deck kept in a folder stays in it too. */
+  const favourites = starred<Project | Folder>([...(folders ?? []), ...(projects ?? [])]);
+  const recentFolders = (folders ?? []).filter((f) => !f.starredAt);
+  /** Last opened first */
+  const recentDecks = (projects ?? []).filter((p) => !p.starredAt && !folders?.some((f) => f.id === p.folderId));
 
   const newDeck = () => void needsLogin().then((ask) => (ask ? setAskLogin("upload") : setCreating("deck")));
 
@@ -142,52 +183,50 @@ export function EditorApp() {
           />
           <button
             type="button"
-            className={`${styles.navItem} ${openId === null && !folder ? styles.navItemActive : ""}`}
+            className={`${styles.navItem} ${openId === null && !folder && !inSettings ? styles.navItemActive : ""}`}
             onClick={() => goLibrary()}
             title="내 발표"
           >
-            <FolderIcon />
+            <HomeIcon />
             <span className={styles.label}>내 발표</span>
           </button>
         </nav>
 
         {!collapsed && projects && folders && projects.length + folders.length > 0 && (
-          <>
-            <h2 className={styles.eyebrow}>전체</h2>
-            <ul className={styles.fileList}>
-              {folders.map((f) => {
-                const open = isUnfolded(f.id);
-                const inside = projects.filter((p) => p.folderId === f.id);
-                return (
-                  <li key={f.id}>
-                    <button
-                      type="button"
-                      className={`${styles.navItem} ${folder?.id === f.id ? styles.navItemActive : ""}`}
-                      onClick={() => pressFolder(f.id)}
-                      aria-expanded={open}
-                      aria-current={folder?.id === f.id ? "page" : undefined}
-                    >
-                      {open ? <FolderOpenIcon /> : <FolderIcon />}
-                      <span className={styles.label}>{f.name}</span>
-                    </button>
-                    {open && (
-                      <ul className={styles.inFolder}>
-                        {inside.length > 0 ? inside.map(deckItem) : <li className={styles.emptyFolder}>비어 있어요</li>}
-                      </ul>
-                    )}
-                  </li>
-                );
-              })}
-              {/* Last opened first */}
-              {projects.filter((p) => !folders.some((f) => f.id === p.folderId)).map(deckItem)}
-            </ul>
-          </>
+          <div className={styles.lists}>
+            {favourites.length > 0 && (
+              <section className={styles.listGroup} aria-labelledby="menu-starred">
+                <h2 id="menu-starred" className={styles.eyebrow}>
+                  즐겨찾기
+                </h2>
+                <ul className={styles.fileList}>
+                  {favourites.map((i) => ("pageCount" in i ? deckItem(i) : folderItem(i)))}
+                </ul>
+              </section>
+            )}
+            {recentFolders.length + recentDecks.length > 0 && (
+              <section className={styles.listGroup} aria-labelledby="menu-recent">
+                <h2 id="menu-recent" className={styles.eyebrow}>
+                  최근
+                </h2>
+                <ul className={styles.fileList}>
+                  {recentFolders.map(folderItem)}
+                  {recentDecks.map(deckItem)}
+                </ul>
+              </section>
+            )}
+          </div>
         )}
-        <Account onLogin={() => setAskLogin("only")} />
+        <Account onLogin={() => setAskLogin("only")} onSettings={openSettings} />
       </aside>
 
       <main className={styles.content}>
-        {projects === undefined || folders === undefined ? null : openId ? (
+        {projects === undefined || folders === undefined ? null : inSettings ? (
+          <Settings
+            onBack={() => (deckId ? openProject(deckId) : goLibrary(params.get("folder") ?? undefined))}
+            onLogin={() => setAskLogin("only")}
+          />
+        ) : openId ? (
           <Workspace key={openId} projectId={openId} initialRunId={params.get("run")} onBack={() => goLibrary(projects.find((p) => p.id === openId)?.folderId)} />
         ) : (
           <Library

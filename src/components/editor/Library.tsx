@@ -12,17 +12,20 @@ import {
   moveDecks,
   moveToFolder,
   renameFolder,
+  setStarred,
   updateProjectInfo,
   type ContextKind,
   type Folder,
   type Project,
 } from "@/lib/db";
 import { cardDate, nameMatches, readSort, sortItems, writeSort, type Sort, type SortKey } from "@/lib/library";
+import { useViewPref, writeView } from "@/lib/prefs";
 import { SAMPLE_ID } from "@/lib/sample";
 import { openPdf, renderThumbnail } from "@/lib/pdf";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
+  BellIcon,
   CheckIcon,
   ChevronRightIcon,
   FileIcon,
@@ -32,6 +35,7 @@ import {
   LargeGridIcon,
   ListIcon,
   PencilIcon,
+  StarIcon,
   PlusIcon,
   CloseIcon,
   SearchIcon,
@@ -51,7 +55,6 @@ import styles from "./Library.module.css";
 const NOTICE_KEY = "slidecue.storageNoticeDismissed";
 const CHROME_NOTICE_KEY = "slidecue.chromeNoticeDismissed";
 const SORT_KEY = "slidecue.librarySort";
-const VIEW_KEY = "slidecue.libraryView";
 
 const SORTS: { key: SortKey; label: string }[] = [
   { key: "recent", label: "최근 연 순" },
@@ -59,7 +62,7 @@ const SORTS: { key: SortKey; label: string }[] = [
   { key: "created", label: "올린 날짜 순" },
 ];
 
-const VIEWS = [
+export const VIEWS = [
   { view: "normal", label: "보통 격자", Icon: GridIcon },
   { view: "large", label: "큰 격자", Icon: LargeGridIcon },
   { view: "list", label: "목록", Icon: ListIcon },
@@ -176,8 +179,8 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
   );
 
   const sort = readSort(useSyncExternalStore(subscribe, () => readStored(SORT_KEY), () => null));
-  const storedView = useSyncExternalStore(subscribe, () => readStored(VIEW_KEY), () => null);
-  const { view, Icon: ViewIcon } = VIEWS.find((v) => v.view === storedView) ?? VIEWS[0];
+  const view = useViewPref();
+  const { Icon: ViewIcon } = VIEWS.find((v) => v.view === view) ?? VIEWS[0];
 
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -303,7 +306,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
                   key={v.view}
                   icon={<v.Icon width={16} height={16} />}
                   checked={v.view === view}
-                  onClick={() => store(VIEW_KEY, v.view)}
+                  onClick={() => writeView(v.view)}
                 >
                   {v.label}
                 </MenuItem>
@@ -316,6 +319,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
       <div className={styles.body}>
         {suggestChrome && (
           <div className={styles.notice} role="note">
+            <BellIcon className={styles.noticeIcon} />
             <p>
               SlideCue는 <strong>Chrome 브라우저</strong>에 최적화되어 있어요. 주소를 복사해 Chrome에 붙여 넣어 주세요.
             </p>
@@ -328,6 +332,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
         {/* One notice at a time */}
         {hasOwn && !dismissed && !suggestChrome && (
           <div className={styles.notice} role="note">
+            <BellIcon className={styles.noticeIcon} />
             <p>
               발표 자료와 대본은 <strong>이 브라우저에만</strong> 저장돼요. 사이트 데이터를 지우면 함께 삭제돼요.
             </p>
@@ -385,6 +390,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
               </button>
               {!selecting && (
                 <Menu label={`${f.name} 폴더 메뉴`} className={styles.cardMenu}>
+                  <StarItem on={!!f.starredAt} onToggle={(on) => void run(setStarred(f, on))} />
                   <MenuItem
                     icon={<PencilIcon width={16} height={16} />}
                     onClick={() => setDialog({ type: "renameFolder", folder: f })}
@@ -424,6 +430,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
                   <DeckMenu
                     deck={p}
                     folders={folders}
+                    onStar={(on) => void run(setStarred(p, on))}
                     onEdit={() => setDialog({ type: "info", deck: p })}
                     onMove={(id) => void run(moveToFolder(p.id, id))}
                     onNewFolder={() => setDialog({ type: "newFolderFor", deck: p })}
@@ -635,10 +642,23 @@ function FolderChoices({
   );
 }
 
+/** 즐겨찾기, first in the ⋮ of decks and folders; the star is filled once it is one. */
+function StarItem({ on, onToggle }: { on: boolean; onToggle: (on: boolean) => void }) {
+  return (
+    <MenuItem
+      icon={<StarIcon width={16} height={16} fill={on ? "currentColor" : "none"} />}
+      onClick={() => onToggle(!on)}
+    >
+      {on ? "즐겨찾기 해제" : "즐겨찾기"}
+    </MenuItem>
+  );
+}
+
 /** What a deck's ⋮ holds. 폴더로 옮기기 swaps the list for the folders. */
 function DeckMenu({
   deck,
   folders,
+  onStar,
   onEdit,
   onMove,
   onNewFolder,
@@ -646,6 +666,7 @@ function DeckMenu({
 }: {
   deck: Project;
   folders: Folder[];
+  onStar: (on: boolean) => void;
   onEdit: () => void;
   onMove: (folderId: string | undefined) => void;
   onNewFolder: () => void;
@@ -659,6 +680,7 @@ function DeckMenu({
   }
   return (
     <>
+      <StarItem on={!!deck.starredAt} onToggle={onStar} />
       <MenuItem icon={<PencilIcon {...icon} />} onClick={onEdit}>
         정보 수정
       </MenuItem>

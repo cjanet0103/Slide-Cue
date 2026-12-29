@@ -1,9 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { authClient } from "@/lib/authClient";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { FileIcon, InfoIcon, LockIcon, LogoutIcon, TrashIcon, UserIcon } from "@/components/ui/Icons";
+import { FileIcon, InfoIcon, LockIcon, LogoutIcon, SettingsIcon, UserIcon } from "@/components/ui/Icons";
 import { Menu, MenuItem, MenuLink } from "@/components/ui/Menu";
 import styles from "./Shell.module.css";
 
@@ -11,10 +9,8 @@ import styles from "./Shell.module.css";
 const initials = (name: string) => (/^[가-힣]{2,}$/.test(name) ? name.slice(-2) : name.slice(0, 1).toUpperCase());
 
 /** The foot of the sidebar: 로그인하기, or who is signed in with a menu that opens upwards. */
-export function Account({ onLogin }: { onLogin: () => void }) {
+export function Account({ onLogin, onSettings }: { onLogin: () => void; onSettings: () => void }) {
   const { data, isPending } = authClient.useSession();
-  const [leaving, setLeaving] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
   if (isPending) return null; // not a login button that turns into a name a moment later
   if (!data)
     return (
@@ -28,17 +24,6 @@ export function Account({ onLogin }: { onLogin: () => void }) {
 
   const { email } = data.user;
   const name = data.user.name.trim() || email;
-
-  const leave = async () => {
-    const { error } = await authClient.deleteUser();
-    if (!error) return setLeaving(false);
-    // The server lets only a login of the last day be deleted, so nobody else at this computer can.
-    setFailed(
-      error.code === "SESSION_EXPIRED"
-        ? "안전을 위해 로그아웃한 뒤 다시 로그인하고 탈퇴해 주세요."
-        : "탈퇴하지 못했어요. 다시 시도해 주세요.",
-    );
-  };
 
   return (
     <div className={styles.account}>
@@ -59,6 +44,9 @@ export function Account({ onLogin }: { onLogin: () => void }) {
           <strong>{name}</strong>
           {name !== email && <span>{email}</span>}
         </div>
+        <MenuItem icon={<SettingsIcon />} onClick={onSettings}>
+          설정
+        </MenuItem>
         <MenuLink icon={<InfoIcon />} href="/guides/presentation-rehearsal">
           사용 방법
         </MenuLink>
@@ -72,28 +60,7 @@ export function Account({ onLogin }: { onLogin: () => void }) {
         <MenuItem icon={<LogoutIcon />} onClick={() => void authClient.signOut()}>
           로그아웃
         </MenuItem>
-        <MenuItem
-          icon={<TrashIcon />}
-          onClick={() => {
-            setFailed(null);
-            setLeaving(true);
-          }}
-        >
-          탈퇴하기
-        </MenuItem>
       </Menu>
-      {leaving && (
-        <ConfirmDialog
-          title="탈퇴하시겠어요?"
-          confirmLabel="탈퇴하기"
-          danger
-          onConfirm={() => void leave()}
-          onCancel={() => setLeaving(false)}
-        >
-          <p>로그인 정보가 서버에서 바로 지워져요. 이 브라우저에 있는 발표는 그대로 남아요.</p>
-          {failed && <p role="alert">{failed}</p>}
-        </ConfirmDialog>
-      )}
     </div>
   );
 }

@@ -29,6 +29,8 @@ export interface Project {
   folderId?: string;
   /** Last time it was opened (최근). Missing in decks not opened since this existed. Not indexed. */
   openedAt?: number;
+  /** When it was made a favourite (즐겨찾기); missing = it is not one. Not indexed. */
+  starredAt?: number;
   /** Settled-wording suggestions the presenter answered with 그대로 둘게요 (PRD F2). Not indexed. */
   dismissedWordings?: DismissedWording[];
   /** Pasted script divided over the slides, not confirmed yet (PRD 6단계). Not indexed. */
@@ -55,6 +57,8 @@ export interface Folder {
   id: string;
   name: string;
   createdAt: number;
+  /** As in Project. */
+  starredAt?: number;
 }
 
 /** Split by who listens and what they decide (PRD 3단계). The first four names are stored in older decks: keep them. */
@@ -257,6 +261,13 @@ export async function renameFolder(folderId: string, name: string): Promise<void
 /** undefined takes the deck out of its folder. */
 export async function moveToFolder(projectId: string, folderId: string | undefined): Promise<void> {
   await db.projects.update(projectId, { folderId });
+}
+
+/** 즐겨찾기 on or off, for a deck or a folder. */
+export async function setStarred(item: Project | Folder, on: boolean): Promise<void> {
+  const change = { starredAt: on ? Date.now() : undefined };
+  if ("pageCount" in item) await db.projects.update(item.id, change);
+  else await db.folders.update(item.id, change);
 }
 
 /** Deletes the folder only: the decks in it go back to 내 발표. */

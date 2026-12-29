@@ -238,6 +238,13 @@
   color: var(--ink-secondary);
 }
 
+.noticeIcon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-right: calc(var(--spacing-8) - var(--space-md)); /* 8px from the words */
+}
+
 .notice p {
   flex: 1;
   margin: 4px 0;
@@ -398,7 +405,7 @@
 }
 
 .folderPaper {
-  fill: var(--color-surface);
+  fill: var(--white);
 }
 
 .folderBack {

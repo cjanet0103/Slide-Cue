@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byRecent, cardDate, firstYear, monthOf, nameMatches, readSort, sortItems, writeSort } from "./library";
+import { byRecent, cardDate, firstYear, monthOf, nameMatches, readSort, sortItems, starred, writeSort } from "./library";
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d).getTime();
 
@@ -9,6 +9,11 @@ describe("내 발표 list", () => {
     const b = { id: "opened", updatedAt: 10, openedAt: 90 };
     const c = { id: "edited", updatedAt: 99, openedAt: 20 };
     expect([a, b, c].sort(byRecent).map((p) => p.id)).toEqual(["opened", "old", "edited"]);
+  });
+
+  it("lists favourites in the order they were added", () => {
+    const items = [{ id: "b", starredAt: 2 }, { id: "none" }, { id: "a", starredAt: 1 }, { id: "off", starredAt: undefined }];
+    expect(starred(items).map((i) => i.id)).toEqual(["a", "b"]);
   });
 
   it("shows the upload day, local time, two digits each", () => {

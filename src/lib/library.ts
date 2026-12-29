@@ -14,6 +14,10 @@ export const lastOpened = (p: Dated) => p.openedAt ?? p.updatedAt;
 
 export const byRecent = (a: Dated, b: Dated) => lastOpened(b) - lastOpened(a);
 
+/** 즐겨찾기 in the order they were added, so a new one never moves the others. */
+export const starred = <T extends { starredAt?: number }>(items: T[]) =>
+  items.filter((i) => i.starredAt).sort((a, b) => a.starredAt! - b.starredAt!);
+
 export function monthLabel(month: Month): string {
   const [y, m] = month.split("-").map(Number);
   return `${y}년 ${m}월`;

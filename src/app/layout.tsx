@@ -17,7 +17,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko">
+    // The app layout may set data-theme on it before React starts.
+    <html lang="ko" suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );
