@@ -16,6 +16,7 @@ import {
   type Project,
 } from "@/lib/db";
 import { cardDate, nameMatches } from "@/lib/library";
+import { SAMPLE_ID } from "@/lib/sample";
 import { openPdf, renderThumbnail } from "@/lib/pdf";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -172,6 +173,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const hasOwn = projects.some((p) => p.id !== SAMPLE_ID);
   const searching = query.trim() !== "";
   const scope = folder ? projects.filter((p) => p.folderId === folder.id) : projects;
   const kinds = CONTEXT_KINDS.filter(({ kind }) => scope.some((p) => p.context?.kind === kind));
@@ -220,7 +222,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
         ) : (
           <h1 className={styles.heading}>내 발표</h1>
         )}
-        {(projects.length > 0 || folders.length > 0) && (
+        {(hasOwn || folders.length > 0) && (
           <label className={styles.search}>
             <SearchIcon width={17} height={17} />
             <input
@@ -253,7 +255,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
           </div>
         )}
         {/* One notice at a time */}
-        {projects.length > 0 && !dismissed && !suggestChrome && (
+        {hasOwn && !dismissed && !suggestChrome && (
           <div className={styles.notice} role="note">
             <p>
               발표 자료와 대본은 <strong>이 브라우저에만</strong> 저장돼요. 사이트 데이터를 지우면 함께 삭제돼요.
@@ -362,7 +364,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
             <SearchIcon width={28} height={28} />‘{query.trim()}’ 검색 결과가 없어요
           </p>
         )}
-        {projects.length === 0 && !searching && (
+        {!hasOwn && !searching && (
           <p className={styles.hint}>
             발표 PDF를 올려 시작해 주세요. PowerPoint 파일은 PDF로 저장한 뒤 올릴 수 있어요.
           </p>

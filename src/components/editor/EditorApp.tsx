@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import { createFolder, createProject, db, markOpened } from "@/lib/db";
 import { byRecent } from "@/lib/library";
+import { offerSample } from "@/lib/sample";
 import { FileIcon, FolderIcon, PlusIcon, SidebarIcon } from "@/components/ui/Icons";
 import { FolderDialog } from "./FolderDialog";
 import { Library } from "./Library";
@@ -28,6 +29,12 @@ export function EditorApp() {
   const openId = projects && requested && projects.some((p) => p.id === requested) ? requested : null;
 
   const folder = openId === null ? folders?.find((f) => f.id === params.get("folder")) : undefined;
+
+  const empty = projects && folders && projects.length + folders.length === 0;
+  useEffect(() => {
+    // Without the sample the list is simply empty.
+    if (empty !== undefined) offerSample(empty).catch(() => {});
+  }, [empty]);
 
   useEffect(() => {
     // Only orders 최근: a failure changes nothing else.
