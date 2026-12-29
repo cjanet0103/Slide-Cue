@@ -141,6 +141,15 @@ describe("composeWholeScript", () => {
 });
 
 describe("splitWholeScript", () => {
+  it("fills only the chosen slides", () => {
+    const pages = ["표지", "팀 소개", "해결책", "부록"];
+    expect(splitWholeScript("팀 소개입니다.\n\n해결책입니다.", pages, 1, 2).slides).toEqual(["", "팀 소개입니다.", "해결책입니다.", ""]);
+    // Numbers are the deck's own when they fit the chosen slides, else they count from the first chosen one.
+    expect(splitWholeScript("[2] a [3] b", pages, 1, 2).slides).toEqual(["", "a", "b", ""]);
+    expect(splitWholeScript("[1] a [2] b", pages, 1, 2).slides).toEqual(["", "a", "b", ""]);
+    expect(splitWholeScript("a / b", pages, 2, 3).slides).toEqual(["", "", "a", "b"]);
+  });
+
   it("places / chunks by content when their count differs from the slides", () => {
     const { slides, method } = splitWholeScript("팀 소개입니다 / 해결책입니다", ["팀 소개", "고객 문제", "해결책"]);
     expect(method).toBe("separator");

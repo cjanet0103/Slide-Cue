@@ -5,6 +5,7 @@ import { savePastedScript, saveScriptDraft, type ScriptDraft } from "@/lib/db";
 import { getPageTexts, type PDFDocumentProxy } from "@/lib/pdf";
 import { composeWholeScript, splitWholeScript } from "@/lib/scriptAlign";
 import { Button } from "@/components/ui/Button";
+import { ChevronDownIcon } from "@/components/ui/Icons";
 import { DraftReview, type DraftReviewProps } from "./DraftReview";
 import styles from "./WholeScriptPanel.module.css";
 
@@ -39,6 +40,10 @@ export function WholeScriptPanel(props: Props) {
   const draft = edited === undefined ? saved : edited;
   /** Text to divide once the PDF is open. */
   const [waiting, setWaiting] = useState<string | null>(null);
+  const pageCount = slides.length;
+  /** Slides to divide over, first and last; null = all of them, not asked yet. */
+  const [range, setRange] = useState<[number, number] | null>(null);
+  const [first, last] = range ?? [0, pageCount - 1];
   const [error, setError] = useState<string | null>(null);
 
   const change = (next: ScriptDraft | null) => {
@@ -56,21 +61,20 @@ export function WholeScriptPanel(props: Props) {
     divided.current = change;
   });
 
-  const pageCount = slides.length;
   useEffect(() => {
     if (waiting === null || (!doc && !docFailed)) return;
     let stale = false;
     void (doc ? getPageTexts(doc) : Promise.resolve([])).then((texts) => {
       if (stale) return;
       const pages = Array.from({ length: pageCount }, (_, i) => texts[i] ?? "");
-      const { slides: parts, unsure, method } = splitWholeScript(waiting, pages);
+      const { slides: parts, unsure, method } = splitWholeScript(waiting, pages, first, last);
       divided.current({ slides: parts, unsure, byOrder: method === "order" });
       setWaiting(null);
     });
     return () => {
       stale = true;
     };
-  }, [waiting, doc, docFailed, pageCount]);
+  }, [waiting, doc, docFailed, pageCount, first, last]);
 
   if (draft)
     return (
@@ -104,10 +108,30 @@ export function WholeScriptPanel(props: Props) {
       <footer className={styles.footer}>
         {text.trim() ? (
           <>
-            <p className={styles.ask}>슬라이드 {pageCount}장에 맞춰 나눌까요?</p>
-            <Button variant="primary" onClick={() => setWaiting(text)} disabled={waiting !== null}>
-              {waiting !== null ? "나누는 중…" : "나누기"}
-            </Button>
+            {range ? (
+              <div className={styles.ask}>
+                <span className={styles.edge}>
+                  <SlideSelect label="첫 슬라이드" value={first} from={0} to={pageCount - 1} titles={props.titles} onChange={(i) => setRange([i, Math.max(i, last)])} />
+                  부터
+                </span>
+                <span className={styles.edge}>
+                  <SlideSelect label="마지막 슬라이드" value={last} from={first} to={pageCount - 1} titles={props.titles} onChange={(i) => setRange([first, i])} />
+                  까지 나눌까요?
+                </span>
+              </div>
+            ) : (
+              <p className={styles.ask}>슬라이드 {pageCount}장에 맞춰 나눌까요?</p>
+            )}
+            <div className={styles.answers}>
+              {!range && pageCount > 1 && (
+                <Button variant="ghost" onClick={() => setRange([0, pageCount - 1])} disabled={waiting !== null}>
+                  아니요
+                </Button>
+              )}
+              <Button variant="primary" onClick={() => setWaiting(text)} disabled={waiting !== null}>
+                {waiting !== null ? "나누는 중…" : "나누기"}
+              </Button>
+            </div>
           </>
         ) : (
           <Button variant="ghost" onClick={() => change({ slides: slides.map(() => ""), unsure: [], byHand: true })}>
@@ -116,5 +140,23 @@ export function WholeScriptPanel(props: Props) {
         )}
       </footer>
     </div>
+  );
+}
+
+function SlideSelect(props: { label: string; value: number; from: number; to: number; titles: string[]; onChange: (index: number) => void }) {
+  const { label, value, from, to, titles, onChange } = props;
+  return (
+    <span className={styles.select}>
+      {value + 1}번
+      <ChevronDownIcon width={16} height={16} />
+      {/* Laid over the number: the list shows titles too, the closed box only the number */}
+      <select aria-label={label} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+        {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((i) => (
+          <option key={i} value={i}>
+            {i + 1}번 {titles[i]}
+          </option>
+        ))}
+      </select>
+    </span>
   );
 }

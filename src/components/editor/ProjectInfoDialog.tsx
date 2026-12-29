@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CONTEXT_KINDS, type ContextKind, type Project, type ProjectInfo } from "@/lib/db";
+import { AUDIENCES, CONTEXT_KINDS, getCriteriaFiles, type ContextKind, type Project, type ProjectInfo } from "@/lib/db";
 import { openPdf, renderThumbnail } from "@/lib/pdf";
 import { Button } from "@/components/ui/Button";
+import { CriteriaField } from "./CriteriaField";
 import { MonthPicker } from "./MonthPicker";
 import { PdfDrop, type PdfPick } from "./PdfDrop";
 import styles from "./ProjectInfoDialog.module.css";
@@ -27,11 +28,16 @@ interface Props {
 /** Register a presentation (title, situation, PDF, target time), or edit those details later. */
 export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
   const picks = useRef(0);
+  const body = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(project?.name ?? "");
   const [kind, setKind] = useState<ContextKind | null>(project?.context?.kind ?? null);
   const [minutes, setMinutes] = useState(project?.targetSec ? String(project.targetSec / 60) : "");
   const [customTime, setCustomTime] = useState(minutes !== "" && !MINUTES.includes(Number(minutes)));
   const [when, setWhen] = useState(project?.when ?? "");
+  const [audience, setAudience] = useState(project?.audience ?? []);
+  const [criteriaText, setCriteriaText] = useState(project?.criteriaText ?? "");
+  /** undefined = the stored ones aren't read yet, so saving leaves them alone. */
+  const [criteriaFiles, setCriteriaFiles] = useState<File[] | undefined>(project ? undefined : []);
   const [pdf, setPdf] = useState<PickedPdf | null>(null);
   const [pick, setPick] = useState<PdfPick | null>(null);
   const [reading, setReading] = useState(false);
@@ -43,6 +49,35 @@ export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  const projectId = project?.id;
+  useEffect(() => {
+    if (!projectId) return;
+    let stale = false;
+    getCriteriaFiles(projectId)
+      .then((files) => !stale && setCriteriaFiles((now) => [...files, ...(now ?? [])]))
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [projectId]);
+
+  /** Chosen here: what follows comes in with a little movement. Already there on opening, it just stands. */
+  const [chosen, setChosen] = useState(false);
+  const more = kind !== null || criteriaText !== "" || !!criteriaFiles?.length;
+  useEffect(() => {
+    if (!chosen || !more) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    body.current?.scrollTo({ top: body.current.scrollHeight, behavior: still ? "auto" : "smooth" });
+  }, [chosen, more]);
+
+  const chooseKind = (next: ContextKind | null) => {
+    setKind(next);
+    setChosen(true);
+    // Listeners of the kind left behind go; typed ones stay.
+    const usual = Object.values(AUDIENCES).flat();
+    setAudience(audience.filter((a) => !usual.includes(a) || (next && AUDIENCES[next].includes(a))));
+  };
 
   const pickFile = async (file: File) => {
     const started = { id: ++picks.current, name: file.name };
@@ -74,7 +109,7 @@ export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
 
   const minutesNum = Number(minutes);
   const minutesValid = !minutes.trim() || (minutesNum > 0 && minutesNum <= 180);
-  const canSubmit = name.trim() && minutesValid && (project || pdf) && !saving && !reading;
+  const canSubmit = name.trim() && minutesValid && (project || (pdf && when && minutes.trim() && kind)) && !saving && !reading;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,6 +121,9 @@ export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
       context: kind ? { kind, name: kind === project?.context?.kind ? project.context.name : "" } : undefined,
       when: when || undefined,
       targetSec: minutes.trim() ? Math.round(minutesNum * 60) : undefined,
+      audience: audience.length ? audience : undefined,
+      criteriaText: criteriaText.trim() || undefined,
+      criteriaFiles,
     };
     try {
       await onSubmit(info, pdf ?? undefined);
@@ -104,7 +142,7 @@ export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
       // With the calendar open, a click outside closes only the calendar.
       onMouseDown={(e) => e.target === e.currentTarget && !document.querySelector(":popover-open") && onClose()}
     >
-      <form className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="info-title" onSubmit={submit}>
+      <form className={`${styles.dialog} ${styles.tall}`} role="dialog" aria-modal="true" aria-labelledby="info-title" onSubmit={submit}>
         <header className={styles.header}>
           <h2 id="info-title" className={styles.title}>
             {project ? "발표 정보" : "새 발표"}
@@ -115,7 +153,7 @@ export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
           </button>
         </header>
 
-        <div className={styles.body}>
+        <div ref={body} className={styles.body}>
           {!project && (
             <div className={styles.field}>
               <span className={styles.label}>발표 자료</span>
@@ -133,24 +171,6 @@ export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
               required
             />
           </label>
-
-          <div className={styles.field}>
-            <span className={styles.label}>발표 상황</span>
-            <div className={styles.kinds} role="radiogroup" aria-label="발표 상황 종류">
-              {CONTEXT_KINDS.map((k) => (
-                <button
-                  key={k.kind}
-                  type="button"
-                  role="radio"
-                  aria-checked={kind === k.kind}
-                  className={`${styles.kind} ${kind === k.kind ? styles.kindActive : ""}`}
-                  onClick={() => setKind(kind === k.kind ? null : k.kind)}
-                >
-                  {k.label}
-                </button>
-              ))}
-            </div>
-          </div>
 
           <div className={styles.field}>
             <span className={styles.label}>발표 시기</span>
@@ -212,6 +232,47 @@ export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
             </div>
             {!minutesValid && <span className={styles.hint}>0.5분에서 180분 사이로 입력해 주세요</span>}
           </div>
+
+          <div className={styles.field}>
+            <span className={styles.label}>발표 상황</span>
+            <div className={styles.kinds} role="radiogroup" aria-label="발표 상황 종류">
+              {CONTEXT_KINDS.map((k) => (
+                <button
+                  key={k.kind}
+                  type="button"
+                  role="radio"
+                  aria-checked={kind === k.kind}
+                  className={`${styles.kind} ${kind === k.kind ? styles.kindActive : ""}`}
+                  onClick={() => chooseKind(kind === k.kind ? null : k.kind)}
+                >
+                  {k.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {kind && (
+            <div key={kind} className={`${styles.field} ${chosen ? styles.appear : ""}`}>
+              <span className={styles.label}>
+                청중 <small>(선택)</small>
+              </span>
+              <AudienceChips usual={AUDIENCES[kind]} value={audience} onChange={setAudience} />
+            </div>
+          )}
+
+          {more && (
+            <div className={`${styles.field} ${chosen ? styles.appear : ""}`}>
+              <span className={styles.label}>
+                심사 기준 <small>(선택)</small>
+              </span>
+              <CriteriaField
+                files={criteriaFiles ?? []}
+                onFiles={setCriteriaFiles}
+                text={criteriaText}
+                onText={setCriteriaText}
+              />
+            </div>
+          )}
         </div>
 
         {error && <p className={styles.error}>{error}</p>}
@@ -225,6 +286,55 @@ export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
           </Button>
         </footer>
       </form>
+    </div>
+  );
+}
+
+/** Several may be chosen; 직접 입력 turns into a field, and what is typed becomes a chip. */
+function AudienceChips({ usual, value, onChange }: { usual: string[]; value: string[]; onChange: (next: string[]) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const keep = () => {
+    const name = typed?.trim();
+    if (name && !value.includes(name)) onChange([...value, name]);
+    setTyped(null);
+  };
+  return (
+    <div className={styles.kinds} role="group" aria-label="청중">
+      {[...usual, ...value.filter((v) => !usual.includes(v))].map((name) => {
+        const on = value.includes(name);
+        return (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={on}
+            className={`${styles.kind} ${on ? styles.kindActive : ""}`}
+            onClick={() => onChange(on ? value.filter((v) => v !== name) : [...value, name])}
+          >
+            {name}
+          </button>
+        );
+      })}
+      {typed === null ? (
+        <button type="button" className={styles.kind} onClick={() => setTyped("")}>
+          직접 입력
+        </button>
+      ) : (
+        <input
+          className={`${styles.kind} ${styles.customAudience}`}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          onBlur={keep}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+            e.preventDefault(); // not the whole form
+            keep();
+          }}
+          placeholder="예: 마케팅 실무자"
+          aria-label="청중 직접 입력"
+          maxLength={30}
+          autoFocus
+        />
+      )}
     </div>
   );
 }

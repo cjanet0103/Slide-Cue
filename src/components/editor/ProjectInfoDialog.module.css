@@ -20,6 +20,11 @@
   overflow: hidden;
 }
 
+/* One height from the start, so nothing jumps when more fields come in */
+.tall {
+  height: min(90vh, 820px);
+}
+
 .header {
   display: flex;
   align-items: center;
@@ -59,10 +64,11 @@
 
 .body {
   overflow-y: auto;
+  flex: 1;
   padding: var(--spacing-16) var(--spacing-32) var(--spacing-32);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-24);
+  gap: 28px;
 }
 
 .field {
@@ -72,9 +78,37 @@
 }
 
 .label {
-  font-size: var(--text-caption);
+  font-size: var(--text-body-s);
   font-weight: 600;
-  color: var(--ink-muted);
+  color: var(--color-on-surface);
+}
+
+.label small {
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--color-secondary);
+}
+
+/* What the chosen 발표 상황 brings: 청중, then 심사 기준 */
+.appear {
+  animation: appear 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.appear + .appear {
+  animation-delay: 80ms;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appear {
+    animation: none;
+  }
 }
 
 .input {
@@ -178,6 +212,20 @@
 .customTime input::-webkit-inner-spin-button {
   appearance: none;
   margin: 0;
+}
+
+.customAudience,
+.customAudience:hover {
+  width: 160px;
+  border-color: var(--ink);
+  outline: none;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: text;
+}
+
+.customAudience::placeholder {
+  color: var(--color-secondary);
 }
 
 .hint {

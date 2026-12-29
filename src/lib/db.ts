@@ -25,6 +25,10 @@ export interface Project {
   context?: PresentationContext;
   /** Month the talk is given, if chosen. Not indexed. */
   when?: Month;
+  /** Who listens (PRD 6단계). Not indexed. */
+  audience?: string[];
+  /** Judging criteria written by hand; pictures and PDFs of them are in `criteria`. Not indexed. */
+  criteriaText?: string;
   /** Folder it is kept in; missing = not in a folder. Not indexed. */
   folderId?: string;
   /** Last time it was opened (최근). Missing in decks not opened since this existed. Not indexed. */
@@ -82,6 +86,19 @@ export const CONTEXT_KINDS: { kind: ContextKind; label: string }[] = [
   { kind: "other", label: "기타" },
 ];
 
+/** Who usually listens, per kind (PRD 3단계). */
+export const AUDIENCES: Record<ContextKind, string[]> = {
+  class: ["교수", "학생"],
+  contest: ["심사위원"],
+  research: ["지도교수", "연구자", "논문 심사위원"],
+  activity: ["부원", "운영진"],
+  pitch: ["투자자", "평가위원"],
+  work: ["상사", "고객"],
+  interview: ["면접관"],
+  event: ["일반 청중"],
+  other: [],
+};
+
 export const contextLabel = (kind: ContextKind) => CONTEXT_KINDS.find((k) => k.kind === kind)?.label ?? "";
 
 /** Fields the presenter enters when registering a presentation (and can edit later). */
@@ -90,6 +107,10 @@ export interface ProjectInfo {
   context?: PresentationContext;
   when?: Month;
   targetSec?: number;
+  audience?: string[];
+  criteriaText?: string;
+  /** Missing = leave the stored ones as they are. */
+  criteriaFiles?: File[];
 }
 
 export type RunMode = "rehearsal" | "live";
@@ -121,6 +142,12 @@ export interface PdfFile {
   blob: Blob;
 }
 
+/** Pictures and PDFs of the judging criteria. They stay on this device until the presenter agrees to AI feedback. */
+export interface CriteriaFiles {
+  projectId: string;
+  files: File[];
+}
+
 export interface ScriptVersion {
   id: string;
   projectId: string;
@@ -139,6 +166,7 @@ class SlideCueDB extends Dexie {
   scriptVersions!: EntityTable<ScriptVersion, "id">;
   runs!: EntityTable<Run, "id">;
   folders!: EntityTable<Folder, "id">;
+  criteria!: EntityTable<CriteriaFiles, "projectId">;
 
   constructor() {
     super("slidecue");
@@ -154,6 +182,10 @@ class SlideCueDB extends Dexie {
     // v3 (first release, step 3): folders in 내 발표.
     this.version(3).stores({
       folders: "id, createdAt",
+    });
+    // v4 (first release, step 6): judging criteria.
+    this.version(4).stores({
+      criteria: "projectId",
     });
   }
 }
@@ -210,13 +242,16 @@ export function newId(): string {
 }
 
 export async function updateProjectInfo(projectId: string, info: ProjectInfo): Promise<void> {
-  await db.projects.update(projectId, {
-    name: info.name,
-    context: info.context,
-    when: info.when,
-    targetSec: info.targetSec,
-    updatedAt: Date.now(),
+  const { criteriaFiles, name, context, when, targetSec, audience, criteriaText } = info;
+  await db.transaction("rw", db.projects, db.criteria, async () => {
+    await db.projects.update(projectId, { name, context, when, targetSec, audience, criteriaText, updatedAt: Date.now() });
+    if (criteriaFiles?.length) await db.criteria.put({ projectId, files: criteriaFiles });
+    else if (criteriaFiles) await db.criteria.delete(projectId);
   });
+}
+
+export async function getCriteriaFiles(projectId: string): Promise<File[]> {
+  return (await db.criteria.get(projectId))?.files ?? [];
 }
 
 /** Opening a deck puts it first in 최근. */
@@ -226,7 +261,8 @@ export async function markOpened(projectId: string): Promise<void> {
 
 /** Deletes a deck with everything that belongs to it. */
 export async function deleteProject(projectId: string): Promise<void> {
-  await db.transaction("rw", db.projects, db.pdfs, db.scriptVersions, db.runs, async () => {
+  await db.transaction("rw", [db.projects, db.pdfs, db.scriptVersions, db.runs, db.criteria], async () => {
+    await db.criteria.delete(projectId);
     await db.runs.where("projectId").equals(projectId).delete();
     await db.scriptVersions.where("projectId").equals(projectId).delete();
     await db.pdfs.delete(projectId);
@@ -236,7 +272,7 @@ export async function deleteProject(projectId: string): Promise<void> {
 
 /** Several at once from 내 발표: all of it, or nothing if one fails. */
 export async function deleteItems(deckIds: string[], folderIds: string[]): Promise<void> {
-  await db.transaction("rw", [db.projects, db.pdfs, db.scriptVersions, db.runs, db.folders], async () => {
+  await db.transaction("rw", [db.projects, db.pdfs, db.scriptVersions, db.runs, db.folders, db.criteria], async () => {
     for (const id of deckIds) await deleteProject(id);
     for (const id of folderIds) await deleteFolder(id);
   });
@@ -286,7 +322,7 @@ export async function createProject(
   thumbnail?: string,
   folderId?: string,
 ): Promise<Project> {
-  const { name, context, when, targetSec } = info;
+  const { name, context, when, targetSec, audience, criteriaText, criteriaFiles } = info;
   const now = Date.now();
   const version: ScriptVersion = {
     id: newId(),
@@ -306,10 +342,13 @@ export async function createProject(
     context,
     when,
     targetSec,
+    audience,
+    criteriaText,
     folderId,
   };
   version.projectId = project.id;
-  await db.transaction("rw", db.projects, db.pdfs, db.scriptVersions, async () => {
+  await db.transaction("rw", db.projects, db.pdfs, db.scriptVersions, db.criteria, async () => {
+    if (criteriaFiles?.length) await db.criteria.add({ projectId: project.id, files: criteriaFiles });
     await db.projects.add(project);
     await db.pdfs.add({ projectId: project.id, blob: pdf });
     await db.scriptVersions.add(version);

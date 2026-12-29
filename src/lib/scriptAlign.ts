@@ -88,7 +88,7 @@ const NEW_LINE = 0.8;
 const LENGTH_WEIGHT = 0.35;
 const EMPTY_SLIDE = 2.5;
 /** Slides nobody reads out, so leaving them empty costs nothing. */
-const SILENT = /^\s*(참고\s*(문헌|자료)|출처|부록|references|appendix)/i;
+const SILENT = /^\s*[[(]?\s*(참고\s*(문헌|자료)|출처|부록|references|appendix)/i;
 /** A slide's start is unsure when moving it by a sentence scores nearly as well. */
 const UNSURE_MARGIN = 0.8;
 
@@ -251,7 +251,20 @@ export function moveSentences(slides: string[], marks: Mark[][], slide: number, 
   return { slides: parts.map((p) => p.text), marks: parts.map((p) => p.marks) };
 }
 
-export function splitWholeScript(text: string, slideTexts: string[]): SplitResult {
+/** `first`–`last`: only these slides get text (0 = the first); the others stay empty. */
+export function splitWholeScript(text: string, slideTexts: string[], first = 0, last = slideTexts.length - 1): SplitResult {
+  if (first > 0 || last < slideTexts.length - 1) {
+    // Slide numbers in the text count from the deck's first slide, unless they lead outside the chosen ones.
+    const byNumber = splitByMarkers(text, slideTexts.length);
+    if (byNumber?.every((s, i) => !s || (i >= first && i <= last)))
+      return { slides: byNumber.map(breakSentences), method: "markers", unsure: [] };
+    const part = splitWholeScript(text, slideTexts.slice(first, last + 1));
+    return {
+      ...part,
+      slides: slideTexts.map((_, i) => part.slides[i - first] ?? ""),
+      unsure: part.unsure.map((i) => i + first),
+    };
+  }
   const pageCount = slideTexts.length;
   const marked = splitByMarkers(text, pageCount);
   if (marked) return { slides: marked.map(breakSentences), method: "markers", unsure: [] };
