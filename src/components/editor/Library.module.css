@@ -10,12 +10,12 @@
   top: 0;
   z-index: 1;
   background: var(--canvas);
-  padding: var(--spacing-24) var(--edge) 0; /* the sidebar's .roomy keeps the logo level with this */
+  padding: var(--spacing-4) var(--edge) 0; /* the sidebar's .roomy keeps the logo level with this */
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  min-height: 88px;
+  min-height: 68px;
 }
 
 .heading {
@@ -233,7 +233,7 @@
   background: var(--canvas-soft);
   border-radius: var(--rounded-lg);
   padding: var(--spacing-16) var(--spacing-24);
-  margin-bottom: var(--spacing-32);
+  margin-bottom: var(--spacing-48); /* as between two rows of cards */
   font-size: var(--text-body-s);
   color: var(--ink-secondary);
 }
@@ -269,7 +269,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-xs);
-  margin-bottom: var(--spacing-32);
+  margin-bottom: var(--spacing-48); /* as between two rows of cards */
 }
 
 .kind {
@@ -321,24 +321,28 @@
   width: 100%;
 }
 
+/* The button is bare and its face is a .cover, like every other tile: Safari made a button with its own
+   padding and aspect-ratio about 7px shorter than the covers beside it. */
 .newCard {
+  display: block;
   width: 100%;
-  aspect-ratio: 16 / 10; /* the same box as a slide cover or a folder */
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-xs);
-  border: 1px solid var(--hairline);
-  border-radius: var(--rounded-lg);
-  background: var(--canvas-soft);
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink-secondary);
-  font-size: var(--text-body-m);
   cursor: pointer;
+}
+
+.newCard .newFace {
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-bottom: 0;
+  color: inherit;
+  font-size: var(--text-body-m);
   transition: background-color 120ms ease;
 }
 
-.newCard:hover:not(:disabled) {
+.newCard:hover:not(:disabled) .newFace {
   background: var(--color-raised-hover);
 }
 
@@ -361,8 +365,8 @@
 
 .cover {
   width: 100%;
-  aspect-ratio: 16 / 10;
-  border: 1px solid var(--hairline);
+  position: relative;
+  aspect-ratio: 16 / 9;
   border-radius: var(--rounded-lg);
   overflow: hidden;
   background: var(--canvas-soft);
@@ -374,6 +378,15 @@
   transition: box-shadow 120ms ease;
 }
 
+/* The edge lies over the slide, so it takes nothing off the 16:9. */
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--hairline);
+  border-radius: inherit;
+}
+
 .card:hover .cover {
   box-shadow: var(--shadow-1);
 }
@@ -381,27 +394,64 @@
 .cover img {
   width: 100%;
   height: 100%;
-  object-fit: cover; /* fills the card; a 16:9 slide loses 5% on each side */
-  object-position: top;
+  object-fit: contain; /* the whole slide, never cut */
 }
 
-/* The tile itself is the folder: no box around it. */
+/* The tile itself is the folder: no box around it, and the tab reaches above it. */
 .card .folder,
 .card:hover .folder {
-  border: 0;
+  overflow: visible;
   border-radius: 0;
   background: none;
   box-shadow: none;
 }
 
+.card .folder::after {
+  content: none;
+}
+
 .folderArt {
+  position: absolute; /* or the tab would make its tile taller than the slides */
+  inset: auto 0 0;
   width: 100%;
-  height: 100%;
+  height: auto;
+  border-radius: 0 0 var(--rounded-lg) var(--rounded-lg);
   transition: filter 120ms ease;
 }
 
 .card:hover .folderArt {
   filter: brightness(1.05);
+}
+
+/* The folder opens a little as the pointer comes near: from 20px away, half the gap between cards. */
+.folderItem::before {
+  content: "";
+  position: absolute;
+  inset: -20px;
+}
+
+.folder {
+  container-type: inline-size; /* cqw: the same tilt at every card size */
+}
+
+.folderCover,
+.folderPaper {
+  transition: transform 260ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.folderCover {
+  transform: perspective(450cqw) rotateX(0deg);
+  transform-origin: bottom;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .folderItem:hover .folderCover {
+    transform: perspective(450cqw) rotateX(-32deg);
+  }
+
+  .folderItem:hover .folderPaper {
+    transform: translateY(-6px);
+  }
 }
 
 .folderPaper {
@@ -492,7 +542,11 @@
   bottom: calc(50% - 16px);
 }
 
-.list .newCard {
+.list .folderArt {
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.list .newCard .newFace {
   flex-direction: row;
   aspect-ratio: auto;
   height: 76px;

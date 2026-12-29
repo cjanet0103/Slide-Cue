@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { fromRuns, toRuns, type Mark, type MarkStyle, type StyledRun } from "@/lib/marks";
 import { breakSentences } from "@/lib/scriptSegments";
 import { BoldIcon, ItalicIcon, PencilIcon, UnderlineIcon } from "@/components/ui/Icons";
+import { ShortCaret } from "./ShortCaret";
 import styles from "./ScriptField.module.css";
 
 export const STYLE_BUTTONS = [
@@ -138,6 +139,7 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
           }
         }}
       />
+      <ShortCaret fieldRef={fieldRef} />
       <PencilIcon width={16} height={16} className={styles.pencil} />
       {toolbar && (
         <div

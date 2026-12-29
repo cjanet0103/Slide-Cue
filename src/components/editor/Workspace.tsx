@@ -751,7 +751,6 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                 onStart={startRehearsal}
                 secondScreen={audience.secondScreen}
                 onPrepareAudience={() => void audience.prepare()}
-                variant="fab"
               />
             )}
           </div>

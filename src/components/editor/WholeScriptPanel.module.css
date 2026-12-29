@@ -140,34 +140,64 @@
 }
 
 /* In the margin under the slide number, so the text is never covered */
-.arrows {
+.handle {
   position: absolute;
-  right: 100%;
-  display: flex;
-  justify-content: flex-end;
-  width: calc(36px + var(--space-sm));
-  padding-right: 13px; /* clear of the tint */
-}
-
-.arrows button {
+  right: calc(100% + 13px); /* clear of the tint */
   display: grid;
   place-items: center;
-  width: 19px;
+  width: 24px;
   height: 24px;
   padding: 0;
   border: 0;
   border-radius: 4px;
   background: transparent;
   color: var(--color-disabled);
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
 }
 
-.arrows button + button {
-  margin-left: -3px;
-}
-
-.arrows button:hover {
+.handle:hover,
+.dragging .handle {
+  background: var(--color-raised);
   color: var(--color-on-surface);
+}
+
+.dragging,
+.dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* Where the held sentence would go */
+.drop {
+  position: absolute;
+  z-index: 1;
+  left: -8px;
+  right: -8px;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: var(--color-primary);
+  pointer-events: none;
+}
+
+.ghost {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  max-width: 360px;
+  padding: var(--spacing-8) var(--spacing-12);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-body-s);
+  color: var(--color-on-surface);
+  pointer-events: none;
 }
 
 /* One quiet bar, icons only */

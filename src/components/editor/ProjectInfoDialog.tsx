@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { CONTEXT_KINDS, type ContextKind, type Project, type ProjectInfo } from "@/lib/db";
 import { openPdf, renderThumbnail } from "@/lib/pdf";
 import { Button } from "@/components/ui/Button";
-import { FileIcon, UploadIcon } from "@/components/ui/Icons";
 import { MonthPicker } from "./MonthPicker";
+import { PdfDrop, type PdfPick } from "./PdfDrop";
 import styles from "./ProjectInfoDialog.module.css";
 
 const MINUTES = [5, 7, 10, 12, 15, 20];
@@ -26,13 +26,14 @@ interface Props {
 
 /** Register a presentation (title, situation, PDF, target time), or edit those details later. */
 export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
-  const fileInput = useRef<HTMLInputElement>(null);
+  const picks = useRef(0);
   const [name, setName] = useState(project?.name ?? "");
   const [kind, setKind] = useState<ContextKind | null>(project?.context?.kind ?? null);
   const [minutes, setMinutes] = useState(project?.targetSec ? String(project.targetSec / 60) : "");
   const [customTime, setCustomTime] = useState(minutes !== "" && !MINUTES.includes(Number(minutes)));
   const [when, setWhen] = useState(project?.when ?? "");
   const [pdf, setPdf] = useState<PickedPdf | null>(null);
+  const [pick, setPick] = useState<PdfPick | null>(null);
   const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,27 +44,31 @@ export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const pickFile = async (file: File | undefined) => {
-    if (!file) return;
+  const pickFile = async (file: File) => {
+    const started = { id: ++picks.current, name: file.name };
     setError(null);
+    setPdf(null);
+    setPick({ ...started, progress: 0.4 }); // the steps to come: open, then draw the cover
     setReading(true);
     try {
       const doc = await openPdf(file);
       try {
         if (doc.numPages < 1) throw new Error("empty");
+        setPick({ ...started, progress: 0.8 });
         const thumbnail = await renderThumbnail(doc);
-        setPdf({ file, pageCount: doc.numPages, thumbnail });
+        const pageCount = doc.numPages;
+        setPdf({ file, pageCount, thumbnail });
+        setPick({ ...started, progress: 1, pageCount, thumbnail });
         // Reading takes a moment: keep a title typed meanwhile.
         setName((typed) => (typed.trim() ? typed : file.name.replace(/\.pdf$/i, "")));
       } finally {
         await doc.destroy();
       }
     } catch {
-      setPdf(null);
+      setPick(null);
       setError("PDF를 열 수 없어요. 한 장 이상인 PDF 파일을 다시 선택해 주세요.");
     } finally {
       setReading(false);
-      if (fileInput.current) fileInput.current.value = "";
     }
   };
 
@@ -93,6 +98,9 @@ export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
   return (
     <div
       className={styles.overlay}
+      // A file let go beside the zone must not open in place of the app.
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => e.preventDefault()}
       // With the calendar open, a click outside closes only the calendar.
       onMouseDown={(e) => e.target === e.currentTarget && !document.querySelector(":popover-open") && onClose()}
     >
@@ -111,40 +119,7 @@ export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
           {!project && (
             <div className={styles.field}>
               <span className={styles.label}>발표 자료</span>
-              <input
-                ref={fileInput}
-                type="file"
-                accept="application/pdf,.pdf"
-                className="visually-hidden"
-                onChange={(e) => pickFile(e.target.files?.[0])}
-                aria-label="발표 PDF 선택"
-              />
-              <button type="button" className={styles.drop} onClick={() => fileInput.current?.click()} disabled={reading}>
-                {pdf ? (
-                  <>
-                    {pdf.thumbnail ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- local data URL
-                      <img src={pdf.thumbnail} alt="" className={styles.dropThumb} />
-                    ) : (
-                      <FileIcon width={28} height={28} />
-                    )}
-                    <span className={styles.dropText}>
-                      <strong>{pdf.file.name}</strong>
-                      <span>{pdf.pageCount}장 · 눌러서 다른 파일 선택</span>
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className={styles.dropIcon}>
-                      <UploadIcon width={22} height={22} />
-                    </span>
-                    <span className={styles.dropText}>
-                      <strong>{reading ? "PDF 여는 중…" : "PDF 선택"}</strong>
-                      <span>PowerPoint 파일은 PDF로 저장한 뒤 올려 주세요</span>
-                    </span>
-                  </>
-                )}
-              </button>
+              <PdfDrop pick={pick} busy={reading} onFile={(file) => void pickFile(file)} />
             </div>
           )}
 

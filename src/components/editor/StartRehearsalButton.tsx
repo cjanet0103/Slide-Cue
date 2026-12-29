@@ -5,7 +5,6 @@ import type { Lang } from "@/lib/matching";
 import { checkOnDevice, installOnDevice, usesLocal, type OnDeviceSupport } from "@/lib/speech";
 import { readSwitch, useLangPref, useSwitchPref, writeSwitch } from "@/lib/prefs";
 import { prepareSemantic } from "@/lib/semantic";
-import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MicIcon, PlayFromHereIcon, PlayIcon } from "@/components/ui/Icons";
 import { CopyAddressButton } from "./CopyAddressButton";
@@ -31,8 +30,6 @@ interface Props {
   secondScreen?: boolean;
   /** Ask for screen-placement permission ahead of the start click. */
   onPrepareAudience?: () => void;
-  /** "fab": the round mic button in the bottom-right corner; its menu opens upward. */
-  variant?: "pill" | "fab";
 }
 
 type Support = OnDeviceSupport | "checking" | "installing" | "install-failed";
@@ -50,6 +47,7 @@ const SUPPORT_TEXT: Record<Support, string> = {
 
 /**
  * 연습 시작: choose where to start, and whether to follow the script by voice.
+ * The round mic button itself grows into the menu (SEEUN's "dropdown menu morph").
  * Speech is recognized on this device only (PRD §4.3); otherwise rehearsal runs manually.
  */
 export function StartRehearsalButton({
@@ -58,7 +56,6 @@ export function StartRehearsalButton({
   onStart,
   secondScreen = false,
   onPrepareAudience,
-  variant = "pill",
 }: Props) {
   const [open, setOpen] = useState(false);
   const audiencePref = useSwitchPref("audience");
@@ -74,15 +71,35 @@ export function StartRehearsalButton({
   const [justInstalled, setJustInstalled] = useState(false);
   const [installPct, setInstallPct] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const morphRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const trackingUsable = support === "available";
   const trackingOn = trackingPref && trackingUsable;
 
+  // The size to grow to: its lines change with the language pack and the projector.
+  useEffect(() => {
+    const menu = menuRef.current;
+    if (!menu) return;
+    const observer = new ResizeObserver(() =>
+      morphRef.current?.style.setProperty("--open-height", `${menu.offsetHeight}px`),
+    );
+    observer.observe(menu);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     if (!open) return;
+    // The button is gone while the menu is there, so the keyboard goes on in the menu.
+    menuRef.current?.querySelector("button")?.focus({ preventScroll: true });
     const onDown = (e: MouseEvent) => {
       if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      buttonRef.current?.focus({ preventScroll: true });
+    };
     window.addEventListener("mousedown", onDown);
     window.addEventListener("keydown", onKey);
     return () => {
@@ -100,12 +117,12 @@ export function StartRehearsalButton({
     });
   };
 
-  const toggleMenu = () => {
-    if (!open && support !== "installing") check(lang);
+  const openMenu = () => {
+    if (support !== "installing") check(lang);
     // Ask for screen permission now (a click), so the start click opens the window at once.
-    if (!open && audienceOn) onPrepareAudience?.();
+    if (audienceOn) onPrepareAudience?.();
     setJustInstalled(false);
-    setOpen(!open);
+    setOpen(true);
   };
 
   const chooseLang = (l: Lang) => {
@@ -145,27 +162,12 @@ export function StartRehearsalButton({
 
   return (
     <div ref={wrapRef} className={styles.wrap}>
-      {variant === "fab" ? (
-        <button
-          type="button"
-          className={styles.fab}
-          onClick={toggleMenu}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          aria-label="연습 시작"
-          title="연습 시작"
-        >
-          <MicIcon width={22} height={22} />
-        </button>
-      ) : (
-        <Button variant="primary" onClick={toggleMenu} aria-haspopup="menu" aria-expanded={open}>
-          <MicIcon width={18} height={18} />
-          연습 시작
-        </Button>
-      )}
-
-      {open && (
-        <div className={`${styles.menu} ${variant === "fab" ? styles.menuUp : ""}`} role="menu" aria-label="연습 시작 설정">
+      <div
+        ref={morphRef}
+        className={styles.morph}
+        data-open={open}
+      >
+        <div ref={menuRef} className={styles.menu} role="menu" aria-label="연습 시작 설정" inert={!open}>
           {/* What the menu is for: two buttons, one above the other. Everything below only sets how. */}
           <div className={styles.starts}>
             <button type="button" role="menuitem" className={`${styles.start} ${styles.startMain}`} onClick={() => start(0)}>
@@ -273,9 +275,22 @@ export function StartRehearsalButton({
               </button>
             </div>
           )}
-
         </div>
-      )}
+        <button
+          ref={buttonRef}
+          type="button"
+          className={styles.fab}
+          onClick={openMenu}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-label="연습 시작"
+          title="연습 시작"
+          aria-hidden={open}
+          tabIndex={open ? -1 : 0}
+        >
+          <MicIcon width={22} height={22} />
+        </button>
+      </div>
 
       {asking && (
         <ConfirmDialog

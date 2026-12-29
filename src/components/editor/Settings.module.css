@@ -16,9 +16,9 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  min-height: 88px;
+  min-height: 68px;
   margin-bottom: 0;
-  padding-top: var(--spacing-24); /* level with the logo, as in 내 발표 */
+  padding-top: var(--spacing-4); /* level with the logo, as in 내 발표 */
 }
 
 .back {

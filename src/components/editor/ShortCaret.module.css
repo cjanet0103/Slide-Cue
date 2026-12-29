@@ -1,0 +1,19 @@
+.caret {
+  position: absolute;
+  z-index: 1;
+  width: 1.5px;
+  margin-left: -0.5px;
+  background: var(--color-on-surface);
+  pointer-events: none;
+  animation: blink 1.1s step-end infinite;
+}
+
+.caret[hidden] {
+  display: none;
+}
+
+@keyframes blink {
+  55% {
+    opacity: 0;
+  }
+}

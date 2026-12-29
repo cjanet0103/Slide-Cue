@@ -217,18 +217,6 @@ export const ArrowLeftIcon = (p: P) => (
   </svg>
 );
 
-export const ArrowUpIcon = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M12 20V4M7 9l5-5 5 5" />
-  </svg>
-);
-
-export const ArrowDownIcon = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M12 4v16M7 15l5 5 5-5" />
-  </svg>
-);
-
 export const UndoIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M8 5 4 9l4 4M4 9h11a5 5 0 0 1 0 10H8" />
@@ -272,6 +260,13 @@ export const ProjectorIcon = (p: P) => (
   <svg {...base(p)}>
     <rect x="3" y="4" width="18" height="12" rx="2" />
     <path d="M12 16v4M8 20h8" />
+  </svg>
+);
+
+/** Six dots: the handle something is dragged by. */
+export const GripIcon = (p: P) => (
+  <svg {...base(p)} stroke="none">
+    {[5.5, 12, 18.5].flatMap((y) => [8.5, 15.5].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" fill="currentColor" />))}
   </svg>
 );
 

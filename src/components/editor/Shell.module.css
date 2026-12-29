@@ -24,7 +24,7 @@
 
 /* Beside 내 발표, whose title has more room above it than a deck's top bar */
 .roomy {
-  padding-top: 38px;
+  padding-top: 18px;
 }
 
 .sidebarTop {
@@ -104,6 +104,59 @@
 .navItem:disabled {
   opacity: 0.6;
   cursor: progress;
+}
+
+/* A deck or folder in the lists, with its ⋯ over the right end */
+.row {
+  position: relative;
+}
+
+.row .navItem {
+  padding-right: 40px;
+}
+
+.more {
+  position: absolute;
+  inset: 0 var(--spacing-4) 0 auto;
+  display: flex; /* no transform here: the floating menu is placed by the window */
+  align-items: center;
+}
+
+.moreBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+/* The row under the pointer is a grey block, and only it shows its ⋮ */
+.row:hover .navItem {
+  background: var(--color-raised);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .moreBtn {
+    opacity: 0;
+  }
+
+  .row:hover .moreBtn,
+  .moreBtn:focus-visible,
+  .moreBtn[aria-expanded="true"] {
+    opacity: 1;
+  }
+}
+
+.moreBtn:hover,
+.moreBtn[aria-expanded="true"] {
+  background: var(--color-raised-hover);
+  color: var(--ink);
 }
 
 .navItemActive {

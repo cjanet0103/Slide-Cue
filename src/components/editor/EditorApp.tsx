@@ -5,13 +5,15 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import { authClient } from "@/lib/authClient";
-import { createFolder, createProject, db, markOpened, type Folder, type Project } from "@/lib/db";
+import { createFolder, createProject, db, deleteFolder, deleteProject, markOpened, setStarred, type Folder, type Project } from "@/lib/db";
 import { byRecent, starred } from "@/lib/library";
 import { offerSample } from "@/lib/sample";
-import { FileIcon, FolderIcon, FolderOpenIcon, HomeIcon, PlusIcon, SidebarIcon } from "@/components/ui/Icons";
+import { FileIcon, FolderIcon, FolderOpenIcon, HomeIcon, MoreIcon, PlusIcon, SidebarIcon, TrashIcon } from "@/components/ui/Icons";
+import { Menu, MenuItem } from "@/components/ui/Menu";
 import { Account } from "./Account";
+import { DeleteDialog } from "./DeleteDialog";
 import { FolderDialog } from "./FolderDialog";
-import { Library } from "./Library";
+import { Library, StarItem } from "./Library";
 import { LoginDialog } from "./LoginDialog";
 import { NewMenu } from "./NewMenu";
 import { useTheme } from "@/lib/prefs";
@@ -40,6 +42,8 @@ export function EditorApp() {
   const [askLogin, setAskLogin] = useState<"upload" | "only" | null>(null);
   /** Folders opened or closed by hand in the menu; the rest are open while they, or a deck in them, are on the screen. */
   const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
+  const [deleting, setDeleting] = useState<Project | Folder | null>(null);
+  const [deleteFailed, setDeleteFailed] = useState(false);
   const [collapsedByUser, setCollapsedByUser] = useState<boolean | null>(null);
 
   const projects = useLiveQuery(() => db.projects.toArray().then((all) => all.sort(byRecent)), []);
@@ -90,8 +94,39 @@ export function EditorApp() {
     if (go) goLibrary(id);
   };
 
+  const remove = async (item: Project | Folder) => {
+    setDeleting(null);
+    setDeleteFailed(false);
+    // Leave it first, so nothing on the screen still writes to it.
+    if (item.id === deckId) goLibrary((item as Project).folderId);
+    if (item.id === params.get("folder")) goLibrary();
+    try {
+      await ("pageCount" in item ? deleteProject(item.id) : deleteFolder(item.id));
+    } catch {
+      setDeleteFailed(true);
+    }
+  };
+
+  const more = (item: Project | Folder) => (
+    <Menu
+      floating
+      label={`${item.name} 더보기`}
+      className={styles.more}
+      buttonClassName={styles.moreBtn}
+      button={<MoreIcon width={17} height={17} />}
+    >
+      <StarItem
+        on={!!item.starredAt}
+        onToggle={(on) => void setStarred(item, on)}
+      />
+      <MenuItem icon={<TrashIcon width={16} height={16} />} onClick={() => setDeleting(item)}>
+        삭제
+      </MenuItem>
+    </Menu>
+  );
+
   const deckItem = (p: Project) => (
-    <li key={p.id}>
+    <li key={p.id} className={styles.row}>
       <button
         type="button"
         className={`${styles.navItem} ${p.id === openId ? styles.navItemActive : ""}`}
@@ -101,6 +136,7 @@ export function EditorApp() {
         <FileIcon />
         <span className={styles.label}>{p.name}</span>
       </button>
+      {more(p)}
     </li>
   );
 
@@ -109,16 +145,19 @@ export function EditorApp() {
     const inside = (projects ?? []).filter((p) => p.folderId === f.id);
     return (
       <li key={f.id}>
-        <button
-          type="button"
-          className={`${styles.navItem} ${folder?.id === f.id ? styles.navItemActive : ""}`}
-          onClick={() => pressFolder(f.id)}
-          aria-expanded={open}
-          aria-current={folder?.id === f.id ? "page" : undefined}
-        >
-          {open ? <FolderOpenIcon /> : <FolderIcon />}
-          <span className={styles.label}>{f.name}</span>
-        </button>
+        <div className={styles.row}>
+          <button
+            type="button"
+            className={`${styles.navItem} ${folder?.id === f.id ? styles.navItemActive : ""}`}
+            onClick={() => pressFolder(f.id)}
+            aria-expanded={open}
+            aria-current={folder?.id === f.id ? "page" : undefined}
+          >
+            {open ? <FolderOpenIcon /> : <FolderIcon />}
+            <span className={styles.label}>{f.name}</span>
+          </button>
+          {more(f)}
+        </div>
         {open && (
           <ul className={styles.inFolder}>
             {inside.length > 0 ? inside.map(deckItem) : <li className={styles.emptyFolder}>비어 있어요</li>}
@@ -221,6 +260,11 @@ export function EditorApp() {
       </aside>
 
       <main className={styles.content}>
+        {deleteFailed && (
+          <p className={styles.errorBar} role="alert">
+            삭제하지 못했어요. 다시 시도해 주세요.
+          </p>
+        )}
         {projects === undefined || folders === undefined ? null : inSettings ? (
           <Settings
             onBack={() => (deckId ? openProject(deckId) : goLibrary(params.get("folder") ?? undefined))}
@@ -242,6 +286,9 @@ export function EditorApp() {
         )}
       </main>
 
+      {deleting && (
+        <DeleteDialog item={deleting} onConfirm={() => void remove(deleting)} onCancel={() => setDeleting(null)} />
+      )}
       {(askLogin || loginFailed) && (
         <LoginDialog
           backTo={here}

@@ -47,6 +47,7 @@ import {
 import { Menu, MenuItem } from "@/components/ui/Menu";
 import { unsupportedReason } from "@/lib/speech";
 import { CopyAddressButton } from "./CopyAddressButton";
+import { DeleteDialog } from "./DeleteDialog";
 import { FolderDialog } from "./FolderDialog";
 import { NewMenu } from "./NewMenu";
 import { ProjectInfoDialog } from "./ProjectInfoDialog";
@@ -134,20 +135,25 @@ function Cover({ project }: { project: Project }) {
   );
 }
 
-/** A paper file folder that fills the whole 16:10 tile: a tab at the top right, and the sheet inside showing where the front is cut away. */
+/** A paper file folder: its body is the tile, exactly a 16:9 slide; only the tab at the top right stands out above it, and the sheet inside showing where the front is cut away. */
 function FolderArt() {
   return (
-    <svg viewBox="0 0 480 300" className={styles.folderArt} aria-hidden="true">
-      <path
-        className={styles.folderBack}
-        d="M0 36L9 22Q12 17 18 17H299C312 17 310 0 323 0H453Q460 0 464 6L473 19Q480 24 480 32V90H0Z"
-      />
-      <path className={styles.folderPaper} d="M300 32H472Q477 32 477 37V100H300Z" />
-      <path
-        className={styles.folderFront}
-        d="M0 46L9 32Q12 27 18 27H299C312 27 310 47 323 47H453Q460 47 464 53L473 66Q480 71 480 79V292Q480 300 472 300H8Q0 300 0 292Z"
-      />
-    </svg>
+    // Two pictures, so the front can tip forward on its own
+    <>
+      <svg viewBox="0 -18 480 288" className={styles.folderArt} aria-hidden="true">
+        <path
+          className={styles.folderBack}
+          d="M0 29Q0 0 29 0H299C312 0 310 -18 323 -18H451Q480 -18 480 11V270H0Z"
+        />
+        <path className={styles.folderPaper} d="M14 42Q14 14 42 14H448Q476 14 476 42V200H14Z" />
+      </svg>
+      <svg viewBox="0 -18 480 288" className={`${styles.folderArt} ${styles.folderCover}`} aria-hidden="true">
+        <path
+          className={styles.folderFront}
+          d="M0 39Q0 10 29 10H299C312 10 310 30 323 30H451Q480 30 480 59V270H0Z"
+        />
+      </svg>
+    </>
   );
 }
 
@@ -249,10 +255,10 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
   };
 
   const plus = (
-    <>
+    <span className={`${styles.cover} ${styles.newFace}`}>
       <PlusIcon width={28} height={28} />
       <span>새로 만들기</span>
-    </>
+    </span>
   );
 
   return (
@@ -377,7 +383,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
             </li>
           )}
           {shownFolders.map((f) => (
-            <li key={f.id} className={styles.deck}>
+            <li key={f.id} className={`${styles.deck} ${styles.folderItem}`}>
               <button {...cardProps(f.id, () => onOpenFolder(f.id))}>
                 {mark}
                 <span className={`${styles.cover} ${styles.folder}`}>
@@ -559,30 +565,18 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
         />
       )}
       {dialog?.type === "deleteDeck" && (
-        <ConfirmDialog
-          title="발표를 삭제하시겠어요?"
-          confirmLabel="삭제하기"
-          danger
+        <DeleteDialog
+          item={dialog.deck}
           onConfirm={() => void run(deleteProject(dialog.deck.id))}
           onCancel={() => setDialog(null)}
-        >
-          <p>
-            <strong>{dialog.deck.name}</strong>의 대본과 연습 기록도 함께 사라져요. 되돌릴 수 없어요.
-          </p>
-        </ConfirmDialog>
+        />
       )}
       {dialog?.type === "deleteFolder" && (
-        <ConfirmDialog
-          title="폴더를 삭제하시겠어요?"
-          confirmLabel="삭제하기"
-          danger
+        <DeleteDialog
+          item={dialog.folder}
           onConfirm={() => void run(deleteFolder(dialog.folder.id))}
           onCancel={() => setDialog(null)}
-        >
-          <p>
-            <strong>{dialog.folder.name}</strong> 폴더만 지워져요. 안에 있는 발표는 내 발표로 나와요.
-          </p>
-        </ConfirmDialog>
+        />
       )}
     </div>
   );
@@ -643,7 +637,7 @@ function FolderChoices({
 }
 
 /** 즐겨찾기, first in the ⋮ of decks and folders; the star is filled once it is one. */
-function StarItem({ on, onToggle }: { on: boolean; onToggle: (on: boolean) => void }) {
+export function StarItem({ on, onToggle }: { on: boolean; onToggle: (on: boolean) => void }) {
   return (
     <MenuItem
       icon={<StarIcon width={16} height={16} fill={on ? "currentColor" : "none"} />}

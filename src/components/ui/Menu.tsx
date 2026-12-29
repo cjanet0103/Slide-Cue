@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type CSSProperties, type ReactNode } from "react";
 import { CheckIcon, MoreIcon } from "./Icons";
 import styles from "./Menu.module.css";
 
@@ -15,11 +15,14 @@ interface Props {
   button?: ReactNode;
   /** For a main action: as wide as its button, text in body size. */
   large?: boolean;
+  /** Inside a list that scrolls: laid over the page, so the list doesn't cut it off. */
+  floating?: boolean;
 }
 
 /** A button (⋮) with a small white menu under it. Escape or a click elsewhere closes it. */
-export function Menu({ label, children, className = "", buttonClassName = styles.more, button, large = false }: Props) {
+export function Menu({ label, children, className = "", buttonClassName = styles.more, button, large = false, floating = false }: Props) {
   const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState<CSSProperties>();
   const wrap = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -32,11 +35,33 @@ export function Menu({ label, children, className = "", buttonClassName = styles
     };
     window.addEventListener("mousedown", onDown);
     window.addEventListener("keydown", onKey);
+    // A floating menu would stay behind while its button scrolls away.
+    const onScroll = () => setOpen(false);
+    if (floating) {
+      window.addEventListener("scroll", onScroll, true);
+      window.addEventListener("resize", onScroll);
+    }
     return () => {
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onScroll);
     };
-  }, [open]);
+  }, [open, floating]);
+
+  const press = (button: HTMLElement) => {
+    if (floating && !open) {
+      const { top, bottom, left } = button.getBoundingClientRect();
+      const up = window.innerHeight - bottom < 160;
+      setPlace({
+        position: "fixed",
+        left,
+        right: "auto",
+        ...(up ? { top: "auto", bottom: window.innerHeight - top + 4 } : { top: bottom + 4 }),
+      });
+    }
+    setOpen(!open);
+  };
 
   return (
     // Keep the focus where it was: with it in here, the script list stops following the slide.
@@ -44,7 +69,7 @@ export function Menu({ label, children, className = "", buttonClassName = styles
       <button
         type="button"
         className={buttonClassName}
-        onClick={() => setOpen(!open)}
+        onClick={(e) => press(e.currentTarget)}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -54,6 +79,7 @@ export function Menu({ label, children, className = "", buttonClassName = styles
       {open && (
         <div
           className={`${styles.menu} ${large ? styles.large : ""}`}
+          style={floating ? place : undefined}
           role="menu"
           aria-label={label}
           onClick={() => setOpen(false)}
