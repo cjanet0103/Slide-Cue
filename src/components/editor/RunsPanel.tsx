@@ -15,9 +15,6 @@ interface Props {
   selectedRunId: string | null;
   onSelect: (runId: string) => void;
   onFocusSlide: (index: number) => void;
-  /** Sentences whose wording has settled (PRD F2): one line on top, linking to the script tab. */
-  suggestionCount?: number;
-  onShowSuggestions?: () => void;
 }
 
 const dateFmt = new Intl.DateTimeFormat("ko-KR", {
@@ -32,15 +29,7 @@ const dateFmt = new Intl.DateTimeFormat("ko-KR", {
  * 연습 기록: the current run on top (회차 · date · total, memo and trash icons,
  * results, slide times); the other runs listed below as toggle rows that open in place.
  */
-export function RunsPanel({
-  projectId,
-  titles,
-  selectedRunId,
-  onSelect,
-  onFocusSlide,
-  suggestionCount = 0,
-  onShowSuggestions,
-}: Props) {
+export function RunsPanel({ projectId, titles, selectedRunId, onSelect, onFocusSlide }: Props) {
   const runs = useLiveQuery(() => listRuns(projectId), [projectId]);
   const [openRuns, setOpenRuns] = useState<Set<string>>(new Set());
 
@@ -80,13 +69,6 @@ export function RunsPanel({
 
   return (
     <div className={styles.panel}>
-      {suggestionCount > 0 && (
-        <button type="button" className={styles.settled} onClick={onShowSuggestions}>
-          <span className={styles.settledDot} aria-hidden="true" />
-          말투가 자리 잡은 문장 {suggestionCount}개
-          <span className={styles.settledLink}>대본에서 보기</span>
-        </button>
-      )}
       {/* The current run: 회차 · date ........ total ⋮ (memo under it) */}
       <div className={styles.headBlock}>
         <div className={styles.head}>

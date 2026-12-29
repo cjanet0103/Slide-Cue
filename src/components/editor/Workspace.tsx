@@ -595,11 +595,6 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
               selectedRunId={selectedRunId}
               onSelect={setSelectedRunId}
               onFocusSlide={setCurrent}
-              suggestionCount={suggestions.length}
-              onShowSuggestions={() => {
-                setMode("slides");
-                if (suggestions[0]) setCurrent(suggestions[0].slide);
-              }}
             />
           ) : (
             <>
