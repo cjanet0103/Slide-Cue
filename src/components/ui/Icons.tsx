@@ -216,6 +216,17 @@ export const CheckIcon = (p: P) => (
   </svg>
 );
 
+export const UserIcon = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 20a8 8 0 0 1 16 0" />
+  </svg>
+);
+export const LogoutIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h11M17 8l4 4-4 4" />
+  </svg>
+);
 export const TrashIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />

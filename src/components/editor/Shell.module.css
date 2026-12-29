@@ -135,6 +135,18 @@
   overflow-y: auto;
 }
 
+/* At the foot; its menu opens upwards */
+.account {
+  margin-top: auto;
+}
+
+.account [role="menu"] {
+  top: auto;
+  bottom: calc(100% + 4px);
+  right: auto;
+  left: 0;
+}
+
 /* Content */
 .content {
   min-width: 0;

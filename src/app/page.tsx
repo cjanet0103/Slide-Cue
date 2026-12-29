@@ -19,7 +19,7 @@ import styles from "@/components/public/Public.module.css";
 export const metadata: Metadata = {
   title: "SlideCue · 슬라이드별 시간과 대본을 함께 연습하는 발표 연습",
   description:
-    "발표 PDF와 대본을 올리고 소리 내어 연습하세요. 슬라이드마다 걸린 시간을 회차별로 비교하고, 말하는 구절을 대본에서 따라가며, 실제로 말한 표현으로 대본을 다듬어요. 로그인 없이 브라우저에서 바로.",
+    "발표 PDF와 대본을 올리고 소리 내어 연습하세요. 슬라이드마다 걸린 시간을 회차별로 비교하고, 말하는 구절을 대본에서 따라가며, 실제로 말한 표현으로 대본을 다듬어요. 예시 발표는 로그인 없이 바로 써 볼 수 있어요.",
   alternates: { canonical: "/" },
 };
 
@@ -228,7 +228,7 @@ export default function Home() {
             </span>
             <div className={styles.bandWords}>
               <h2 className={styles.bandTitle}>자료는 이 브라우저에만 저장돼요</h2>
-              <p className={styles.bandText}>PDF와 대본, 연습 기록은 서버로 보내지 않아요. 말소리는 기기 안에서 인식하고, 동의했을 때만 Google 서버로 보내요.</p>
+              <p className={styles.bandText}>PDF와 대본, 연습 기록은 서버로 보내지 않아요. 말소리도 기기 안에서만 인식해요.</p>
             </div>
             <Link href="/app" className={styles.primary}>
               내 자료로 연습하기

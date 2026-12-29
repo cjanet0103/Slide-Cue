@@ -9,5 +9,9 @@ export const IS_PREVIEW = process.env.VERCEL_ENV === "preview";
 
 export const SITE_NAME = "SlideCue";
 
+/** Who runs the service, named in the terms and the privacy policy. Set in Vercel, so no address sits in the public repository. */
+export const OPERATOR = process.env.OPERATOR_NAME ?? "(출시 전에 채워요)";
+export const CONTACT_EMAIL = process.env.CONTACT_EMAIL ?? "(출시 전에 채워요)";
+
 /** Public, indexable pages (for the sitemap). */
 export const PUBLIC_PATHS = ["/", "/guides/presentation-rehearsal"] as const;

@@ -686,6 +686,15 @@
   color: var(--ink-0);
 }
 
+.footerLinks {
+  display: flex;
+  gap: 16px;
+}
+
+.footerLinks a {
+  color: inherit;
+}
+
 /* ---- guide (article) ---- */
 .article {
   width: 100%;

@@ -46,7 +46,7 @@
 | 녹음·저장 | getUserMedia, MediaRecorder, IndexedDB, Dexie.js | 프로젝트·대본 버전·회차와 녹음 조각을 현재 브라우저에 저장한다. 녹음은 보관을 선택한 회차에만 남긴다. 발표 자료, 연습 기록, 녹음은 서버에 두지 않는다. [MediaRecorder](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder) · [Dexie.js](https://dexie.org/) |
 | 검색·이용 측정 | Next.js Metadata API, Google Search Console, 네이버 서치어드바이저, Google Analytics 4(GA4) | 공개 페이지마다 제목과 대표 URL을 설정한다. 검색 노출·클릭과 방문 이후 첫 연습 완료를 각각 측정한다. [Next.js 메타데이터](https://nextjs.org/docs/app/getting-started/metadata-and-og-images) · [Search Console 실적](https://support.google.com/webmasters/answer/7576553) · [GA4 맞춤 이벤트](https://support.google.com/analytics/answer/12229021) |
 | 릴리스 검증 | Vitest, Playwright, Vercel Preview | 타이머 계산과 대본 매칭은 단위 테스트로 검증한다. PDF 등록부터 결과 재열기까지는 브라우저 테스트로, 마이크·녹음·프로젝터 출력은 실물 기기로 확인한다. [Vercel 배포 환경](https://vercel.com/docs/deployments/environments) |
-| 로그인·서버 | 구글 로그인, 회원 정보를 둘 서버(서비스는 5단계 시작 때 비교해 정한다) | 서버에는 로그인 정보, 이용권 기간, AI 사용 횟수만 둔다. |
+| 로그인·서버 | 구글 로그인, 회원 정보를 두는 서버(Neon) | 서버에는 로그인 정보, 이용권 기간, AI 사용 횟수만 둔다. |
 | AI 대본 피드백 | 외부 생성형 AI의 API(서비스는 6단계 시작 때 비교해 정한다) | 우리 서버를 거쳐 호출하고 키는 서버에만 둔다. 사용자마다 횟수를 제한한다. 자체 알고리즘은 출시 뒤 검토한다. |
 | 결제 | Groble 결제 링크 | 30일 이용권 4,900원을 Groble 결제창에서 한 번 결제한다. 자동으로 다시 결제하지 않는다. 결제가 끝나면 로그인한 사용자의 이용권을 켠다. Groble의 결제 완료 알림(웹훅)은 Pro 기능으로 안내돼 있으며, 실제 연결은 7단계 시작 때 먼저 확인한다. [Groble Pro](https://www.groble.im/pro) |
 
@@ -95,7 +95,7 @@
 | **회고 메모**<br>Should Have | 회차의 `⋮` → `메모 쓰기` | `연습 기록` 탭 | 그 회차 바로 아래에 메모가 보인다. 고치거나 지울 수 있다 |
 
 **함께 완료한 것:** 소개 페이지(`/`)와 사용 가이드(`/guides/presentation-rehearsal`), 검색용 제목·설명과 사이트맵.
-**모든 결과는 지금 쓰는 브라우저에만 저장된다.** 로그인은 아직 없고 5단계에서 만든다.
+**모든 결과는 지금 쓰는 브라우저에만 저장된다.** 구글 로그인은 내 PDF를 올릴 때만 쓰고, 자료는 서버로 옮기지 않는다.
 
 #### 1차 출시에서 개발할 기능 (2027년 1월 12일)
 가벼운 것부터 한 단계씩 만들고, 단계마다 확인을 받은 뒤 다음으로 넘어간다.

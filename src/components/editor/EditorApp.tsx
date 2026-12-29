@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
+import { authClient } from "@/lib/authClient";
 import { createFolder, createProject, db, markOpened } from "@/lib/db";
 import { byRecent } from "@/lib/library";
 import { offerSample } from "@/lib/sample";
 import { FileIcon, FolderIcon, PlusIcon, SidebarIcon } from "@/components/ui/Icons";
+import { Account } from "./Account";
 import { FolderDialog } from "./FolderDialog";
 import { Library } from "./Library";
+import { LoginDialog } from "./LoginDialog";
 import { NewMenu } from "./NewMenu";
 import { Workspace } from "./Workspace";
 import { ProjectInfoDialog } from "./ProjectInfoDialog";
@@ -17,10 +20,23 @@ import styles from "./Shell.module.css";
 
 const RECENT_COUNT = 8;
 
+const libraryPath = (folderId?: string | null) => (folderId ? `/app?folder=${folderId}` : "/app");
+
+/** Their own PDF needs a login. If the login server can't be reached, rehearsing matters more: let them. */
+async function needsLogin(): Promise<boolean> {
+  try {
+    const { data, error } = await authClient.getSession();
+    return !data && !error;
+  } catch {
+    return false;
+  }
+}
+
 export function EditorApp() {
   const router = useRouter();
   const params = useSearchParams();
   const [creating, setCreating] = useState<"deck" | "folder" | null>(null);
+  const [askLogin, setAskLogin] = useState(false);
   const [collapsedByUser, setCollapsedByUser] = useState<boolean | null>(null);
 
   const projects = useLiveQuery(() => db.projects.toArray().then((all) => all.sort(byRecent)), []);
@@ -51,10 +67,22 @@ export function EditorApp() {
   /** 내 발표, or one folder in it. */
   const goLibrary = (folderId?: string) => {
     setCollapsedByUser(null);
-    router.push(folderId ? `/app?folder=${folderId}` : "/app");
+    router.push(libraryPath(folderId));
   };
 
-  const newDeck = () => setCreating("deck");
+  const newDeck = () => void needsLogin().then((ask) => (ask ? setAskLogin(true) : setCreating("deck")));
+
+  // Back from Google: go on with the upload.
+  const here = libraryPath(params.get("folder"));
+  const backFromLogin = params.get("new") === "deck";
+  const loginFailed = params.has("error");
+  useEffect(() => {
+    if (!backFromLogin) return;
+    // Not the router: it left the address as it was, and a reload would open the upload again.
+    window.history.replaceState(null, "", here);
+    void needsLogin().then((ask) => (ask ? setAskLogin(true) : setCreating("deck")));
+  }, [backFromLogin, here]);
+
   const newFolder = () => setCreating("folder");
 
   return (
@@ -120,6 +148,7 @@ export function EditorApp() {
             </ul>
           </>
         )}
+        <Account />
       </aside>
 
       <main className={styles.content}>
@@ -139,6 +168,16 @@ export function EditorApp() {
         )}
       </main>
 
+      {(askLogin || loginFailed) && (
+        <LoginDialog
+          backTo={here}
+          failed={loginFailed}
+          onClose={() => {
+            setAskLogin(false);
+            if (loginFailed) window.history.replaceState(null, "", here);
+          }}
+        />
+      )}
       {creating === "deck" && (
         <ProjectInfoDialog
           onClose={() => setCreating(null)}
