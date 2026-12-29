@@ -20,6 +20,8 @@ interface Props {
 export function LoginDialog({ backTo, failed: failedBefore, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [failed, setFailed] = useState(failedBefore);
+  // One request per login: a second press while Google opens changes the state cookie, and the first login is refused.
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -28,14 +30,27 @@ export function LoginDialog({ backTo, failed: failedBefore, onClose }: Props) {
     return () => dialog?.close();
   }, []);
 
+  // Back from Google with the browser button: the page returns as it was left, so the button must work again.
+  useEffect(() => {
+    const back = () => setLeaving(false);
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
+
   const signIn = async () => {
     setFailed(false);
-    const { error } = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: `${backTo}${backTo.includes("?") ? "&" : "?"}new=deck`,
-      errorCallbackURL: backTo,
-    });
-    if (error) setFailed(true);
+    setLeaving(true);
+    const { error } = await authClient.signIn
+      .social({
+        provider: "google",
+        callbackURL: `${backTo}${backTo.includes("?") ? "&" : "?"}new=deck`,
+        errorCallbackURL: backTo,
+      })
+      .catch(() => ({ error: true })); // no connection
+    if (error) {
+      setFailed(true);
+      setLeaving(false);
+    }
   };
 
   return (
@@ -60,9 +75,9 @@ export function LoginDialog({ backTo, failed: failedBefore, onClose }: Props) {
           </Button>
         </div>
         <p className={styles.text}>발표 자료와 대본은 로그인해도 이 브라우저에만 저장돼요.</p>
-        <button type="button" className={styles.google} onClick={() => void signIn()}>
+        <button type="button" className={styles.google} disabled={leaving} onClick={() => void signIn()}>
           <GoogleLogo />
-          Google로 계속하기
+          {leaving ? "Google로 이동하고 있어요" : "Google로 계속하기"}
         </button>
         {failed && (
           <p className={styles.failed} role="alert">
