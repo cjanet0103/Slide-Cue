@@ -27,10 +27,57 @@ export const FolderIcon = (p: P) => (
   </svg>
 );
 
+export const FolderOpenIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3 17V7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1.5" />
+    <path d="M3.2 18.2 6 11.8a2 2 0 0 1 1.8-1.3h12a1.4 1.4 0 0 1 1.3 1.9l-2.3 5.4A2 2 0 0 1 17 19H4a.9.9 0 0 1-.8-.8z" />
+  </svg>
+);
+
 export const FolderPlusIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
     <path d="M12 10.5v5M9.5 13h5" />
+  </svg>
+);
+
+export const SelectIcon = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="m8.3 12.3 2.6 2.6 4.9-5.2" />
+  </svg>
+);
+
+export const SelectAllIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m3 7 1.8 1.8L8 5.5M3 16l1.8 1.8L8 14.5M12 7h9M12 16h9" />
+  </svg>
+);
+
+export const SortIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M8 19V5M4 9l4-4 4 4M16 5v14M12.5 15.5 16 19l4-4" />
+  </svg>
+);
+
+export const GridIcon = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+    <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+    <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+    <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+  </svg>
+);
+
+export const LargeGridIcon = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="4" y="4" width="16" height="16" rx="2.5" />
+  </svg>
+);
+
+export const ListIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" />
   </svg>
 );
 
@@ -244,6 +291,18 @@ export const UserIcon = (p: P) => (
   <svg {...base(p)}>
     <circle cx="12" cy="8" r="4" />
     <path d="M4 20a8 8 0 0 1 16 0" />
+  </svg>
+);
+export const InfoIcon = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 11.5v4.5M12 8v.01" />
+  </svg>
+);
+export const LockIcon = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="5" y="10.5" width="14" height="9.5" rx="2" />
+    <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
   </svg>
 );
 export const LogoutIcon = (p: P) => (

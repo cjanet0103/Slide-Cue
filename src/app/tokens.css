@@ -55,11 +55,9 @@
   --color-warning: var(--yellow-500); /* 주의 아이콘 바탕 */
   --color-warning-line: var(--yellow-700); /* 주의 글자와 선 */
 
-  /* 폴더 그림: 키컬러를 넓은 면에서도 눈부시지 않게 부드럽게 푼 그라데이션 */
-  --folder-back-top: #4fe0ea;
-  --folder-back-bottom: #1fcbd8;
-  --folder-front-top: #b5f7fb;
-  --folder-front-bottom: #38e9f4;
+  /* 폴더 그림: 키컬러를 넓은 면에서도 눈부시지 않게 가라앉힌 종이 색 */
+  --folder-front: #8cebf2;
+  --folder-back: #43c6d1;
 
   /* 3. Type */
   --font-digits: "Albert Sans Digits";
@@ -68,6 +66,7 @@
   --text-heading-m: 32px;
   --text-heading-s: 24px;
   --text-heading-xs: 20px;
+  --text-script: 18px; /* 대본: 떨어져서 읽으므로 어디서나 같은 크기 */
   --text-body-l: 18px;
   --text-body-m: 16px;
   --text-body-s: 15px;
@@ -97,5 +96,26 @@
   /* 7. Controls */
   --control-height: 44px;
   --control-height-sm: 36px;
+  --menu-width: 272px;
   --round-button: 52px;
+}
+
+/*
+ * 컴퓨터(마우스)로 쓰는 앱 화면은 한 단계 작게: 노트북에서 한눈에 더 많이 보이게 한다.
+ * 손으로 누르는 아이패드와 소개 페이지는 위의 크기 그대로다.
+ */
+@media (pointer: fine) {
+  :root:has([data-app]) {
+    --text-heading-s: 20px;
+    --text-heading-xs: 18px;
+    --text-body-l: 15px;
+    --text-body-m: 14px;
+    --text-body-s: 13px;
+    --text-caption: 12px;
+
+    --control-height: 36px;
+    --control-height-sm: 32px;
+    --round-button: 48px;
+    --menu-width: 232px;
+  }
 }

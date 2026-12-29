@@ -17,7 +17,7 @@
   border-radius: var(--rounded-md);
   background: transparent;
   text-align: left;
-  font-size: var(--text-body-l);
+  font-size: var(--text-script);
   line-height: 2.1;
   text-wrap: balance; /* a sentence too long for one line is split evenly */
   word-break: keep-all;

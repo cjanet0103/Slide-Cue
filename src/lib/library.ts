@@ -38,3 +38,36 @@ export function cardDate(createdAt: number): string {
 const searchable = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, "");
 
 export const nameMatches = (name: string, query: string) => searchable(name).includes(searchable(query));
+
+export type SortKey = "recent" | "name" | "created";
+export interface Sort {
+  key: SortKey;
+  asc: boolean;
+}
+
+/** Stored as "name-asc"; anything else is the usual order, last opened first. */
+export function readSort(stored: string | null): Sort {
+  const [key, way] = (stored ?? "").split("-");
+  return key === "name" || key === "created" || key === "recent"
+    ? { key, asc: way === "asc" }
+    : { key: "recent", asc: false };
+}
+
+export const writeSort = (s: Sort) => `${s.key}-${s.asc ? "asc" : "desc"}`;
+
+interface Sortable {
+  name: string;
+  createdAt: number;
+  updatedAt?: number;
+  openedAt?: number;
+}
+
+/** A folder is never "opened", so 최근 연 순 takes the day it was made. */
+export function sortItems<T extends Sortable>(items: T[], { key, asc }: Sort): T[] {
+  const time = (p: Sortable) => (key === "created" ? p.createdAt : (p.openedAt ?? p.updatedAt ?? p.createdAt));
+  const up = (a: T, b: T) =>
+    key === "name"
+      ? a.name.normalize("NFC").localeCompare(b.name.normalize("NFC"), "ko", { numeric: true })
+      : time(a) - time(b);
+  return [...items].sort((a, b) => (asc ? up(a, b) : up(b, a)));
+}

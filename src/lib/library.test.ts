@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byRecent, cardDate, firstYear, monthOf, nameMatches } from "./library";
+import { byRecent, cardDate, firstYear, monthOf, nameMatches, readSort, sortItems, writeSort } from "./library";
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d).getTime();
 
@@ -21,6 +21,26 @@ describe("내 발표 list", () => {
     expect(firstYear(new Date(2026, 11, 5), "")).toBe(2026);
     expect(firstYear(new Date(2026, 11, 29), "2024-05")).toBe(2024);
     expect(monthOf(2027, 0)).toBe("2027-01");
+  });
+
+  it("sorts by name, upload day or last opened, either way round", () => {
+    const items = [
+      { name: "발표 10", createdAt: 1, updatedAt: 1, openedAt: 30 },
+      { name: "발표 2".normalize("NFD"), createdAt: 3, updatedAt: 20 },
+      { name: "가나", createdAt: 2, updatedAt: 2, openedAt: 10 },
+    ];
+    const days = (sort: string) => sortItems(items, readSort(sort)).map((i) => i.createdAt);
+    expect(days("name-asc")).toEqual([2, 3, 1]);
+    expect(days("name-desc")).toEqual([1, 3, 2]);
+    expect(days("created-asc")).toEqual([1, 2, 3]);
+    expect(days("recent-desc")).toEqual([1, 3, 2]);
+    expect(items.map((i) => i.createdAt)).toEqual([1, 3, 2]);
+  });
+
+  it("falls back to last opened first when nothing usable is stored", () => {
+    expect(readSort(null)).toEqual({ key: "recent", asc: false });
+    expect(readSort("toString-asc")).toEqual({ key: "recent", asc: false });
+    expect(readSort(writeSort({ key: "name", asc: true }))).toEqual({ key: "name", asc: true });
   });
 
   it("finds names whatever the spacing, case or Mac-style letters", () => {

@@ -5,10 +5,10 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import { authClient } from "@/lib/authClient";
-import { createFolder, createProject, db, markOpened } from "@/lib/db";
+import { createFolder, createProject, db, markOpened, type Project } from "@/lib/db";
 import { byRecent } from "@/lib/library";
 import { offerSample } from "@/lib/sample";
-import { FileIcon, FolderIcon, PlusIcon, SidebarIcon } from "@/components/ui/Icons";
+import { FileIcon, FolderIcon, FolderOpenIcon, PlusIcon, SidebarIcon } from "@/components/ui/Icons";
 import { Account } from "./Account";
 import { FolderDialog } from "./FolderDialog";
 import { Library } from "./Library";
@@ -17,8 +17,6 @@ import { NewMenu } from "./NewMenu";
 import { Workspace } from "./Workspace";
 import { ProjectInfoDialog } from "./ProjectInfoDialog";
 import styles from "./Shell.module.css";
-
-const RECENT_COUNT = 8;
 
 const libraryPath = (folderId?: string | null) => (folderId ? `/app?folder=${folderId}` : "/app");
 
@@ -36,7 +34,9 @@ export function EditorApp() {
   const router = useRouter();
   const params = useSearchParams();
   const [creating, setCreating] = useState<"deck" | "folder" | null>(null);
-  const [askLogin, setAskLogin] = useState(false);
+  const [askLogin, setAskLogin] = useState<"upload" | "only" | null>(null);
+  /** Folders opened or closed by hand in the menu; the rest are open while they, or a deck in them, are on the screen. */
+  const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
   const [collapsedByUser, setCollapsedByUser] = useState<boolean | null>(null);
 
   const projects = useLiveQuery(() => db.projects.toArray().then((all) => all.sort(byRecent)), []);
@@ -70,7 +70,30 @@ export function EditorApp() {
     router.push(libraryPath(folderId));
   };
 
-  const newDeck = () => void needsLogin().then((ask) => (ask ? setAskLogin(true) : setCreating("deck")));
+  const openDeck = projects?.find((p) => p.id === openId);
+  const isUnfolded = (id: string) => unfolded[id] ?? (folder?.id === id || openDeck?.folderId === id);
+  const pressFolder = (id: string) => {
+    // From a deck it only looks inside, so the deck stays open.
+    const go = openId === null && folder?.id !== id;
+    setUnfolded({ ...unfolded, [id]: go || !isUnfolded(id) });
+    if (go) goLibrary(id);
+  };
+
+  const deckItem = (p: Project) => (
+    <li key={p.id}>
+      <button
+        type="button"
+        className={`${styles.navItem} ${p.id === openId ? styles.navItemActive : ""}`}
+        onClick={() => openProject(p.id)}
+        aria-current={p.id === openId ? "page" : undefined}
+      >
+        <FileIcon />
+        <span className={styles.label}>{p.name}</span>
+      </button>
+    </li>
+  );
+
+  const newDeck = () => void needsLogin().then((ask) => (ask ? setAskLogin("upload") : setCreating("deck")));
 
   // Back from Google: go on with the upload.
   const here = libraryPath(params.get("folder"));
@@ -80,14 +103,14 @@ export function EditorApp() {
     if (!backFromLogin) return;
     // Not the router: it left the address as it was, and a reload would open the upload again.
     window.history.replaceState(null, "", here);
-    void needsLogin().then((ask) => (ask ? setAskLogin(true) : setCreating("deck")));
+    void needsLogin().then((ask) => (ask ? setAskLogin("upload") : setCreating("deck")));
   }, [backFromLogin, here]);
 
   const newFolder = () => setCreating("folder");
 
   return (
-    <div className={`${styles.shell} ${collapsed ? styles.collapsed : ""}`}>
-      <aside className={styles.sidebar} aria-label="메뉴">
+    <div data-app className={`${styles.shell} ${collapsed ? styles.collapsed : ""}`}>
+      <aside className={`${styles.sidebar} ${openId === null ? styles.roomy : ""}`} aria-label="메뉴">
         <div className={styles.sidebarTop}>
           {!collapsed && (
             <Link href="/" className={styles.brand}>
@@ -119,7 +142,7 @@ export function EditorApp() {
           />
           <button
             type="button"
-            className={`${styles.navItem} ${openId === null ? styles.navItemActive : ""}`}
+            className={`${styles.navItem} ${openId === null && !folder ? styles.navItemActive : ""}`}
             onClick={() => goLibrary()}
             title="내 발표"
           >
@@ -128,27 +151,39 @@ export function EditorApp() {
           </button>
         </nav>
 
-        {!collapsed && projects && projects.length > 0 && (
+        {!collapsed && projects && folders && projects.length + folders.length > 0 && (
           <>
-            <h2 className={styles.eyebrow}>최근</h2>
+            <h2 className={styles.eyebrow}>전체</h2>
             <ul className={styles.fileList}>
-              {projects.slice(0, RECENT_COUNT).map((p) => (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    className={`${styles.navItem} ${p.id === openId ? styles.navItemActive : ""}`}
-                    onClick={() => openProject(p.id)}
-                    aria-current={p.id === openId ? "page" : undefined}
-                  >
-                    <FileIcon />
-                    <span className={styles.label}>{p.name}</span>
-                  </button>
-                </li>
-              ))}
+              {folders.map((f) => {
+                const open = isUnfolded(f.id);
+                const inside = projects.filter((p) => p.folderId === f.id);
+                return (
+                  <li key={f.id}>
+                    <button
+                      type="button"
+                      className={`${styles.navItem} ${folder?.id === f.id ? styles.navItemActive : ""}`}
+                      onClick={() => pressFolder(f.id)}
+                      aria-expanded={open}
+                      aria-current={folder?.id === f.id ? "page" : undefined}
+                    >
+                      {open ? <FolderOpenIcon /> : <FolderIcon />}
+                      <span className={styles.label}>{f.name}</span>
+                    </button>
+                    {open && (
+                      <ul className={styles.inFolder}>
+                        {inside.length > 0 ? inside.map(deckItem) : <li className={styles.emptyFolder}>비어 있어요</li>}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+              {/* Last opened first */}
+              {projects.filter((p) => !folders.some((f) => f.id === p.folderId)).map(deckItem)}
             </ul>
           </>
         )}
-        <Account />
+        <Account onLogin={() => setAskLogin("only")} />
       </aside>
 
       <main className={styles.content}>
@@ -172,8 +207,9 @@ export function EditorApp() {
         <LoginDialog
           backTo={here}
           failed={loginFailed}
+          forUpload={askLogin ? askLogin === "upload" : params.get("login") !== "only"}
           onClose={() => {
-            setAskLogin(false);
+            setAskLogin(null);
             if (loginFailed) window.history.replaceState(null, "", here);
           }}
         />

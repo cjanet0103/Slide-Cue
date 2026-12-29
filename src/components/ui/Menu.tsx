@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
-import { MoreIcon } from "./Icons";
+import { CheckIcon, MoreIcon } from "./Icons";
 import styles from "./Menu.module.css";
 
 interface Props {
@@ -64,19 +65,39 @@ export function Menu({ label, children, className = "", buttonClassName = styles
   );
 }
 
+/** A menu line that opens a page in a new tab, so nothing open here is left. */
+export function MenuLink({ icon, children, href }: { icon?: ReactNode; children: ReactNode; href: string }) {
+  return (
+    <Link role="menuitem" className={styles.menuItem} href={href} target="_blank">
+      {icon}
+      <span className={styles.itemText}>{children}</span>
+    </Link>
+  );
+}
+
 export function MenuItem({
   icon,
   children,
+  checked,
   onClick,
 }: {
   icon?: ReactNode;
   children: ReactNode;
+  /** For a choice: the picked one carries a check. */
+  checked?: boolean;
   onClick: (e: ReactMouseEvent) => void;
 }) {
   return (
-    <button type="button" role="menuitem" className={styles.menuItem} onClick={onClick}>
+    <button
+      type="button"
+      role={checked === undefined ? "menuitem" : "menuitemradio"}
+      aria-checked={checked}
+      className={`${styles.menuItem} ${checked === undefined ? "" : styles.choice}`}
+      onClick={onClick}
+    >
       {icon}
       <span className={styles.itemText}>{children}</span>
+      {checked && <CheckIcon width={16} height={16} />}
     </button>
   );
 }

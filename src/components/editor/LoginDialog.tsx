@@ -13,11 +13,13 @@ interface Props {
   backTo: string;
   /** Google sent them back without a login. */
   failed: boolean;
+  /** Asked because of an upload: that goes on after the login. Otherwise they only log in. */
+  forUpload: boolean;
   onClose: () => void;
 }
 
-/** Asked only when someone uploads their own PDF (PRD §4.6). */
-export function LoginDialog({ backTo, failed: failedBefore, onClose }: Props) {
+/** Opens when someone uploads their own PDF (PRD §4.6), or presses 로그인하기 in the sidebar. */
+export function LoginDialog({ backTo, failed: failedBefore, forUpload, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [failed, setFailed] = useState(failedBefore);
   // One request per login: a second press while Google opens changes the state cookie, and the first login is refused.
@@ -38,13 +40,14 @@ export function LoginDialog({ backTo, failed: failedBefore, onClose }: Props) {
   }, []);
 
   const signIn = async () => {
+    const back = (query: string) => `${backTo}${backTo.includes("?") ? "&" : "?"}${query}`;
     setFailed(false);
     setLeaving(true);
     const { error } = await authClient.signIn
       .social({
         provider: "google",
-        callbackURL: `${backTo}${backTo.includes("?") ? "&" : "?"}new=deck`,
-        errorCallbackURL: backTo,
+        callbackURL: forUpload ? back("new=deck") : backTo,
+        errorCallbackURL: forUpload ? backTo : back("login=only"),
       })
       .catch(() => ({ error: true })); // no connection
     if (error) {
@@ -68,7 +71,7 @@ export function LoginDialog({ backTo, failed: failedBefore, onClose }: Props) {
       <div className={frame.content}>
         <div className={styles.top}>
           <h2 id="login-title" className={frame.title}>
-            로그인하고 PDF 올리기
+            {forUpload ? "로그인하고 PDF 올리기" : "로그인하기"}
           </h2>
           <Button variant="ghost" onClick={onClose} aria-label="닫기">
             <CloseIcon width={18} height={18} />

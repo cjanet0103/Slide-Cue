@@ -7,7 +7,9 @@ import {
   createFolder,
   db,
   deleteFolder,
+  deleteItems,
   deleteProject,
+  moveDecks,
   moveToFolder,
   renameFolder,
   updateProjectInfo,
@@ -15,20 +17,27 @@ import {
   type Folder,
   type Project,
 } from "@/lib/db";
-import { cardDate, nameMatches } from "@/lib/library";
+import { cardDate, nameMatches, readSort, sortItems, writeSort, type Sort, type SortKey } from "@/lib/library";
 import { SAMPLE_ID } from "@/lib/sample";
 import { openPdf, renderThumbnail } from "@/lib/pdf";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
+  CheckIcon,
   ChevronRightIcon,
   FileIcon,
   FolderIcon,
   FolderPlusIcon,
+  GridIcon,
+  LargeGridIcon,
+  ListIcon,
   PencilIcon,
   PlusIcon,
   CloseIcon,
   SearchIcon,
+  SelectAllIcon,
+  SelectIcon,
+  SortIcon,
   TrashIcon,
 } from "@/components/ui/Icons";
 import { Menu, MenuItem } from "@/components/ui/Menu";
@@ -41,29 +50,48 @@ import styles from "./Library.module.css";
 
 const NOTICE_KEY = "slidecue.storageNoticeDismissed";
 const CHROME_NOTICE_KEY = "slidecue.chromeNoticeDismissed";
+const SORT_KEY = "slidecue.librarySort";
+const VIEW_KEY = "slidecue.libraryView";
+
+const SORTS: { key: SortKey; label: string }[] = [
+  { key: "recent", label: "최근 연 순" },
+  { key: "name", label: "이름 순" },
+  { key: "created", label: "올린 날짜 순" },
+];
+
+const VIEWS = [
+  { view: "normal", label: "보통 격자", Icon: GridIcon },
+  { view: "large", label: "큰 격자", Icon: LargeGridIcon },
+  { view: "list", label: "목록", Icon: ListIcon },
+] as const;
+
 const listeners = new Set<() => void>();
 
-function readDismissed(key: string): boolean {
+function readStored(key: string): string | null {
   try {
-    return localStorage.getItem(key) === "1";
+    return localStorage.getItem(key);
   } catch {
-    return false;
+    return null;
   }
 }
+
+const readDismissed = (key: string) => readStored(key) === "1";
 
 function subscribe(cb: () => void) {
   listeners.add(cb);
   return () => listeners.delete(cb);
 }
 
-function dismiss(key: string) {
+function store(key: string, value: string) {
   try {
-    localStorage.setItem(key, "1");
+    localStorage.setItem(key, value);
   } catch {
-    // Storage blocked: the notice shows again next time.
+    // Storage blocked: a notice shows again next time, and the list keeps its usual order.
   }
   listeners.forEach((cb) => cb());
 }
+
+const dismiss = (key: string) => store(key, "1");
 
 /**
  * Project cover = the PDF's first slide. Projects saved without one (older
@@ -103,47 +131,26 @@ function Cover({ project }: { project: Project }) {
   );
 }
 
-/** A folder in the key colour that fills the whole 16:10 tile, with a sheet of paper showing between its back and front. */
+/** A paper file folder that fills the whole 16:10 tile: a tab at the top right, and the sheet inside showing where the front is cut away. */
 function FolderArt() {
   return (
     <svg viewBox="0 0 480 300" className={styles.folderArt} aria-hidden="true">
       <path
-        fill="url(#folder-back)"
-        d="M0 30A30 30 0 0 1 30 0H121C147 0 150 32 176 32H450A30 30 0 0 1 480 62V82H0Z"
+        className={styles.folderBack}
+        d="M0 36L9 22Q12 17 18 17H299C312 17 310 0 323 0H453Q460 0 464 6L473 19Q480 24 480 32V90H0Z"
       />
-      <rect className={styles.folderPaper} x="19" y="53" width="442" height="60" rx="12" />
-      <rect fill="url(#folder-edge)" x="19" y="61" width="442" height="9" />
+      <path className={styles.folderPaper} d="M300 32H472Q477 32 477 37V100H300Z" />
       <path
-        fill="url(#folder-front)"
-        d="M0 80A10 10 0 0 1 10 70H470A10 10 0 0 1 480 80V270A30 30 0 0 1 450 300H30A30 30 0 0 1 0 270Z"
+        className={styles.folderFront}
+        d="M0 46L9 32Q12 27 18 27H299C312 27 310 47 323 47H453Q460 47 464 53L473 66Q480 71 480 79V292Q480 300 472 300H8Q0 300 0 292Z"
       />
-    </svg>
-  );
-}
-
-/** The folder's colours, defined once and shared by every folder on the page. */
-function FolderColors() {
-  const down = { x1: 0, y1: 0, x2: 0, y2: 1 };
-  return (
-    <svg width="0" height="0" className={styles.folderColors} aria-hidden="true">
-      <linearGradient id="folder-back" {...down}>
-        <stop offset="0" stopColor="var(--folder-back-top)" />
-        <stop offset="0.95" stopColor="var(--folder-back-bottom)" />
-      </linearGradient>
-      <linearGradient id="folder-front" {...down}>
-        <stop offset="0" stopColor="var(--folder-front-top)" />
-        <stop offset="1" stopColor="var(--folder-front-bottom)" />
-      </linearGradient>
-      <linearGradient id="folder-edge" {...down}>
-        <stop offset="0" stopColor="var(--folder-front-top)" stopOpacity="0" />
-        <stop offset="1" stopColor="var(--folder-front-top)" stopOpacity="0.35" />
-      </linearGradient>
     </svg>
   );
 }
 
 type Dialog =
   | { type: "info" | "deleteDeck" | "newFolderFor"; deck: Project }
+  | { type: "deletePicked" | "newFolderForPicked" }
   | { type: "renameFolder" | "deleteFolder"; folder: Folder };
 
 interface Props {
@@ -168,6 +175,12 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
     () => false,
   );
 
+  const sort = readSort(useSyncExternalStore(subscribe, () => readStored(SORT_KEY), () => null));
+  const storedView = useSyncExternalStore(subscribe, () => readStored(VIEW_KEY), () => null);
+  const { view, Icon: ViewIcon } = VIEWS.find((v) => v.view === storedView) ?? VIEWS[0];
+
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [query, setQuery] = useState("");
   const [pickedKind, setPickedKind] = useState<ContextKind | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -182,19 +195,50 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
   const kind = showKinds && kinds.some((k) => k.kind === pickedKind) ? pickedKind : null;
 
   // Search and the kind buttons look inside folders too; otherwise a folder's decks show only in it.
-  const decks = searching
+  const foundDecks = searching
     ? projects.filter((p) => nameMatches(p.name, query))
     : kind
       ? scope.filter((p) => p.context?.kind === kind)
       : folder
         ? scope
         : projects.filter((p) => !folders.some((f) => f.id === p.folderId));
-  const shownFolders = searching ? folders.filter((f) => nameMatches(f.name, query)) : folder || kind ? [] : folders;
+  const foundFolders = searching ? folders.filter((f) => nameMatches(f.name, query)) : folder || kind ? [] : folders;
+  const decks = sortItems(foundDecks, sort);
+  const shownFolders = sortItems(foundFolders, sort);
+
+  // Only what is on the screen counts as picked, so nothing out of sight is ever deleted.
+  const pickedDecks = decks.filter((p) => picked.has(p.id));
+  const pickedFolders = shownFolders.filter((f) => picked.has(f.id));
+  const pickedCount = pickedDecks.length + pickedFolders.length;
+  const allPicked = pickedCount > 0 && pickedCount === decks.length + shownFolders.length;
+  const deckIds = pickedDecks.map((p) => p.id);
+
+  const stopSelecting = () => {
+    setSelecting(false);
+    setPicked(new Set());
+  };
+  const toggle = (id: string) => {
+    const next = new Set(picked);
+    if (!next.delete(id)) next.add(id);
+    setPicked(next);
+  };
+  const cardProps = (id: string, open: () => void) => ({
+    type: "button" as const,
+    className: `${styles.card} ${selecting && picked.has(id) ? styles.picked : ""}`,
+    "aria-pressed": selecting ? picked.has(id) : undefined,
+    onClick: () => (selecting ? toggle(id) : open()),
+  });
+  const mark = selecting && (
+    <span className={styles.mark}>
+      <CheckIcon width={16} height={16} strokeWidth={2.4} />
+    </span>
+  );
 
   const run = async (action: Promise<unknown>) => {
     setFailed(false);
     try {
       await action;
+      stopSelecting();
     } catch {
       setFailed(true);
     }
@@ -223,22 +267,49 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
           <h1 className={styles.heading}>내 발표</h1>
         )}
         {(hasOwn || folders.length > 0) && (
-          <label className={styles.search}>
-            <SearchIcon width={17} height={17} />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="발표 이름 검색"
-              aria-label="발표 이름 검색"
-            />
-            {query && (
-              // Keep the focus in the field.
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setQuery("")} aria-label="검색어 지우기">
-                <CloseIcon width={17} height={17} />
-              </button>
-            )}
-          </label>
+          <div className={styles.tools}>
+            <label className={styles.search}>
+              <SearchIcon width={17} height={17} />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="발표 이름 검색"
+                aria-label="발표 이름 검색"
+              />
+              {query && (
+                // Keep the focus in the field.
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setQuery("")} aria-label="검색어 지우기">
+                  <CloseIcon width={17} height={17} />
+                </button>
+              )}
+            </label>
+            <button
+              type="button"
+              className={styles.tool}
+              aria-label="선택"
+              title="선택"
+              aria-pressed={selecting}
+              onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+            >
+              <SelectIcon width={22} height={22} />
+            </button>
+            <Menu label="정렬" buttonClassName={styles.tool} button={<SortIcon width={22} height={22} />}>
+              <SortMenu sort={sort} onChange={(s) => store(SORT_KEY, writeSort(s))} />
+            </Menu>
+            <Menu label="보기 방식" buttonClassName={styles.tool} button={<ViewIcon width={22} height={22} />}>
+              {VIEWS.map((v) => (
+                <MenuItem
+                  key={v.view}
+                  icon={<v.Icon width={16} height={16} />}
+                  checked={v.view === view}
+                  onClick={() => store(VIEW_KEY, v.view)}
+                >
+                  {v.label}
+                </MenuItem>
+              ))}
+            </Menu>
+          </div>
         )}
       </header>
 
@@ -287,13 +358,12 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
           </div>
         )}
 
-        <FolderColors />
-        <ul className={styles.grid} aria-label="폴더와 발표">
+        <ul className={`${styles.grid} ${view === "normal" ? "" : styles[view]}`} aria-label="폴더와 발표">
           {!searching && (
             <li>
-              {folder ? (
+              {folder || selecting ? (
                 // No folders inside a folder, so there is nothing to choose.
-                <button type="button" className={styles.newCard} onClick={onNewDeck}>
+                <button type="button" className={styles.newCard} onClick={onNewDeck} disabled={selecting}>
                   {plus}
                 </button>
               ) : (
@@ -303,7 +373,8 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
           )}
           {shownFolders.map((f) => (
             <li key={f.id} className={styles.deck}>
-              <button type="button" className={styles.card} onClick={() => onOpenFolder(f.id)}>
+              <button {...cardProps(f.id, () => onOpenFolder(f.id))}>
+                {mark}
                 <span className={`${styles.cover} ${styles.folder}`}>
                   <FolderArt />
                 </span>
@@ -312,25 +383,28 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
                   <span className={styles.folderBadge}>폴더</span> {cardDate(f.createdAt)}
                 </span>
               </button>
-              <Menu label={`${f.name} 폴더 메뉴`} className={styles.cardMenu}>
-                <MenuItem
-                  icon={<PencilIcon width={16} height={16} />}
-                  onClick={() => setDialog({ type: "renameFolder", folder: f })}
-                >
-                  이름 바꾸기
-                </MenuItem>
-                <MenuItem
-                  icon={<TrashIcon width={16} height={16} />}
-                  onClick={() => setDialog({ type: "deleteFolder", folder: f })}
-                >
-                  삭제
-                </MenuItem>
-              </Menu>
+              {!selecting && (
+                <Menu label={`${f.name} 폴더 메뉴`} className={styles.cardMenu}>
+                  <MenuItem
+                    icon={<PencilIcon width={16} height={16} />}
+                    onClick={() => setDialog({ type: "renameFolder", folder: f })}
+                  >
+                    이름 바꾸기
+                  </MenuItem>
+                  <MenuItem
+                    icon={<TrashIcon width={16} height={16} />}
+                    onClick={() => setDialog({ type: "deleteFolder", folder: f })}
+                  >
+                    삭제
+                  </MenuItem>
+                </Menu>
+              )}
             </li>
           ))}
           {decks.map((p) => (
             <li key={p.id} className={styles.deck}>
-              <button type="button" className={styles.card} onClick={() => onOpen(p.id)}>
+              <button {...cardProps(p.id, () => onOpen(p.id))}>
+                {mark}
                 <Cover project={p} />
                 <span className={styles.cardName}>{p.name}</span>
                 <span className={styles.cardMeta}>
@@ -345,16 +419,18 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
                   {cardDate(p.createdAt)}
                 </span>
               </button>
-              <Menu label={`${p.name} 메뉴`} className={styles.cardMenu}>
-                <DeckMenu
-                  deck={p}
-                  folders={folders}
-                  onEdit={() => setDialog({ type: "info", deck: p })}
-                  onMove={(id) => void run(moveToFolder(p.id, id))}
-                  onNewFolder={() => setDialog({ type: "newFolderFor", deck: p })}
-                  onDelete={() => setDialog({ type: "deleteDeck", deck: p })}
-                />
-              </Menu>
+              {!selecting && (
+                <Menu label={`${p.name} 메뉴`} className={styles.cardMenu}>
+                  <DeckMenu
+                    deck={p}
+                    folders={folders}
+                    onEdit={() => setDialog({ type: "info", deck: p })}
+                    onMove={(id) => void run(moveToFolder(p.id, id))}
+                    onNewFolder={() => setDialog({ type: "newFolderFor", deck: p })}
+                    onDelete={() => setDialog({ type: "deleteDeck", deck: p })}
+                  />
+                </Menu>
+              )}
             </li>
           ))}
         </ul>
@@ -371,6 +447,81 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
         )}
       </div>
 
+      {selecting && (
+        <div className={styles.pickBar} role="toolbar" aria-label="선택한 항목">
+          <span className={styles.pickCount} role="status">
+            {pickedCount}개 선택
+          </span>
+          <button
+            type="button"
+            className={styles.tool}
+            aria-label="전체 선택"
+            title="전체 선택"
+            aria-pressed={allPicked}
+            onClick={() => setPicked(new Set(allPicked ? [] : [...decks, ...shownFolders].map((i) => i.id)))}
+          >
+            <SelectAllIcon width={22} height={22} />
+          </button>
+          {/* No folders inside a folder, so moving is for decks alone. */}
+          {pickedDecks.length > 0 && pickedFolders.length === 0 ? (
+            <Menu label="폴더로 옮기기" buttonClassName={styles.tool} button={<FolderIcon width={22} height={22} />}>
+              <FolderChoices
+                folders={folders}
+                from={pickedDecks.map((p) => p.folderId)}
+                onMove={(id) => void run(moveDecks(deckIds, id))}
+                onNewFolder={() => setDialog({ type: "newFolderForPicked" })}
+              />
+            </Menu>
+          ) : (
+            <button type="button" className={styles.tool} aria-label="폴더로 옮기기" title="폴더로 옮기기" disabled>
+              <FolderIcon width={22} height={22} />
+            </button>
+          )}
+          <button
+            type="button"
+            className={styles.tool}
+            aria-label="삭제"
+            title="삭제"
+            disabled={pickedCount === 0}
+            onClick={() => setDialog({ type: "deletePicked" })}
+          >
+            <TrashIcon width={22} height={22} />
+          </button>
+          <button type="button" className={styles.tool} aria-label="선택 끝내기" title="선택 끝내기" onClick={stopSelecting}>
+            <CloseIcon width={22} height={22} />
+          </button>
+        </div>
+      )}
+
+      {dialog?.type === "newFolderForPicked" && (
+        <FolderDialog
+          onClose={() => setDialog(null)}
+          onSubmit={async (name) => {
+            await moveDecks(deckIds, (await createFolder(name)).id);
+            setDialog(null);
+            stopSelecting();
+          }}
+        />
+      )}
+      {dialog?.type === "deletePicked" && (
+        <ConfirmDialog
+          title={`${pickedCount}개를 삭제하시겠어요?`}
+          confirmLabel="삭제하기"
+          danger
+          onConfirm={() => void run(deleteItems(deckIds, pickedFolders.map((f) => f.id)))}
+          onCancel={() => setDialog(null)}
+        >
+          {pickedDecks.length > 0 && (
+            <p>발표 {pickedDecks.length}개의 대본과 연습 기록도 함께 사라져요. 되돌릴 수 없어요.</p>
+          )}
+          {pickedFolders.length > 0 && (
+            <p>
+              폴더 {pickedFolders.length}개는 폴더만 지워져요. {pickedDecks.length > 0 ? "선택하지 않은 " : "안에 있는 "}
+              발표는 내 발표로 나와요.
+            </p>
+          )}
+        </ConfirmDialog>
+      )}
       {dialog?.type === "info" && (
         <ProjectInfoDialog
           project={dialog.deck}
@@ -430,6 +581,60 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
   );
 }
 
+function SortMenu({ sort, onChange }: { sort: Sort; onChange: (sort: Sort) => void }) {
+  return (
+    <>
+      {SORTS.map(({ key, label }) => (
+        // Names start at ㄱ, dates at the newest.
+        <MenuItem key={key} checked={sort.key === key} onClick={() => onChange({ key, asc: key === "name" })}>
+          {label}
+        </MenuItem>
+      ))}
+      <hr />
+      <MenuItem checked={sort.asc} onClick={() => onChange({ ...sort, asc: true })}>
+        오름차순
+      </MenuItem>
+      <MenuItem checked={!sort.asc} onClick={() => onChange({ ...sort, asc: false })}>
+        내림차순
+      </MenuItem>
+    </>
+  );
+}
+
+/** Where decks can go; a folder they are all in already is left out. */
+function FolderChoices({
+  folders,
+  from,
+  onMove,
+  onNewFolder,
+}: {
+  folders: Folder[];
+  from: (string | undefined)[];
+  onMove: (folderId: string | undefined) => void;
+  onNewFolder: () => void;
+}) {
+  const icon = { width: 16, height: 16 };
+  return (
+    <>
+      {folders.some((f) => from.includes(f.id)) && (
+        <MenuItem icon={<FileIcon {...icon} />} onClick={() => onMove(undefined)}>
+          폴더에서 꺼내기
+        </MenuItem>
+      )}
+      {folders
+        .filter((f) => from.some((id) => id !== f.id))
+        .map((f) => (
+          <MenuItem key={f.id} icon={<FolderIcon {...icon} />} onClick={() => onMove(f.id)}>
+            {f.name}
+          </MenuItem>
+        ))}
+      <MenuItem icon={<FolderPlusIcon {...icon} />} onClick={onNewFolder}>
+        새 폴더
+      </MenuItem>
+    </>
+  );
+}
+
 /** What a deck's ⋮ holds. 폴더로 옮기기 swaps the list for the folders. */
 function DeckMenu({
   deck,
@@ -450,26 +655,7 @@ function DeckMenu({
   const icon = { width: 16, height: 16 };
 
   if (moving) {
-    const inFolder = folders.some((f) => f.id === deck.folderId);
-    return (
-      <>
-        {inFolder && (
-          <MenuItem icon={<FileIcon {...icon} />} onClick={() => onMove(undefined)}>
-            폴더에서 꺼내기
-          </MenuItem>
-        )}
-        {folders
-          .filter((f) => f.id !== deck.folderId)
-          .map((f) => (
-            <MenuItem key={f.id} icon={<FolderIcon {...icon} />} onClick={() => onMove(f.id)}>
-              {f.name}
-            </MenuItem>
-          ))}
-        <MenuItem icon={<FolderPlusIcon {...icon} />} onClick={onNewFolder}>
-          새 폴더
-        </MenuItem>
-      </>
-    );
+    return <FolderChoices folders={folders} from={[deck.folderId]} onMove={onMove} onNewFolder={onNewFolder} />;
   }
   return (
     <>

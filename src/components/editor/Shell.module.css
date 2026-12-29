@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: 272px minmax(0, 1fr);
+  grid-template-columns: var(--menu-width) minmax(0, 1fr);
   background: var(--canvas);
   overflow: hidden;
 }
@@ -20,6 +20,11 @@
   flex-direction: column;
   gap: var(--space-xs);
   background: var(--canvas);
+}
+
+/* Beside 내 발표, whose title has more room above it than a deck's top bar */
+.roomy {
+  padding-top: 38px;
 }
 
 .sidebarTop {
@@ -77,7 +82,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  min-height: 44px;
+  min-height: var(--control-height);
   padding: 0 var(--space-sm);
   border: 0;
   border-radius: var(--rounded-md);
@@ -129,6 +134,21 @@
   margin: var(--space-md) var(--space-sm) var(--space-xxs);
 }
 
+.inFolder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  margin: var(--spacing-4) 0 0;
+  padding: 0 0 0 var(--spacing-24);
+  list-style: none;
+}
+
+.emptyFolder {
+  padding: var(--spacing-8) var(--space-sm);
+  font-size: var(--text-caption);
+  color: var(--ink-faint);
+}
+
 /* Only the list scrolls: the 새로 만들기 menu may reach past the sidebar */
 .fileList {
   min-height: 0;
@@ -138,6 +158,8 @@
 /* At the foot; its menu opens upwards */
 .account {
   margin-top: auto;
+  padding-top: var(--spacing-12);
+  border-top: 1px solid var(--hairline);
 }
 
 .account [role="menu"] {
@@ -145,6 +167,56 @@
   bottom: calc(100% + 4px);
   right: auto;
   left: 0;
+  width: 240px;
+  max-height: none;
+}
+
+.accountButton[aria-expanded="true"] {
+  background: var(--color-raised);
+}
+
+.avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--rounded-full);
+  background: var(--color-on-surface);
+  color: var(--color-inverse);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--spacing-8);
+  padding: var(--spacing-8) var(--spacing-12) var(--spacing-16);
+  border-bottom: 1px solid var(--hairline);
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.who strong {
+  font-size: var(--text-body-m);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.who > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menuRule {
+  width: 100%;
+  margin: var(--spacing-8) 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
 }
 
 /* Content */

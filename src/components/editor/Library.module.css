@@ -10,12 +10,12 @@
   top: 0;
   z-index: 1;
   background: var(--canvas);
-  padding: 0 var(--edge);
+  padding: var(--spacing-24) var(--edge) 0; /* the sidebar's .roomy keeps the logo level with this */
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  min-height: 64px;
+  min-height: 88px;
 }
 
 .heading {
@@ -54,11 +54,104 @@
   color: var(--ink);
 }
 
+.tools {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-4);
+  min-width: 0;
+  margin-right: -10px; /* the last icon, not its button, ends on the cards' edge */
+}
+
+.tool {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.tool:hover:not(:disabled),
+.tool[aria-expanded="true"],
+.tool[aria-pressed="true"] {
+  background: var(--color-raised);
+}
+
+.tool:disabled {
+  color: var(--color-disabled-text, var(--ink-faint));
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Picking several: a bar at the bottom, so the cards stay where they are */
+.pickBar {
+  position: sticky;
+  bottom: var(--spacing-24);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  width: max-content;
+  margin: 0 auto;
+  padding: var(--spacing-8);
+  border: 1px solid var(--hairline);
+  border-radius: var(--rounded-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+
+.pickBar [role="menu"] {
+  top: auto;
+  bottom: calc(100% + 12px);
+}
+
+.pickCount {
+  min-width: 80px;
+  padding: 0 var(--spacing-12);
+  font-size: var(--text-body-s);
+  font-weight: 600;
+}
+
+.mark {
+  position: absolute;
+  top: var(--spacing-12);
+  left: var(--spacing-12);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--color-on-surface);
+  border-radius: var(--rounded-full);
+  background: var(--surface);
+  color: transparent;
+}
+
+.picked .mark {
+  background: var(--ink);
+  color: var(--on-primary);
+}
+
+.picked .cover:not(.folder) {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
 .search {
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  width: min(280px, 45%);
+  flex: 0 1 280px;
+  min-width: 0;
+  margin-right: var(--spacing-8);
   height: var(--control-height);
   padding: 0 var(--spacing-16);
   border: 1px solid var(--color-outline);
@@ -212,7 +305,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(clamp(200px, 15vw, 320px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(clamp(184px, 12.5vw, 320px), 1fr));
   gap: var(--spacing-48) var(--spacing-40);
 }
 
@@ -243,8 +336,8 @@
 }
 
 .newCard:disabled {
-  cursor: progress;
-  opacity: 0.7;
+  cursor: default;
+  opacity: 0.5;
 }
 
 .card {
@@ -308,8 +401,12 @@
   fill: var(--color-surface);
 }
 
-.folderColors {
-  position: absolute;
+.folderBack {
+  fill: var(--folder-back);
+}
+
+.folderFront {
+  fill: var(--folder-front);
 }
 
 .cardName {
@@ -347,6 +444,57 @@
   color: var(--ink-muted);
   font-size: var(--text-body-s);
   margin-top: var(--space-lg);
+}
+
+.large {
+  grid-template-columns: repeat(auto-fill, minmax(clamp(240px, 19vw, 460px), 1fr));
+}
+
+/* 목록: one row each, with the cover small on the left */
+.list {
+  grid-template-columns: 1fr;
+  gap: var(--spacing-8);
+}
+
+.list .card {
+  display: grid;
+  grid-template-columns: 96px 1fr auto;
+  align-items: center;
+  gap: var(--spacing-20);
+  padding: var(--spacing-8) 56px var(--spacing-8) var(--spacing-8);
+  border-radius: var(--rounded-lg);
+}
+
+.list .card:hover,
+.list .picked {
+  background: var(--canvas-soft);
+}
+
+.list .cover {
+  margin-bottom: 0;
+  border-radius: var(--radius-sm);
+}
+
+.list .cardName,
+.list .cardMeta {
+  padding: 0;
+}
+
+.list .cardMenu {
+  right: 8px;
+  bottom: calc(50% - 16px);
+}
+
+.list .newCard {
+  flex-direction: row;
+  aspect-ratio: auto;
+  height: 76px;
+}
+
+.list .mark {
+  top: 50%;
+  left: var(--spacing-16);
+  transform: translateY(-50%);
 }
 
 @media (max-width: 600px) {

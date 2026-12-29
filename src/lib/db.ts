@@ -230,6 +230,20 @@ export async function deleteProject(projectId: string): Promise<void> {
   });
 }
 
+/** Several at once from 내 발표: all of it, or nothing if one fails. */
+export async function deleteItems(deckIds: string[], folderIds: string[]): Promise<void> {
+  await db.transaction("rw", [db.projects, db.pdfs, db.scriptVersions, db.runs, db.folders], async () => {
+    for (const id of deckIds) await deleteProject(id);
+    for (const id of folderIds) await deleteFolder(id);
+  });
+}
+
+export async function moveDecks(deckIds: string[], folderId: string | undefined): Promise<void> {
+  await db.transaction("rw", db.projects, async () => {
+    for (const id of deckIds) await moveToFolder(id, folderId);
+  });
+}
+
 export async function createFolder(name: string): Promise<Folder> {
   const folder: Folder = { id: newId(), name, createdAt: Date.now() };
   await db.folders.add(folder);

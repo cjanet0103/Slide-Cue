@@ -52,7 +52,7 @@
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
-  min-height: 40px;
+  min-height: var(--control-height);
 }
 
 /* icons take the item's text colour */
@@ -61,7 +61,23 @@
   color: inherit;
 }
 
+.choice {
+  min-width: 168px;
+}
+
+.choice .itemText {
+  flex: 1;
+}
+
+.menu hr {
+  width: 100%;
+  margin: var(--spacing-8) 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+}
+
 .menuItem:hover {
+  text-decoration: none;
   background: var(--canvas-soft);
 }
 
@@ -73,7 +89,7 @@
 }
 
 .large .menuItem {
-  min-height: 44px;
+  min-height: var(--control-height);
   gap: 12px;
   padding: 0 12px;
   border-radius: var(--rounded-md);
