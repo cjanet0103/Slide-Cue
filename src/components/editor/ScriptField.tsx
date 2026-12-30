@@ -5,6 +5,7 @@ import { fromRuns, toRuns, type Mark, type MarkStyle, type StyledRun } from "@/l
 import { breakSentences } from "@/lib/scriptSegments";
 import { BoldIcon, ItalicIcon, UnderlineIcon } from "@/components/ui/Icons";
 import { ShortCaret } from "./ShortCaret";
+import { textBreaks } from "./useLineBreaks";
 import styles from "./ScriptField.module.css";
 
 export const STYLE_BUTTONS = [
@@ -45,8 +46,9 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
     const field = fieldRef.current;
     const row = rowRef.current;
     if (!field || !row) return;
-    fillField(field, first.current.text, first.current.marks);
-    field.focus();
+    // Opened on the same screen lines as it was read.
+    fillField(field, first.current.text, first.current.marks, textBreaks(field, first.current.text, first.current.marks));
+    field.focus({ preventScroll: true }); // the script stays where it was read
     getSelection()?.selectAllChildren(field);
     getSelection()?.collapseToEnd();
 
@@ -86,12 +88,14 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
       dragging = false;
       place();
     };
+    field.addEventListener("beforeinput", editAtSoftBreak);
     field.addEventListener("beforeinput", lineBreakOnEnter);
     field.addEventListener("pointerdown", onDown);
     document.addEventListener("pointerup", onUp);
     document.addEventListener("pointercancel", onUp);
     document.addEventListener("selectionchange", place);
     return () => {
+      field.removeEventListener("beforeinput", editAtSoftBreak);
       field.removeEventListener("beforeinput", lineBreakOnEnter);
       field.removeEventListener("pointerdown", onDown);
       document.removeEventListener("pointerup", onUp);
@@ -117,11 +121,18 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
         aria-label={label}
         data-placeholder={text ? undefined : "대본을 입력해 주세요"}
         onInput={(e) => {
+          if (!(e.nativeEvent as InputEvent).isComposing) dropFullBreaks(e.currentTarget);
           const next = readField(e.currentTarget);
           onChange(next.text, next.marks);
         }}
         onFocus={onFocus}
         onBlur={onDone}
+        onCompositionEnd={(e) => dropFullBreaks(e.currentTarget)}
+        onCopy={copyLetters}
+        onCut={(e) => {
+          copyLetters(e);
+          document.execCommand("delete");
+        }}
         onPaste={pasteLetters}
         onDrop={(e) => e.preventDefault()}
         onKeyDown={(e) => {
@@ -182,18 +193,112 @@ export function pasteLetters(e: React.ClipboardEvent) {
   document.execCommand("insertHTML", false, plain.innerHTML.replace(/\n/g, "<br>"));
 }
 
-export function fillField(field: HTMLElement, text: string, marks: Mark[]) {
-  field.replaceChildren(
-    ...toRuns(text, marks).map((run) =>
-      run.styles.reduce<Node>((inner, style) => {
+/** `softBreaks`: where only the screen line ends, not the presenter's own line (string indexes). */
+export function fillField(field: HTMLElement, text: string, marks: Mark[], softBreaks: number[] = []) {
+  let at = 0;
+  const nodes = toRuns(text, marks).flatMap((run) => {
+    const start = at;
+    at += run.text.length;
+    const cuts = [start, ...softBreaks.filter((b) => b > start && b < at), at];
+    return cuts.slice(1).flatMap((to, i) => {
+      const piece = run.styles.reduce<Node>((inner, style) => {
         const el = document.createElement(TAG[style]);
         el.append(inner);
         return el;
-      }, document.createTextNode(run.text)),
-    ),
-  );
+      }, document.createTextNode(text.slice(cuts[i], to)));
+      return softBreaks.includes(to) ? [piece, softBreak()] : [piece];
+    });
+  });
+  field.replaceChildren(...nodes);
   // A line break at the very end only shows when something follows it.
   if (text.endsWith("\n")) field.append(document.createElement("br"));
+}
+
+/** Ends a screen line without being part of the script. */
+function softBreak() {
+  const br = document.createElement("br");
+  br.dataset.soft = "";
+  return br;
+}
+const isSoft = (node: Node | null): node is HTMLBRElement => node instanceof HTMLBRElement && node.dataset.soft !== undefined;
+
+/** The text before a soft break and the text after it. */
+function aroundSoftBreak(field: HTMLElement, br: HTMLBRElement): [Text | null, Text | null] {
+  const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+  let before: Text | null = null;
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    if (!node.length) continue;
+    if (br.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) return [before, node];
+    before = node;
+  }
+  return [before, null];
+}
+
+/**
+ * At a soft break the keys do what they would in the text: Enter there makes it a real line
+ * break, and Backspace or Delete take away the space at the end of the line, not nothing.
+ */
+function editAtSoftBreak(e: InputEvent) {
+  const field = e.currentTarget as HTMLElement;
+  const enter = e.inputType === "insertParagraph" || e.inputType === "insertLineBreak";
+  const back = e.inputType === "deleteContentBackward";
+  const forward = e.inputType === "deleteContentForward";
+  const sel = getSelection();
+  if (!(enter || back || forward) || e.isComposing || !sel?.isCollapsed || !sel.rangeCount) return;
+  const caret = sel.getRangeAt(0);
+  for (const br of field.querySelectorAll<HTMLBRElement>("br[data-soft]")) {
+    const [before, after] = aroundSoftBreak(field, br);
+    if (!before || !after || !/\s$/.test(before.data)) continue;
+    // From the space at the line's end to the first letter of the next line.
+    const gap = document.createRange();
+    gap.setStart(before, before.length - 1);
+    gap.setEnd(after, 0);
+    const from = gap.comparePoint(caret.startContainer, caret.startOffset);
+    if (from !== 0) continue;
+    const atStart = caret.compareBoundaryPoints(Range.START_TO_START, gap) === 0;
+    // Deleting the last letter of this line is not our business, nor the first of the next one.
+    const afterBreak = br.compareDocumentPosition(caret.startContainer) & Node.DOCUMENT_POSITION_FOLLOWING;
+    if ((back && !afterBreak) || (forward && afterBreak)) continue;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    sel.removeAllRanges();
+    if (enter && atStart) {
+      sel.addRange(gap);
+    } else {
+      if (enter) gap.setStart(before, before.length);
+      sel.addRange(gap);
+    }
+    document.execCommand(enter ? "insertLineBreak" : "delete");
+    return;
+  }
+}
+
+/** A line that outgrew the pane wraps by itself; its soft break would leave a stub, so it goes. */
+function dropFullBreaks(field: HTMLElement) {
+  const step = parseFloat(getComputedStyle(field).lineHeight);
+  let from: Node | null = null;
+  for (const br of field.querySelectorAll("br")) {
+    const line = document.createRange();
+    if (from) line.setStartAfter(from);
+    else line.setStart(field, 0);
+    line.setEndBefore(br);
+    const rects = [...line.getClientRects()].filter((r) => r.width > 0);
+    const wrapped = rects.length > 0 && Math.max(...rects.map((r) => r.bottom)) - Math.min(...rects.map((r) => r.bottom)) > step / 2;
+    if (wrapped && isSoft(br)) br.remove();
+    else from = br;
+  }
+}
+
+/** Copies the script's own text: the ends of screen lines are not line breaks. */
+function copyLetters(e: React.ClipboardEvent) {
+  const sel = getSelection();
+  if (!sel?.rangeCount || sel.isCollapsed) return;
+  const picked = document.createElement("div");
+  picked.append(sel.getRangeAt(0).cloneContents());
+  for (const br of picked.querySelectorAll("br")) br.replaceWith(isSoft(br) ? "" : "\n");
+  e.preventDefault();
+  e.clipboardData.setData("text/plain", picked.textContent ?? "");
 }
 
 /** The field's content as plain text and marks. */
@@ -208,6 +313,8 @@ export function readField(field: HTMLElement): { text: string; marks: Mark[] } {
         if (css.fontStyle !== "normal") run.styles.push("italic");
         if (underlined) run.styles.push("underline");
         runs.push(run);
+      } else if (isSoft(child)) {
+        continue;
       } else if (child instanceof HTMLBRElement) {
         runs.push({ text: "\n", styles: [] });
       } else if (child instanceof HTMLElement) {

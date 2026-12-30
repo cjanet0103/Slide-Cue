@@ -10,7 +10,7 @@
   border-radius: var(--rounded-md);
   background: var(--canvas-soft);
   font-size: var(--text-script);
-  line-height: calc(2.1em + 4px); /* one line + the gap between sentences in TrackedScript.module.css */
+  line-height: calc(2.1em + 4px); /* as in TrackedScript.module.css */
   word-break: keep-all;
   color: var(--ink);
   white-space: pre-wrap;

@@ -1,11 +1,10 @@
 .list {
   list-style: none;
-  margin: -2px -10px;
+  margin: -4px -10px;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-height: calc(2.1 * var(--text-script)); /* one line, also when there is no script */
+  min-height: calc(2.1 * var(--text-script) + 4px); /* one line, also when there is no script */
 }
 
 /* Grey: still to come. Same size and weight in every state, so lines never move. */
@@ -18,8 +17,7 @@
   background: transparent;
   text-align: left;
   font-size: var(--text-script);
-  line-height: 2.1;
-  text-wrap: balance; /* a sentence too long for one line is split evenly */
+  line-height: calc(2.1em + 4px); /* the same step within a sentence and between two, as in the edit field */
   word-break: keep-all;
   overflow-wrap: break-word;
   color: var(--color-script-next);

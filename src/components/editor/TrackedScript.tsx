@@ -5,6 +5,7 @@ import { SYMBOL_PATH } from "@/components/brand/Logo";
 import { sliceMarks, stylesAt, type Mark } from "@/lib/marks";
 import { segmentStarts, splitScript } from "@/lib/scriptSegments";
 import { markCss, StyledText } from "./StyledText";
+import { useLineBreaks } from "./useLineBreaks";
 import styles from "./TrackedScript.module.css";
 
 interface Props {
@@ -26,7 +27,7 @@ interface Props {
 /** Words and the spaces between them. keep-all still breaks "30%로" after the %, so each word is a block. */
 const splitWords = (text: string) => text.split(/(\s+)/);
 
-/** One line of script plus the gap under it, as in the CSS; a blank line in the script takes this much. */
+/** One line of script, as in the CSS; a blank line in the script takes this much. */
 const blankLines = (n: number) => `calc(${n} * (2.1 * var(--text-script) + 4px))`;
 
 /** The script's phrases, each with its own marks and the blank lines the presenter left above it. */
@@ -45,12 +46,15 @@ const splitMarked = (text: string, marks: Mark[]) => {
 };
 
 /** A phrase that isn't being spoken, laid out exactly like the one that is. */
-const PlainPhrase = memo(function PlainPhrase({ text, marks }: { text: string; marks: Mark[] }) {
+const PlainPhrase = memo(function PlainPhrase({ text, marks, breaks }: { text: string; marks: Mark[]; breaks: number[] }) {
   return splitWords(text).map((word, i, words) => {
     const from = words.slice(0, i).join("").length;
     const styled = <StyledText text={word} marks={sliceMarks(marks, from, from + word.length)} />;
     return i % 2 ? (
-      <Fragment key={i}>{styled}</Fragment>
+      <Fragment key={i}>
+        {styled}
+        {breaks.includes(from + word.length) && <br />}
+      </Fragment>
     ) : (
       <span key={i} className={styles.word}>
         {styled}
@@ -60,14 +64,17 @@ const PlainPhrase = memo(function PlainPhrase({ text, marks }: { text: string; m
 });
 
 const NO_MARKS: Mark[] = [];
+const NO_BREAKS: number[] = [];
 
 /** The script when not following: the same layout, so starting a rehearsal moves nothing. */
 export function ScriptLines({ text, marks }: { text: string; marks: Mark[] }) {
+  const phrases = useMemo(() => splitMarked(text, marks), [text, marks]);
+  const [listRef, breaks] = useLineBreaks<HTMLDivElement>(phrases);
   return (
-    <div className={styles.list}>
-      {splitMarked(text, marks).map(({ seg, marks: own, space }, i) => (
+    <div className={styles.list} ref={listRef}>
+      {phrases.map(({ seg, marks: own, space }, i) => (
         <div key={i} className={`${styles.phrase} ${styles.still}`} style={space}>
-          <PlainPhrase text={seg} marks={own} />
+          <PlainPhrase text={seg} marks={own} breaks={breaks[i] ?? NO_BREAKS} />
         </div>
       ))}
     </div>
@@ -88,12 +95,14 @@ export const WaitingScript = memo(function WaitingScript({
   marks: Mark[];
   past: boolean;
 }) {
+  const phrases = useMemo(() => splitMarked(text, marks), [text, marks]);
+  const [listRef, breaks] = useLineBreaks<HTMLOListElement>(phrases);
   return (
-    <ol className={styles.list} aria-label="대본 구절">
-      {splitMarked(text, marks).map(({ seg, marks: own, space }, i) => (
+    <ol className={styles.list} aria-label="대본 구절" ref={listRef}>
+      {phrases.map(({ seg, marks: own, space }, i) => (
         <li key={i} style={space}>
           <button type="button" className={`${styles.phrase} ${past ? styles.past : ""}`}>
-            <PlainPhrase text={seg} marks={own} />
+            <PlainPhrase text={seg} marks={own} breaks={breaks[i] ?? NO_BREAKS} />
           </button>
         </li>
       ))}
@@ -108,6 +117,7 @@ export const WaitingScript = memo(function WaitingScript({
  */
 export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSelect, hint = "이 구절부터 따라가기", drawn }: Props) {
   const segments = useMemo(() => splitMarked(text, marks), [text, marks]);
+  const [listRef, breaks] = useLineBreaks<HTMLOListElement>(segments);
   const currentRef = useRef<HTMLButtonElement>(null);
 
   // When a phrase was said to its end, the star first finishes it, then the emphasis
@@ -145,7 +155,7 @@ export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSe
   if (segments.length === 0) return <p className={styles.empty}>연결된 대본 없음</p>;
 
   return (
-    <ol className={styles.list} aria-label="대본 구절">
+    <ol className={styles.list} aria-label="대본 구절" ref={listRef}>
       {segments.map(({ seg, marks: own, space }, i) => (
         <li key={i} style={space}>
           <button
@@ -161,12 +171,13 @@ export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSe
                 key={`${i}:${seg}`}
                 text={seg}
                 marks={own}
+                breaks={breaks[i] ?? NO_BREAKS}
                 target={finishing ? seg.length - 1 : charIndex}
                 onFinished={finishing ? () => setShownIndex(current) : undefined}
                 drawn={drawn}
               />
             ) : (
-              <PlainPhrase text={seg} marks={own} />
+              <PlainPhrase text={seg} marks={own} breaks={breaks[i] ?? NO_BREAKS} />
             )}
           </button>
         </li>
@@ -221,12 +232,15 @@ type Row = Box & { to: number };
 function SpokenPhrase({
   text,
   marks,
+  breaks,
   target,
   onFinished,
   drawn = false,
 }: {
   text: string;
   marks: Mark[];
+  /** Where a new screen line starts (string indexes). */
+  breaks: number[];
   target: number;
   /** Set while finishing the phrase: called once the star reaches the end. */
   onFinished?: () => void;
@@ -269,6 +283,7 @@ function SpokenPhrase({
     done: false,
   });
   const kickRef = useRef<() => void>(() => {});
+  const placeRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const root = rootRef.current;
@@ -401,20 +416,19 @@ function SpokenPhrase({
       if (!a.frame) a.frame = requestAnimationFrame(tick);
     };
 
-    measure();
-    draw();
-    kickRef.current();
-    const ro = new ResizeObserver(() => {
+    placeRef.current = () => {
       measure();
+      a.row = null;
       draw();
-    });
+    };
+    placeRef.current();
+    kickRef.current();
+    const ro = new ResizeObserver(() => placeRef.current());
     ro.observe(root);
     // Late-loading fonts change letter widths without changing the box.
     let gone = false;
     document.fonts.ready.then(() => {
-      if (gone) return;
-      measure();
-      draw();
+      if (!gone) placeRef.current();
     });
     return () => {
       gone = true;
@@ -424,6 +438,10 @@ function SpokenPhrase({
       a.last = 0;
     };
   }, []);
+
+  // Other line breaks move the words even when the phrase keeps its size.
+  const breaksKey = breaks.join();
+  useEffect(() => placeRef.current(), [breaksKey]);
 
   // New recognized position (or finishing): move toward it.
   const finishing = !!onFinished;
@@ -437,7 +455,8 @@ function SpokenPhrase({
     <span ref={rootRef} className={styles.spoken}>
       <span ref={backRef} className={styles.back} aria-hidden="true" />
       {splitWords(text).map((word, w, words) => {
-        const from = Array.from(words.slice(0, w).join("")).length;
+        const before = words.slice(0, w).join("");
+        const from = Array.from(before).length;
         return (
           <span key={w} className={w % 2 ? undefined : styles.word}>
             {Array.from(word).map((ch, k) => (
@@ -451,6 +470,7 @@ function SpokenPhrase({
                 {ch}
               </span>
             ))}
+            {w % 2 === 1 && breaks.includes(before.length + word.length) && <br />}
           </span>
         );
       })}

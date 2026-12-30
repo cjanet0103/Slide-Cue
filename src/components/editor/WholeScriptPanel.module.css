@@ -149,7 +149,7 @@
   position: relative; /* over the tint */
   min-height: 1lh;
   font-size: var(--text-script);
-  line-height: calc(2.1em + 4px); /* one line + the gap between sentences in TrackedScript.module.css */
+  line-height: calc(2.1em + 4px); /* as in TrackedScript.module.css */
   white-space: pre-wrap;
   word-break: keep-all;
   overflow-wrap: break-word;
