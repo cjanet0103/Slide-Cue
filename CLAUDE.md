@@ -134,7 +134,7 @@ The top bar has no microphone icon while following (the user asked what it was f
 
 ## Sample talk (first release, step 5, T15 first half)
 
-`src/lib/sample.ts`: a first-time visitor finds one card, `SlideCue 소개` (4 slides, script, one sample run with one finding of each kind; labelled 예시, the run through its memo). A stand-in on purpose: the user will put in their own SlideCue slides and script, so swap `public/sample/slidecue.pdf` and the texts in that file, nothing else. Put in once per browser (`slidecue.sampleSeen`), never for someone who already has decks, never again after it is deleted. With only the sample there, the upload hint stays and search and the storage notice wait for the first own deck.
+`src/lib/sample.ts`: a first-time visitor finds one card, `SlideCue 소개` (8 slides in the style of an IR deck, SEEUN, 2026-12-31; script, one sample run with one finding of each kind; labelled 예시, the run through its memo). Still to be reworked by SEEUN in Figma, so swap `public/sample/slidecue.pdf` and the texts in that file, nothing else. Put in once per browser (`slidecue.sampleSeen`), never for someone who already has decks, never again after it is deleted. With only the sample there, the upload hint stays and search and the storage notice wait for the first own deck.
 
 ## AI script feedback (first release, step 6, T16)
 
