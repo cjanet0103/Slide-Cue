@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { HORIZONTAL_PATH, SYMBOL_PATH } from "@/components/brand/Logo";
-import type { Sticker, StickerKind } from "@/lib/stickers";
+import { LETTERS } from "@/lib/letters";
+import { isLetter, letterColor, letterOf, type LetterKind, type ShapeKind, type Sticker, type StickerKind } from "@/lib/stickers";
 import styles from "./Stickers.module.css";
 
 /*
@@ -50,7 +51,24 @@ const label = (w: number, h: number, color: string, inside: ReactNode) => (
   </>
 );
 
-const ART: Record<StickerKind, ReactNode> = {
+function letter(kind: LetterKind) {
+  const d = LETTERS[letterOf(kind)]?.d ?? "";
+  const color = letterColor(kind) === "key" ? KEY : BLACK;
+  return (
+    <>
+      <g className={styles.edge} strokeWidth={13}>
+        {/* Each outline on its own, so the holes of an A or an O are white paper too */}
+        {d.split(/(?=M)/).map((outline) => (
+          <path key={outline} d={outline} />
+        ))}
+      </g>
+      {/* The thin stroke rounds the corners, like the ends of the star */}
+      <path d={d} fill={color} stroke={color} strokeWidth={3} strokeLinejoin="round" />
+    </>
+  );
+}
+
+const ART: Record<ShapeKind, ReactNode> = {
   star: bigStar(KEY),
   starBlack: bigStar(BLACK),
   logo: label(
@@ -153,7 +171,7 @@ const ART: Record<StickerKind, ReactNode> = {
 };
 
 /** One sticker, lying around 0,0. */
-export const StickerArt = ({ kind }: { kind: StickerKind }) => <g className={styles.sticker}>{ART[kind]}</g>;
+export const StickerArt = ({ kind }: { kind: StickerKind }) => <g className={styles.sticker}>{isLetter(kind) ? letter(kind) : ART[kind]}</g>;
 
 /** Where a sticker lies on the folder. */
 export const stickerPlace = ({ x, y, size, turn }: Sticker) => `translate(${x} ${y}) rotate(${turn}) scale(${size})`;

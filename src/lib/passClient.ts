@@ -2,7 +2,7 @@ import type { Pass } from "./pass";
 
 /**
  * Screens only so far: the server that confirms a Groble payment and keeps the pass is not built.
- * Until it is, this stays false and nobody sees 이용권 관리, so nobody can pay for nothing.
+ * Until it is, this stays false and nobody sees 구독, so nobody can pay for nothing.
  */
 export const PASS_READY: boolean = false;
 

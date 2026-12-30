@@ -10,7 +10,7 @@ import frame from "@/components/ui/ConfirmDialog.module.css";
 import styles from "./PassDialog.module.css";
 
 interface Props {
-  /** Opened because the free feedback is used up, not from 이용권 관리. */
+  /** Opened because the free feedback is used up, not from 구독. */
   forFeedback?: boolean;
   onClose: () => void;
 }

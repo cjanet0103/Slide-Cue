@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
-import { authClient } from "@/lib/authClient";
+import { type ComponentType, type ReactNode, type SVGProps } from "react";
 import {
   useLangPref,
   useSwitchPref,
@@ -14,7 +13,6 @@ import {
   type LangPref,
   type SwitchPref,
 } from "@/lib/prefs";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ArrowLeftIcon, DeviceIcon, MoonIcon, SunIcon } from "@/components/ui/Icons";
 import { VIEWS } from "./Library";
 import start from "./StartRehearsalButton.module.css";
@@ -39,7 +37,7 @@ const VIEW_TEXT = {
 };
 
 /** 설정, a page of its own (SEEUN: not a pop-up). Changes are kept at once, so there is no save button. */
-export function Settings({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }) {
+export function Settings({ onBack }: { onBack: () => void }) {
   const view = useViewPref();
   const theme = useThemePref();
   const tracking = useSwitchPref("tracking");
@@ -98,67 +96,11 @@ export function Settings({ onBack, onLogin }: { onBack: () => void; onLogin: () 
           </div>
         </Row>
       </section>
-
-      <AccountCard onLogin={onLogin} />
     </div>
   );
 }
 
-function AccountCard({ onLogin }: { onLogin: () => void }) {
-  const { data, isPending } = authClient.useSession();
-  const [leaving, setLeaving] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
-
-  const leave = async () => {
-    const { error } = await authClient.deleteUser();
-    if (!error) return setLeaving(false);
-    // The server lets only a login of the last day be deleted, so nobody else at this computer can.
-    setFailed(
-      error.code === "SESSION_EXPIRED"
-        ? "안전을 위해 로그아웃한 뒤 다시 로그인하고 탈퇴해 주세요."
-        : "탈퇴하지 못했어요. 다시 시도해 주세요.",
-    );
-  };
-
-  if (isPending) return null;
-  const email = data?.user.email;
-  return (
-    <section className={styles.card}>
-      <Row title={data ? data.user.name.trim() || "계정" : "계정"} text={email ?? "로그인하면 내 PDF를 올릴 수 있어요"}>
-        {data ? (
-          <button
-            type="button"
-            className={styles.quiet}
-            onClick={() => {
-              setFailed(null);
-              setLeaving(true);
-            }}
-          >
-            탈퇴하기
-          </button>
-        ) : (
-          <button type="button" className={styles.quiet} onClick={onLogin}>
-            로그인하기
-          </button>
-        )}
-      </Row>
-      {leaving && (
-        <ConfirmDialog
-          title="탈퇴하시겠어요?"
-          confirmLabel="탈퇴하기"
-          danger
-          onConfirm={() => void leave()}
-          onCancel={() => setLeaving(false)}
-        >
-          <p>로그인 정보가 서버에서 바로 지워져요. 이 브라우저에 있는 발표는 그대로 남아요.</p>
-          {failed && <p role="alert">{failed}</p>}
-        </ConfirmDialog>
-      )}
-    </section>
-  );
-}
-
-function Row({ title, text, muted = false, children }: { title: string; text: string; muted?: boolean; children: ReactNode }) {
+export function Row({ title, text, muted = false, children }: { title: string; text: string; muted?: boolean; children: ReactNode }) {
   return (
     <div className={styles.row}>
       <div className={styles.words}>

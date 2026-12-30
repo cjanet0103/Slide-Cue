@@ -23,3 +23,14 @@ export const daysLeft = (endsAt: number, now: number) => Math.min(PASS_DAYS, Mat
 
 export const koreanDate = (time: number) =>
   new Date(time).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+
+/** How things stand, in words: on 구독 and on 내 계정. */
+export function passWords(pass: Pass, now: number): { title: string; text: string } {
+  const end = koreanDate(pass.endsAt ?? now);
+  return {
+    free: { title: "무료로 쓰고 있어요", text: "AI 대본 피드백을 1회 받을 수 있어요" },
+    used: { title: "무료로 쓰고 있어요", text: "무료 AI 대본 피드백 1회를 다 썼어요" },
+    active: { title: "Pro를 쓰고 있어요", text: `${end}까지 쓸 수 있어요` },
+    ended: { title: "이용권이 끝났어요", text: `${end}에 끝났어요. 받은 피드백과 연습 기록은 그대로 있어요` },
+  }[passState(pass, now)];
+}

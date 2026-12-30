@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { authClient } from "@/lib/authClient";
-import { PASS_DAYS, PASS_PRICE, daysLeft, koreanDate, passState } from "@/lib/pass";
+import { PASS_DAYS, PASS_PRICE, daysLeft, passState, passWords } from "@/lib/pass";
 import { usePass } from "@/lib/passClient";
 import { Button } from "@/components/ui/Button";
 import { ArrowLeftIcon } from "@/components/ui/Icons";
@@ -16,7 +16,7 @@ const ROWS = [
   { name: "심사 기준 올리기", free: "무료 1회에 포함", pro: "발표마다" },
 ];
 
-/** 이용권 관리: what they have now, what the pass adds, and buying it. A page like 설정. */
+/** 구독 (SEEUN's word in the menu; what is sold is a 30-day pass): what they have now, what the pass adds, and buying it. A page like 설정. */
 export function PassPage({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }) {
   const { data, isPending } = authClient.useSession();
   const pass = usePass();
@@ -25,15 +25,7 @@ export function PassPage({ onBack, onLogin }: { onBack: () => void; onLogin: () 
 
   const state = data ? passState(pass, now) : "free";
   const left = pass.endsAt === null ? 0 : daysLeft(pass.endsAt, now);
-  const status = {
-    free: { title: "무료로 쓰고 있어요", text: "AI 대본 피드백을 1회 받을 수 있어요" },
-    used: { title: "무료로 쓰고 있어요", text: "무료 AI 대본 피드백 1회를 다 썼어요" },
-    active: { title: "Pro를 쓰고 있어요", text: `${koreanDate(pass.endsAt ?? now)}까지 쓸 수 있어요` },
-    ended: {
-      title: "이용권이 끝났어요",
-      text: `${koreanDate(pass.endsAt ?? now)}에 끝났어요. 받은 피드백과 연습 기록은 그대로 있어요`,
-    },
-  }[state];
+  const status = passWords(pass, now);
 
   return (
     <div className={page.page}>
@@ -41,7 +33,7 @@ export function PassPage({ onBack, onLogin }: { onBack: () => void; onLogin: () 
         <button type="button" className={page.back} onClick={onBack} aria-label="뒤로" title="뒤로">
           <ArrowLeftIcon />
         </button>
-        <h1 className={page.title}>이용권 관리</h1>
+        <h1 className={page.title}>구독</h1>
       </header>
 
       {!isPending && (

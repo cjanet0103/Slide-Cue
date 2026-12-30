@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type CSSProperties, type ReactNode } from "react";
 import { CheckIcon, MoreIcon } from "./Icons";
 import styles from "./Menu.module.css";
@@ -88,16 +87,6 @@ export function Menu({ label, children, className = "", buttonClassName = styles
         </div>
       )}
     </div>
-  );
-}
-
-/** A menu line that opens a page in a new tab, so nothing open here is left. */
-export function MenuLink({ icon, children, href }: { icon?: ReactNode; children: ReactNode; href: string }) {
-  return (
-    <Link role="menuitem" className={styles.menuItem} href={href} target="_blank">
-      {icon}
-      <span className={styles.itemText}>{children}</span>
-    </Link>
   );
 }
 

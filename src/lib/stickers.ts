@@ -1,3 +1,5 @@
+import { LETTERS } from "./letters";
+
 /**
  * Stickers on a folder (SEEUN, 2026-12-30). Places are kept in the folder drawing's own units
  * (480 wide), so a folder looks the same on a card, in the list and where it is decorated.
@@ -19,7 +21,17 @@ export const STICKER_KINDS = [
   { kind: "realFinal", label: "진짜 최종", w: 136, h: 48 },
 ] as const;
 
-export type StickerKind = (typeof STICKER_KINDS)[number]["kind"];
+export type ShapeKind = (typeof STICKER_KINDS)[number]["kind"];
+export type LetterColor = "black" | "key";
+/** A letter, digit or sign in one of two colours, e.g. "abc:key:A". */
+export type LetterKind = `abc:${LetterColor}:${string}`;
+export type StickerKind = ShapeKind | LetterKind;
+
+export const LETTER_KEYS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?&"];
+export const letterKind = (color: LetterColor, letter: string): LetterKind => `abc:${color}:${letter}`;
+export const isLetter = (kind: StickerKind): kind is LetterKind => kind.startsWith("abc:");
+export const letterOf = (kind: LetterKind) => kind.slice(kind.lastIndexOf(":") + 1);
+export const letterColor = (kind: LetterKind) => kind.split(":")[1] as LetterColor;
 
 export interface Sticker {
   id: string;
@@ -33,14 +45,17 @@ export interface Sticker {
   turn: number;
 }
 
-export const MAX_STICKERS = 30;
+export const MAX_STICKERS = 60;
 export const MIN_SIZE = 0.5;
 export const MAX_SIZE = 2.4;
 
 /** The folder's front, a little inside its edges: a sticker lies wholly on it. */
 const FRONT = { left: 12, right: 468, top: 36, bottom: 262 };
 
-export const stickerBox = (kind: StickerKind) => STICKER_KINDS.find((s) => s.kind === kind) ?? STICKER_KINDS[0];
+export function stickerBox(kind: StickerKind): { label: string; w: number; h: number } {
+  if (isLetter(kind)) return { label: letterOf(kind), w: LETTERS[letterOf(kind)]?.w ?? 60, h: 67 };
+  return STICKER_KINDS.find((s) => s.kind === kind) ?? STICKER_KINDS[0];
+}
 
 /** Let go here, is it on the folder? Its middle decides. */
 export const onFolder = ({ x, y }: { x: number; y: number }) => x >= 0 && x <= 480 && y >= 0 && y <= 270;
@@ -84,4 +99,45 @@ export function pullCorner(
     size: between((sticker.size * reach(to)) / reach(from), MIN_SIZE, MAX_SIZE),
     turn: Math.abs(turn - upright) < 4 ? upright : turn,
   };
+}
+
+/**
+ * Where a tapped letter goes: right after the letter stuck last, at its size, so a word can be tapped out;
+ * on to a new line when the row is full. undefined when the folder has no room left below.
+ */
+export function nextLetter(stickers: Sticker[], kind: LetterKind): Pick<Sticker, "x" | "y" | "size"> | undefined {
+  const width = stickerBox(kind).w;
+  const last = stickers[stickers.length - 1];
+  if (!last || !isLetter(last.kind)) return { x: FRONT.left + 14 + (width / 2) * 0.8, y: 88, size: 0.8 }; // about nine letters a line
+  const size = last.size;
+  // The white edges overlap a little, as on a hand-made poster.
+  const x = last.x + ((stickerBox(last.kind).w + width) / 2 - 5) * size;
+  if (x + (width / 2) * size <= FRONT.right) return { x, y: last.y, size };
+  const y = last.y + 66 * size;
+  return y + 34 * size > FRONT.bottom ? undefined : { x: FRONT.left + 14 + (width / 2) * size, y, size };
+}
+
+/** Tried in this order: the middle, the corners, then the places between. */
+const SPOTS = [
+  [240, 150], [110, 95], [370, 205], [110, 205], [370, 95],
+  [240, 215], [240, 85], [70, 150], [410, 150], [175, 205], [305, 205],
+].map(([x, y]) => ({ x, y }));
+
+/** Where a tapped sticker lands: the first place where it covers nothing, else the one with the most room. */
+export function freeSpot(stickers: Sticker[], kind: StickerKind): Pick<Sticker, "x" | "y"> {
+  const box = stickerBox(kind);
+  const room = (spot: { x: number; y: number }) => {
+    const at = settle({ id: "", kind, ...spot, size: 1, turn: 0 });
+    return Math.min(
+      0,
+      ...stickers.map((s) => {
+        const other = stickerBox(s.kind);
+        return Math.max(
+          Math.abs(at.x - s.x) - (box.w + other.w * s.size) / 2,
+          Math.abs(at.y - s.y) - (box.h + other.h * s.size) / 2,
+        );
+      }),
+    );
+  };
+  return SPOTS.reduce((best, spot) => (room(spot) > room(best) ? spot : best));
 }

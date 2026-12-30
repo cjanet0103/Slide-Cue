@@ -2,15 +2,25 @@
 
 import { authClient } from "@/lib/authClient";
 import { PASS_READY } from "@/lib/passClient";
-import { FileIcon, InfoIcon, LockIcon, LogoutIcon, PassIcon, SettingsIcon, UserIcon } from "@/components/ui/Icons";
-import { Menu, MenuItem, MenuLink } from "@/components/ui/Menu";
+import { LogoutIcon, PassIcon, SettingsIcon, UserIcon } from "@/components/ui/Icons";
+import { Menu, MenuItem } from "@/components/ui/Menu";
 import styles from "./Shell.module.css";
 
 /** 이세은 → 세은, Dana Kim → D: what fits in the round picture. */
-const initials = (name: string) => (/^[가-힣]{2,}$/.test(name) ? name.slice(-2) : name.slice(0, 1).toUpperCase());
+export const initials = (name: string) => (/^[가-힣]{2,}$/.test(name) ? name.slice(-2) : name.slice(0, 1).toUpperCase());
 
 /** The foot of the sidebar: 로그인하기, or who is signed in with a menu that opens upwards. */
-export function Account({ onLogin, onSettings, onPass }: { onLogin: () => void; onSettings: () => void; onPass: () => void }) {
+export function Account({
+  onLogin,
+  onSettings,
+  onAccount,
+  onPass,
+}: {
+  onLogin: () => void;
+  onSettings: () => void;
+  onAccount: () => void;
+  onPass: () => void;
+}) {
   const { data, isPending } = authClient.useSession();
   if (isPending) return null; // not a login button that turns into a name a moment later
   if (!data)
@@ -48,20 +58,14 @@ export function Account({ onLogin, onSettings, onPass }: { onLogin: () => void; 
         <MenuItem icon={<SettingsIcon />} onClick={onSettings}>
           설정
         </MenuItem>
+        <MenuItem icon={<UserIcon />} onClick={onAccount}>
+          내 계정
+        </MenuItem>
         {PASS_READY && (
           <MenuItem icon={<PassIcon />} onClick={onPass}>
-            이용권 관리
+            구독
           </MenuItem>
         )}
-        <MenuLink icon={<InfoIcon />} href="/guides/presentation-rehearsal">
-          사용 방법
-        </MenuLink>
-        <MenuLink icon={<FileIcon />} href="/terms">
-          이용약관
-        </MenuLink>
-        <MenuLink icon={<LockIcon />} href="/privacy">
-          개인정보 처리방침
-        </MenuLink>
         <hr className={styles.menuRule} />
         <MenuItem icon={<LogoutIcon />} onClick={() => void authClient.signOut()}>
           로그아웃

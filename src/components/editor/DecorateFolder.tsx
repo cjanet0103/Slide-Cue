@@ -3,18 +3,24 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { newId, renameFolder, saveStickers, type Folder } from "@/lib/db";
 import {
+  freeSpot,
+  isLetter,
+  LETTER_KEYS,
+  letterKind,
   MAX_STICKERS,
+  nextLetter,
   onFolder,
   placeOnTop,
   pullCorner,
   settle,
   STICKER_KINDS,
   stickerBox,
+  type LetterColor,
   type Sticker,
   type StickerKind,
 } from "@/lib/stickers";
 import { Button } from "@/components/ui/Button";
-import { ArrowLeftIcon, PencilIcon, UndoIcon } from "@/components/ui/Icons";
+import { ArrowLeftIcon, PencilIcon, RedoIcon, UndoIcon } from "@/components/ui/Icons";
 import { FOLDER_VIEW, FolderArt } from "./FolderArt";
 import { StickerArt, stickerPlace } from "./StickerArt";
 import page from "./Settings.module.css";
@@ -29,14 +35,9 @@ type Drag =
 
 /** Pixels before a press becomes a drag. */
 const SLACK = 5;
-/** Tapped stickers land here one after another, so none hides the last. */
-const SPOTS: Point[] = [
-  { x: 240, y: 150 },
-  { x: 120, y: 105 },
-  { x: 360, y: 200 },
-  { x: 120, y: 205 },
-  { x: 360, y: 105 },
-  { x: 240, y: 215 },
+const COLORS: { value: LetterColor; label: string }[] = [
+  { value: "black", label: "검은 글자" },
+  { value: "key", label: "하늘색 글자" },
 ];
 
 /**
@@ -47,14 +48,20 @@ const SPOTS: Point[] = [
 export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () => void }) {
   const [stickers, setStickers] = useState<Sticker[]>(folder.stickers ?? []);
   const [past, setPast] = useState<Sticker[][]>([]);
+  /** What was undone, the last one at the end; a new change empties it. */
+  const [future, setFuture] = useState<Sticker[][]>([]);
   const [picked, setPicked] = useState<string | null>(null);
   /** The sticker in the hand, as it looks right now. */
   const [held, setHeld] = useState<Sticker | null>(null);
   const [name, setName] = useState(folder.name);
   const [failed, setFailed] = useState(false);
+  const [sheet, setSheet] = useState<"shapes" | "letters">("shapes");
+  const [color, setColor] = useState<LetterColor>("black");
   const drag = useRef<Drag | null>(null);
   const stage = useRef<SVGSVGElement>(null);
 
+  const onSheet: { kind: StickerKind; label: string }[] =
+    sheet === "shapes" ? [...STICKER_KINDS] : LETTER_KEYS.map((l) => ({ kind: letterKind(color, l), label: l }));
   const full = stickers.length >= MAX_STICKERS;
 
   const keep = (saving: Promise<void>) =>
@@ -80,6 +87,7 @@ export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () 
   };
   const change = (next: Sticker[]) => {
     setPast([...past, stickers]);
+    setFuture([]);
     store(next);
   };
   const takeOff = (id: string) => {
@@ -88,8 +96,15 @@ export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () 
   };
   const undo = () => {
     setPicked(null);
+    setFuture([...future, stickers]);
     store(past[past.length - 1]);
     setPast(past.slice(0, -1));
+  };
+  const redo = () => {
+    setPicked(null);
+    setPast([...past, stickers]);
+    store(future[future.length - 1]);
+    setFuture(future.slice(0, -1));
   };
 
   /** The pointer in the folder drawing's units. */
@@ -141,11 +156,14 @@ export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () 
 
   const fromSheet = (kind: StickerKind): Sticker => ({ id: newId(), kind, x: 240, y: 150, size: 1, turn: 0 });
 
-  /** A tap, or Enter on the sheet: onto the next free spot, a little askew like by hand. */
+  /** A tap, or Enter on the sheet: onto the next free spot (a letter: after the last one), a little askew like by hand. */
   const stick = (kind: StickerKind) => {
     if (full) return;
     const n = stickers.length;
-    const sticker = { ...fromSheet(kind), ...SPOTS[n % SPOTS.length], turn: [-8, 6, -4, 10][n % 4] };
+    const written = isLetter(kind) && nextLetter(stickers, kind);
+    const sticker: Sticker = written
+      ? { ...fromSheet(kind), ...written, turn: [-4, 3, -2, 4][n % 4] }
+      : { ...fromSheet(kind), ...freeSpot(stickers, kind), turn: [-8, 6, -4, 10][n % 4] };
     change(placeOnTop(stickers, sticker));
     setPicked(sticker.id);
   };
@@ -184,10 +202,12 @@ export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () 
         </button>
         <h1 className={page.title}>폴더 꾸미기</h1>
         <div className={styles.tools}>
-          <Button variant="ghost" disabled={past.length === 0} onClick={undo}>
-            <UndoIcon width={18} height={18} />
-            되돌리기
-          </Button>
+          <button type="button" className={styles.tool} disabled={past.length === 0} onClick={undo} aria-label="되돌리기" title="되돌리기">
+            <UndoIcon width={20} height={20} />
+          </button>
+          <button type="button" className={styles.tool} disabled={future.length === 0} onClick={redo} aria-label="다시 하기" title="다시 하기">
+            <RedoIcon width={20} height={20} />
+          </button>
           <Button
             variant="ghost"
             disabled={stickers.length === 0}
@@ -291,8 +311,37 @@ export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () 
             스티커
           </h2>
           {full && <p className={styles.full}>한 폴더에 {MAX_STICKERS}개까지 붙일 수 있어요</p>}
-          <ul className={styles.kinds}>
-            {STICKER_KINDS.map(({ kind, label }) => (
+          <div className={styles.tabs} role="tablist" aria-label="스티커 종류">
+            {(["shapes", "letters"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={sheet === tab}
+                className={styles.tab}
+                onClick={() => setSheet(tab)}
+              >
+                {tab === "shapes" ? "모양" : "알파벳"}
+              </button>
+            ))}
+          </div>
+          {sheet === "letters" && (
+            <div className={styles.colors} role="group" aria-label="글자 색">
+              {COLORS.map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={styles.color}
+                  data-color={value}
+                  aria-label={label}
+                  aria-pressed={color === value}
+                  onClick={() => setColor(value)}
+                />
+              ))}
+            </div>
+          )}
+          <ul className={`${styles.kinds} ${sheet === "letters" ? styles.letters : ""}`}>
+            {onSheet.map(({ kind, label }) => (
               <li key={kind}>
                 <button
                   type="button"
@@ -312,7 +361,7 @@ export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () 
                     else stick(kind);
                   }}
                 >
-                  <svg viewBox="-80 -50 160 100" aria-hidden="true">
+                  <svg viewBox={isLetter(kind) ? "-46 -42 92 84" : "-80 -50 160 100"} aria-hidden="true">
                     <StickerArt kind={kind} />
                   </svg>
                 </button>

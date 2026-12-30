@@ -1,0 +1,47 @@
+/* On top of Settings.module.css: the same cards and words */
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  padding: var(--spacing-24);
+}
+
+.who > button {
+  margin-left: auto;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  font-size: var(--text-body-m);
+}
+
+.name {
+  font-size: var(--text-heading-xs);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* The grey of a line under the pointer reaches past its words, as in the menus */
+.link {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  min-height: 52px;
+  margin: 0 calc(-1 * var(--spacing-12));
+  padding: 0 var(--spacing-12);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-body-m);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.link:hover {
+  background: var(--color-raised);
+}
+
+.chevron {
+  margin-left: auto;
+  color: var(--ink-faint);
+}

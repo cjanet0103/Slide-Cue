@@ -4,7 +4,31 @@
 
 .tools {
   display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
   margin-left: auto;
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.tool:hover:enabled {
+  background: var(--color-raised-hover);
+}
+
+.tool:disabled {
+  opacity: 0.3;
+  cursor: default;
 }
 
 .failed {
@@ -18,6 +42,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: var(--spacing-16);
+  align-items: start; /* the folder stays put when the sheet changes its length */
   margin: 0 auto;
 }
 
@@ -34,7 +59,7 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  min-height: 520px;
+  min-height: 560px;
   padding: var(--spacing-40) var(--spacing-40) calc(var(--spacing-40) + var(--control-height));
 }
 
@@ -191,6 +216,68 @@
   list-style: none;
 }
 
+.letters {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--spacing-4);
+}
+
+.letters .kind {
+  padding: var(--spacing-4);
+}
+
+/* 모양 / 알파벳, the same switch as 대본 / 연습 기록 */
+.tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: var(--spacing-16);
+  padding: var(--spacing-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--rounded-full);
+  background: var(--color-raised);
+}
+
+.tab {
+  flex: 1;
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--rounded-full);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: var(--text-body-m);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  background: var(--color-on-surface);
+  color: var(--color-inverse);
+  font-weight: 600;
+}
+
+.colors {
+  display: flex;
+  gap: var(--spacing-12);
+  margin-bottom: var(--spacing-16);
+}
+
+.color {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--color-outline);
+  border-radius: 50%;
+  background: var(--black);
+  cursor: pointer;
+}
+
+.color[data-color="key"] {
+  background: var(--key);
+}
+
+.color[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--color-on-surface);
+}
+
 /* Light grey in both themes, so the white edge of a sticker shows */
 .kind {
   display: block;
@@ -231,5 +318,13 @@
 
   .kinds {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .letters {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+
+  .tabs {
+    max-width: 260px;
   }
 }
