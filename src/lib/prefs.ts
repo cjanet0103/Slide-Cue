@@ -7,7 +7,7 @@ const KEYS = {
   tracking: "slidecue.tracking",
   autoAdvance: "slidecue.autoAdvance",
   audience: "slidecue.audienceScreen",
-  fullscreen: "slidecue.fullscreen",
+  fullscreen: "slidecue.startFullscreen", // not the older "slidecue.fullscreen", which the menu wrote when off was usual
 } as const;
 const LANG_KEY = "slidecue.lang";
 const VIEW_KEY = "slidecue.libraryView";
@@ -50,9 +50,8 @@ function subscribe(cb: () => void) {
   };
 }
 
-/** On until turned off (PRD), but the full-screen view only when asked for. */
-const byDefault = (pref: SwitchPref) => pref !== "fullscreen";
-export const readSwitch = (pref: SwitchPref) => (read(KEYS[pref]) ?? (byDefault(pref) ? "1" : "0")) !== "0";
+/** On until turned off (PRD). */
+export const readSwitch = (pref: SwitchPref) => read(KEYS[pref]) !== "0";
 export const writeSwitch = (pref: SwitchPref, on: boolean) => write(KEYS[pref], on ? "1" : "0");
 
 export function readLang(): LangPref {
@@ -99,5 +98,5 @@ export function useTheme() {
 }
 
 export const useViewPref = () => useSyncExternalStore(subscribe, readView, () => "normal" as const);
-export const useSwitchPref = (pref: SwitchPref) => useSyncExternalStore(subscribe, () => readSwitch(pref), () => byDefault(pref));
+export const useSwitchPref = (pref: SwitchPref) => useSyncExternalStore(subscribe, () => readSwitch(pref), () => true);
 export const useLangPref = () => useSyncExternalStore(subscribe, readLang, () => "auto" as const);

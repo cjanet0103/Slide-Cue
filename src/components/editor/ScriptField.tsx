@@ -1,21 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { fromRuns, toRuns, type Mark, type MarkStyle, type StyledRun } from "@/lib/marks";
 import { breakSentences } from "@/lib/scriptSegments";
-import { BoldIcon, ItalicIcon, UnderlineIcon } from "@/components/ui/Icons";
 import { ShortCaret } from "./ShortCaret";
+import { STYLE_BUTTONS, StyleToolbar } from "./StyleToolbar";
 import { textBreaks } from "./useLineBreaks";
 import styles from "./ScriptField.module.css";
 
-export const STYLE_BUTTONS = [
-  { style: "bold", label: "굵게", key: "b", Icon: BoldIcon },
-  { style: "italic", label: "기울임", key: "i", Icon: ItalicIcon },
-  { style: "underline", label: "밑줄", key: "u", Icon: UnderlineIcon },
-] as const;
 const TAG: Record<MarkStyle, string> = { bold: "b", italic: "i", underline: "u" };
-// The gap is measured from the letters; the blue selection reaches about 10px past them.
-const TOOLBAR = { width: 116, height: 40, gap: 18 };
 
 interface Props {
   id: string;
@@ -37,80 +30,28 @@ interface Props {
  */
 export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone, onCancel }: Props) {
   const fieldRef = useRef<HTMLDivElement>(null);
-  const rowRef = useRef<HTMLDivElement>(null);
-  const [toolbar, setToolbar] = useState<{ left: number; top: number; on: MarkStyle[] } | null>(null);
   // Only the first text is drawn from here; after that the field holds its own.
   const first = useRef({ text, marks });
 
   useEffect(() => {
     const field = fieldRef.current;
-    const row = rowRef.current;
-    if (!field || !row) return;
+    if (!field) return;
     // Opened on the same screen lines as it was read.
     fillField(field, first.current.text, first.current.marks, textBreaks(field, first.current.text, first.current.marks));
     field.focus({ preventScroll: true }); // the script stays where it was read
     getSelection()?.selectAllChildren(field);
     getSelection()?.collapseToEnd();
 
-    // The buttons appear once the selection is made, not while it is being dragged.
-    let dragging = false;
-    const place = () => {
-      const sel = getSelection();
-      const range = sel?.rangeCount ? sel.getRangeAt(0) : null;
-      if (dragging || !range || range.collapsed || !field.contains(range.commonAncestorContainer)) {
-        setToolbar(null);
-        return;
-      }
-      const all = range.getBoundingClientRect();
-      const box = row.getBoundingClientRect();
-      const above = all.top - TOOLBAR.height - TOOLBAR.gap;
-      const paneTop = field.closest("[data-script-scroll]")?.getBoundingClientRect().top ?? 0;
-      // Under the words when there is no room above them.
-      const below = above < paneTop;
-      // Centred on the selected part of the line it sits next to.
-      const line = [...range.getClientRects()].filter((r) =>
-        below ? r.bottom > all.bottom - r.height / 2 : r.top < all.top + r.height / 2,
-      );
-      const from = Math.min(...line.map((r) => r.left));
-      const to = Math.max(...line.map((r) => r.right));
-      setToolbar({
-        left: Math.max(-10, Math.min((from + to - TOOLBAR.width) / 2 - box.left, box.width - TOOLBAR.width)),
-        top: (below ? all.bottom + TOOLBAR.gap : above) - box.top,
-        on: STYLE_BUTTONS.map((b) => b.style).filter((s) => document.queryCommandState(s)),
-      });
-    };
-    const onDown = () => {
-      dragging = true;
-      setToolbar(null);
-    };
-    const onUp = () => {
-      if (!dragging) return;
-      dragging = false;
-      place();
-    };
     field.addEventListener("beforeinput", editAtSoftBreak);
     field.addEventListener("beforeinput", lineBreakOnEnter);
-    field.addEventListener("pointerdown", onDown);
-    document.addEventListener("pointerup", onUp);
-    document.addEventListener("pointercancel", onUp);
-    document.addEventListener("selectionchange", place);
     return () => {
       field.removeEventListener("beforeinput", editAtSoftBreak);
       field.removeEventListener("beforeinput", lineBreakOnEnter);
-      field.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("pointerup", onUp);
-      document.removeEventListener("pointercancel", onUp);
-      document.removeEventListener("selectionchange", place);
     };
   }, []);
 
-  const toggle = (style: MarkStyle) => {
-    document.execCommand(style);
-    setToolbar((t) => t && { ...t, on: STYLE_BUTTONS.map((b) => b.style).filter((s) => document.queryCommandState(s)) });
-  };
-
   return (
-    <div className={styles.row} ref={rowRef}>
+    <div className={styles.row}>
       <div
         ref={fieldRef}
         id={id}
@@ -146,34 +87,12 @@ export function ScriptField({ id, label, text, marks, onChange, onFocus, onDone,
             onDone();
           } else if (command && !e.shiftKey && !e.altKey && button) {
             e.preventDefault();
-            toggle(button.style);
+            document.execCommand(button.style);
           }
         }}
       />
       <ShortCaret fieldRef={fieldRef} />
-      {toolbar && (
-        <div
-          className={styles.toolbar}
-          style={{ left: toolbar.left, top: toolbar.top, width: TOOLBAR.width, height: TOOLBAR.height }}
-          role="toolbar"
-          aria-label="글자 모양"
-          // Keeps the selection (and the field open) while a button is pressed.
-          onMouseDown={(e) => e.preventDefault()}
-        >
-          {STYLE_BUTTONS.map(({ style, label: name, Icon }) => (
-            <button
-              key={style}
-              type="button"
-              tabIndex={-1}
-              aria-label={name}
-              aria-pressed={toolbar.on.includes(style)}
-              onClick={() => toggle(style)}
-            >
-              <Icon width={18} height={18} />
-            </button>
-          ))}
-        </div>
-      )}
+      <StyleToolbar fieldRef={fieldRef} />
     </div>
   );
 }

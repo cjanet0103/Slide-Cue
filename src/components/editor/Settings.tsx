@@ -42,6 +42,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const theme = useThemePref();
   const tracking = useSwitchPref("tracking");
   const lang = useLangPref();
+  const fullscreen = useSwitchPref("fullscreen");
 
   return (
     <div className={styles.page}>
@@ -68,6 +69,22 @@ export function Settings({ onBack }: { onBack: () => void }) {
         <h2 id="settings-rehearsal" className={styles.heading}>
           연습
         </h2>
+        <Row title="연습 화면" text={fullscreen ? "슬라이드를 크게 보며 연습해요" : "슬라이드와 대본을 나란히 보며 연습해요"}>
+          <div className={start.langs} role="radiogroup" aria-label="연습 화면">
+            {[true, false].map((full) => (
+              <button
+                key={String(full)}
+                type="button"
+                role="radio"
+                aria-checked={fullscreen === full}
+                className={`${start.lang} ${fullscreen === full ? start.langActive : ""}`}
+                onClick={() => writeSwitch("fullscreen", full)}
+              >
+                {full ? "전체 화면" : "기본 화면"}
+              </button>
+            ))}
+          </div>
+        </Row>
         <SwitchRow pref="tracking" title="대본 따라가기" text="말하는 위치를 대본에 표시해요" />
         <SwitchRow
           pref="autoAdvance"

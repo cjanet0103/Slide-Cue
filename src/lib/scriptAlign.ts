@@ -78,6 +78,10 @@ function bigrams(s: string): Set<string> {
 interface Unit {
   text: string;
   start: number;
+  /** Its heading, which helps to find the slide but isn't said. */
+  title?: string;
+  /** The slide its number names, from 0. */
+  named?: number;
 }
 
 // Measured on scriptAlign.decks.ts (three talks to tune on, three only to check).
@@ -85,6 +89,7 @@ const BLANK_LINE = 2.5;
 const NEW_LINE = 0.8;
 const LENGTH_WEIGHT = 0.35;
 const EMPTY_SLIDE = 2.5;
+const NAMED = 1.5;
 /** Slides nobody reads out, so leaving them empty costs nothing. */
 const SILENT = /^\s*[[(]?\s*(참고\s*(문헌|자료)|출처|부록|references|appendix)/i;
 
@@ -104,6 +109,23 @@ export function toUnits(text: string): Unit[] {
   });
 }
 
+/** How much each text shares with each slide. */
+function likeness(texts: string[], slideTexts: string[]): { alike: number[][]; usedText: boolean } {
+  // Letters found on many slides (the product's name) say little about which slide is meant.
+  const m = slideTexts.length;
+  const onSlide = slideTexts.map(bigrams);
+  const count = new Map<string, number>();
+  onSlide.forEach((set) => set.forEach((g) => count.set(g, (count.get(g) ?? 0) + 1)));
+  const alike = texts.map((text) => {
+    const own = [...bigrams(text)];
+    return onSlide.map((set) => {
+      const sum = own.reduce((t, g) => t + (set.has(g) ? Math.log((m + 1) / count.get(g)!) / Math.log(m + 1) : 0), 0);
+      return Math.sqrt(sum);
+    });
+  });
+  return { alike, usedText: onSlide.some((g) => g.size >= 2) };
+}
+
 /** Gives every slide a run of units, in order, with the best total score. */
 export function alignUnits(units: Unit[], slideTexts: string[]): { slides: string[]; usedText: boolean } {
   const m = slideTexts.length;
@@ -111,23 +133,12 @@ export function alignUnits(units: Unit[], slideTexts: string[]): { slides: strin
   const slides = Array.from({ length: m }, () => "");
   if (n === 0 || m === 0) return { slides, usedText: false };
 
-  // Letters found on many slides (the product's name) say little about which slide is meant.
-  const onSlide = slideTexts.map(bigrams);
-  const usedText = onSlide.some((g) => g.size >= 2);
-  const count = new Map<string, number>();
-  onSlide.forEach((set) => set.forEach((g) => count.set(g, (count.get(g) ?? 0) + 1)));
-  const alike = units.map(({ text }) => {
-    const own = [...bigrams(text)];
-    return onSlide.map((set) => {
-      const sum = own.reduce((t, g) => t + (set.has(g) ? Math.log((m + 1) / count.get(g)!) / Math.log(m + 1) : 0), 0);
-      return Math.sqrt(sum);
-    });
-  });
+  const { alike, usedText } = likeness(units.map((u) => `${u.title ?? ""}\n${u.text}`), slideTexts);
 
   // Sums from the start, so a run's score needs no loop.
   const likeUpTo = slideTexts.map((_, j) => {
     const sums = [0];
-    units.forEach((_, i) => sums.push(sums[i] + alike[i][j]));
+    units.forEach((_, i) => sums.push(sums[i] + alike[i][j] + (units[i].named === j ? NAMED : 0)));
     return sums;
   });
   const lengthUpTo = [0];
@@ -164,6 +175,35 @@ export function alignUnits(units: Unit[], slideTexts: string[]): { slides: strin
   }
 
   return { slides, usedText };
+}
+
+/** A part of the script under a heading with a slide number. */
+export interface Section {
+  num: number;
+  title: string;
+  text: string;
+}
+
+/**
+ * For headings whose numbers don't simply count up ([16], [3], [17]: a slide was moved and kept
+ * its old number). As many headings as slides: the talk goes through the deck, so they are taken
+ * in order, unless the slides' own text fits the numbers better. Else by number and content.
+ */
+export function placeSections(sections: Section[], slideTexts: string[]): SplitResult {
+  const m = slideTexts.length;
+  if (sections.length !== m) {
+    const units = sections.filter((s) => s.text.trim()).map((s) => ({ text: breakSentences(s.text.trim()), start: 0, title: s.title, named: s.num - 1 }));
+    const { slides, usedText } = alignUnits(units, slideTexts);
+    return { slides, method: usedText ? "match" : "order" };
+  }
+  const { alike } = likeness(sections.map((s) => `${s.title}\n${s.text}`), slideTexts);
+  const fit = (slideOf: (k: number) => number) => sections.reduce((sum, _, k) => sum + (alike[k][slideOf(k)] ?? -Infinity), 0);
+  const inOrder = (k: number) => k;
+  const byNumber = (k: number) => sections[k].num - 1;
+  const slideOf = fit(byNumber) > fit(inOrder) ? byNumber : inOrder;
+  const slides = Array.from({ length: m }, () => "");
+  sections.forEach((s, k) => append(slides, slideOf(k), s.text));
+  return { slides: slides.map(breakSentences), method: "markers" };
 }
 
 // A "/" standing alone (whitespace or line edge on both sides): "a / b", or "/" on its own line.

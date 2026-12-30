@@ -25,6 +25,38 @@ describe("lines nobody reads out", () => {
     expect(divided(text)).toEqual(shown);
   });
 
+  it.each([
+    ["[1. 표지] 0:20", "[2. 고객 문제] 0:35", "[3. 해결 방법] 1:10"],
+    ["[1. 표지]", "[2. 왜 어려울까?]", "[3. 이렇게 풀었습니다]"],
+    ["[1 표지] (20초)", "[2 고객 문제] 1분", "[3 해결 방법] 약 1분 10초"],
+    ["**[1. 표지]** 0:20", "**[2. 고객 문제]** 0:35", "**[3. 해결 방법]** 0:40"],
+    ["1. 표지 0:20", "2. 고객 문제 0:35", "3. 해결 방법 0:20~0:40"],
+    ["슬라이드 1: 표지 (0:20)", "슬라이드 2: 고객 문제 (35초)", "슬라이드 3: 해결 방법 - 0:40"],
+    ["표지 0:20", "고객 문제 0:35", "해결 방법 (1분 10초)"],
+  ])("takes out headings with times like %s", (...heads) => {
+    const text = heads.map((h, i) => `${h}\n${SAID[i]}`).join("\n");
+    expect(found(text)).toEqual(heads.map((h) => h));
+    expect(divided(text)).toEqual(shown);
+  });
+
+  it("parts a heading from the script right behind it", () => {
+    const text = SAID.map((s, i) => `[${i + 1}. 제목] 0:2${i} ${s}`).join("\n");
+    expect(found(text)).toEqual(["[1. 제목] 0:20", "[2. 제목] 0:21", "[3. 제목] 0:22"]);
+    expect(divided(text)).toEqual(shown);
+  });
+
+  it("goes by the talk's order when a moved slide kept its old number", () => {
+    const heads = ["[1. 표지] 0:20", "[3. 문제] 0:20", "[4. 방법] 0:20", "[2. 효과] 0:20", "[5. 끝] 0:20"];
+    const said = ["인사입니다.", "문제입니다.", "방법입니다.", "효과입니다.", "감사합니다."];
+    const text = heads.map((h, i) => `${h}\n${said[i]}`).join("\n");
+    expect(divided(text, ["", "", "", "", ""])).toEqual(said);
+    expect(divided(text, ["표지", "문제", "방법", "효과", "끝"])).toEqual(said);
+    // The slides say otherwise: 효과 really is the second one.
+    expect(divided(text, ["표지", "효과", "문제", "방법", "끝"])).toEqual([said[0], said[3], said[1], said[2], said[4]]);
+    // More slides than headings: each part stays whole, by its number and what is on the slides.
+    expect(divided(text, ["표지", "목차", "문제", "방법", "효과", "끝"])).toEqual([said[0], "", said[1], said[2], said[3], said[4]]);
+  });
+
   it("takes out rules, directions, times and labels, also with headings", () => {
     const extra = ["# 캡스톤 발표 대본", "발표자: 홍길동", "---", "(잠시 멈춤)", "[다음 슬라이드로]", "예상 시간: 30초", "(30초)", "대본:"];
     const text = `${extra[0]}\n${extra[1]}\n\n슬라이드 1: 표지\n${extra[7]}\n${SAID[0]}\n${extra[3]}\n${extra[2]}\n슬라이드 2: 문제\n${extra[5]}\n${SAID[1]}\n${extra[4]}\n슬라이드 3: 해결\n${SAID[2]}\n${extra[6]}`;
@@ -64,6 +96,8 @@ describe("lines nobody reads out", () => {
       "시간이 부족했습니다.",
       "첫째, 가격",
       "제목부터 보겠습니다.",
+      "점심 12:30",
+      "응답 시간은 30초",
     ];
     expect(found(said.join("\n"))).toEqual([]);
   });

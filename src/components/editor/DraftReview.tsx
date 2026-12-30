@@ -6,7 +6,7 @@ import { createPortal, flushSync } from "react-dom";
 import { saveAllSlideScripts, saveFeedback, savePastedScript, saveScriptDraft, type Project, type ScriptDraft } from "@/lib/db";
 import { FEEDBACK_READY, placeNotes, type Feedback, type FeedbackNote, type FeedbackProblem } from "@/lib/feedback";
 import { FeedbackError, requestFeedback } from "@/lib/feedbackClient";
-import { replaceInMarks, type Mark, type MarkStyle } from "@/lib/marks";
+import { replaceInMarks, type Mark } from "@/lib/marks";
 import { readAiAgreed, writeAiAgreed } from "@/lib/prefs";
 import { replaceSentence } from "@/lib/refine";
 import { segmentStarts, splitScript } from "@/lib/scriptSegments";
@@ -14,9 +14,10 @@ import { moveBorder } from "@/lib/scriptAlign";
 import { Button } from "@/components/ui/Button";
 import { ArrowDownIcon, ArrowUpIcon, RedoIcon, UndoIcon, WandIcon } from "@/components/ui/Icons";
 import { FeedbackConsent, FeedbackSummary, NotedScript } from "./Feedback";
-import { fillField, lineBreakOnEnter, pasteLetters, readField, STYLE_BUTTONS } from "./ScriptField";
+import { fillField, lineBreakOnEnter, pasteLetters, readField } from "./ScriptField";
 import { LoginDialog } from "./LoginDialog";
 import { ShortCaret } from "./ShortCaret";
+import { StyleToolbar } from "./StyleToolbar";
 import workspace from "./Workspace.module.css";
 import styles from "./WholeScriptPanel.module.css";
 
@@ -68,9 +69,9 @@ export interface DraftReviewProps {
 
 /**
  * The divided draft. It looks like the script itself, but headings and text are typed in
- * right where they stand, as in a document. Nothing pops up over the text: styles and undo
- * are in the bar on top, and the arrows that move the border come up beside the sentence
- * under the pointer.
+ * right where they stand, as in a document. Undo is in the bar on top, the styles come up
+ * over selected words as in the script, and the arrows that move the border beside the
+ * sentence under the pointer.
  */
 export function DraftReview({
   projectId,
@@ -507,19 +508,8 @@ export function DraftReview({
   );
 }
 
-/** 되돌리기 · 다시 하기 | 굵게 · 기울임 · 밑줄, in one quiet bar as in a document editor. */
+/** 되돌리기 · 다시 하기, in one quiet bar as in a document editor. */
 function DraftBar({ onUndo, onRedo }: { onUndo?: () => void; onRedo?: () => void }) {
-  const [on, setOn] = useState<MarkStyle[]>([]);
-  useEffect(() => {
-    const look = () => {
-      const inText = document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable;
-      const next = inText ? STYLE_BUTTONS.map((b) => b.style).filter((s) => document.queryCommandState(s)) : [];
-      setOn((was) => (was.join() === next.join() ? was : next));
-    };
-    document.addEventListener("selectionchange", look);
-    return () => document.removeEventListener("selectionchange", look);
-  }, []);
-
   return (
     // Pressing a button keeps the cursor and the selection in the text.
     <div className={styles.bar} role="toolbar" aria-label="편집" onMouseDown={(e) => e.preventDefault()}>
@@ -529,22 +519,6 @@ function DraftBar({ onUndo, onRedo }: { onUndo?: () => void; onRedo?: () => void
       <button type="button" aria-label="다시 하기" title="다시 하기 (Ctrl+Y)" onClick={onRedo} disabled={!onRedo}>
         <RedoIcon />
       </button>
-      <span className={styles.barLine} />
-      {STYLE_BUTTONS.map(({ style, label, key, Icon }) => (
-        <button
-          key={style}
-          type="button"
-          aria-label={label}
-          title={`${label} (Ctrl+${key.toUpperCase()})`}
-          aria-pressed={on.includes(style)}
-          onClick={() => {
-            document.execCommand(style);
-            setOn(STYLE_BUTTONS.map((b) => b.style).filter((s) => document.queryCommandState(s)));
-          }}
-        >
-          <Icon />
-        </button>
-      ))}
     </div>
   );
 }
@@ -605,6 +579,7 @@ function DraftField({ fieldRef, label, text, marks, onFocus, onCursor, onChange 
         }}
       />
       <ShortCaret fieldRef={own} />
+      <StyleToolbar fieldRef={own} />
     </>
   );
 }

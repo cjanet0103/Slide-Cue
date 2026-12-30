@@ -19,7 +19,7 @@ describe("rehearsal settings", () => {
   it("are on, in the script's language, until changed", () => {
     storage();
     expect([readSwitch("tracking"), readSwitch("autoAdvance"), readSwitch("audience"), readLang()]).toEqual([true, true, true, "auto"]);
-    expect(readSwitch("fullscreen")).toBe(false); // only when asked for
+    expect(readSwitch("fullscreen")).toBe(true);
   });
 
   it("keep the names older versions saved them under", () => {

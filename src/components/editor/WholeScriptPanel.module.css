@@ -360,20 +360,9 @@
   background: var(--color-raised-hover);
 }
 
-.bar button[aria-pressed="true"] {
-  background: var(--color-raised-pressed);
-}
-
 .bar button:disabled {
   color: var(--color-disabled);
   cursor: default;
-}
-
-.barLine {
-  width: 1px;
-  height: 20px;
-  margin: 0 var(--spacing-8);
-  background: var(--color-outline);
 }
 
 /* A narrow script pane: smaller tools first, then the AI button without its words */
@@ -385,10 +374,6 @@
 
   .bar button {
     width: 30px;
-  }
-
-  .barLine {
-    margin: 0 var(--spacing-4);
   }
 }
 

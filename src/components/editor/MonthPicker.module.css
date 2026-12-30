@@ -66,40 +66,30 @@
   color: var(--ink-muted);
 }
 
-.months {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-}
-
-.months button {
-  height: 44px;
-  font-size: var(--text-body-s);
-}
-
-.months .past {
-  color: var(--ink-faint);
-}
-
-.months button[aria-pressed="true"],
-.months button[aria-pressed="true"]:hover {
-  background: var(--ink);
-  color: var(--on-primary);
-  font-weight: 600;
-}
-
 .days {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   text-align: center;
   font-size: var(--text-caption);
   color: var(--ink-faint);
+  /* Six weeks' room, so the arrows stay put from month to month */
+  min-height: 244px;
+  align-content: start;
 }
 
 .days button {
   height: 36px;
   font-size: var(--text-body-s);
   color: var(--ink);
+}
+
+.days .past {
+  color: var(--ink-faint);
+}
+
+.days button[aria-current] {
+  background: var(--color-raised);
+  font-weight: 600;
 }
 
 .days span {
@@ -111,10 +101,6 @@
   background: var(--ink);
   color: var(--on-primary);
   font-weight: 600;
-}
-
-.years span {
-  width: 36px;
 }
 
 .popup .clear {

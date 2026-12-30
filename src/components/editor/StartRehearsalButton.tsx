@@ -66,6 +66,9 @@ export function StartRehearsalButton({
   const trackingPref = useSwitchPref("tracking");
   const autoAdvancePref = useSwitchPref("autoAdvance");
   const fullscreenPref = useSwitchPref("fullscreen");
+  /** Picked here: for this time only. Which one is chosen beforehand is set in 설정. */
+  const [pickedView, setPickedView] = useState<boolean | null>(null);
+  const fullscreen = pickedView ?? fullscreenPref;
   const langPref = useLangPref();
   /** Picked here: for this deck, until it is closed. */
   const [pickedLang, setPickedLang] = useState<Lang | null>(null);
@@ -95,7 +98,7 @@ export function StartRehearsalButton({
   useEffect(() => {
     if (!open) return;
     // The button is gone while the menu is there, so the keyboard goes on in the menu.
-    menuRef.current?.querySelector("button")?.focus({ preventScroll: true });
+    menuRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true });
     const onDown = (e: MouseEvent) => {
       if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -126,6 +129,7 @@ export function StartRehearsalButton({
     // Ask for screen permission now (a click), so the start click opens the window at once.
     if (audienceOn) onPrepareAudience?.();
     setJustInstalled(false);
+    setPickedView(null);
     setOpen(true);
   };
 
@@ -166,7 +170,7 @@ export function StartRehearsalButton({
       lang,
       autoAdvance: trackingOn && autoAdvancePref,
       audience: audienceOn,
-      fullscreen: fullscreenPref,
+      fullscreen,
     });
   };
 
@@ -178,6 +182,36 @@ export function StartRehearsalButton({
         data-open={open}
       >
         <div ref={menuRef} className={styles.menu} role="menu" aria-label="연습 시작 설정" inert={!open}>
+          {/* How the screen will look, as two small pictures; 설정 says which is chosen beforehand. */}
+          <div className={styles.views} role="radiogroup" aria-label="연습 화면">
+            {(
+              [
+                [false, "기본 화면"],
+                [true, "전체 화면"],
+              ] as const
+            ).map(([full, label]) => (
+              <button
+                key={label}
+                type="button"
+                role="radio"
+                aria-checked={fullscreen === full}
+                className={styles.view}
+                onClick={() => setPickedView(full)}
+              >
+                <span className={`${styles.picture} ${full ? styles.pictureFull : ""}`} aria-hidden="true">
+                  <span className={styles.slide} />
+                  <span className={styles.lines}>
+                    <i />
+                    <i />
+                    {!full && <i />}
+                    {!full && <i />}
+                  </span>
+                </span>
+                {label}
+              </button>
+            ))}
+          </div>
+
           {/* What the menu is for: two buttons, one above the other. Everything below only sets how. */}
           <div className={styles.starts}>
             <button type="button" role="menuitem" className={`${styles.start} ${styles.startMain}`} onClick={() => start(0)}>
@@ -265,20 +299,6 @@ export function StartRehearsalButton({
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div className={styles.trackRow}>
-              <span className={styles.itemTitle}>전체 화면</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={fullscreenPref}
-                aria-label="전체 화면"
-                className={`${styles.switch} ${fullscreenPref ? styles.switchOn : ""}`}
-                onClick={() => writeSwitch("fullscreen", !fullscreenPref)}
-              >
-                <span className={styles.knob} />
-              </button>
             </div>
 
             {/* Only with a projector connected: slides there, script here (PowerPoint-style presenter view) */}

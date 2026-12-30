@@ -111,7 +111,7 @@ export function ProjectInfoDialog({ project, initialWhen, onClose, onSubmit }: P
 
   const minutesNum = Number(minutes);
   const minutesValid = !minutes.trim() || (minutesNum > 0 && minutesNum <= 180);
-  const canSubmit = name.trim() && minutesValid && (project || (pdf && when && minutes.trim() && kind)) && !saving && !reading;
+  const canSubmit = name.trim() && minutesValid && (project || (pdf && minutes.trim() && kind)) && !saving && !reading;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -175,7 +175,9 @@ export function ProjectInfoDialog({ project, initialWhen, onClose, onSubmit }: P
           </label>
 
           <div className={styles.field}>
-            <span className={styles.label}>발표 시기</span>
+            <span className={styles.label}>
+              발표 시기 <small>(선택)</small>
+            </span>
             <MonthPicker value={when} onChange={setWhen} />
           </div>
 

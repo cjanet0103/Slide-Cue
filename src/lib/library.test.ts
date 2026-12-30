@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byRecent, cardDate, firstYear, monthOf, nameMatches, readSort, sortItems, starred, writeSort } from "./library";
+import { byRecent, cardDate, monthOf, nameMatches, readSort, sortItems, starred, writeSort } from "./library";
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d).getTime();
 
@@ -21,10 +21,7 @@ describe("내 발표 list", () => {
     expect(cardDate(new Date(2027, 0, 5, 0, 1).getTime())).toBe("2027-01-05");
   });
 
-  it("opens the calendar on the chosen year, else on the year most talks will be in", () => {
-    expect(firstYear(new Date(2026, 11, 29), "")).toBe(2027);
-    expect(firstYear(new Date(2026, 11, 5), "")).toBe(2026);
-    expect(firstYear(new Date(2026, 11, 29), "2024-05")).toBe(2024);
+  it("writes a month as year and month", () => {
     expect(monthOf(2027, 0)).toBe("2027-01");
   });
 
