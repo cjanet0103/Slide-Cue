@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { SYMBOL_PATH } from "@/components/brand/Logo";
 import { sliceMarks, stylesAt, type Mark } from "@/lib/marks";
 import { segmentStarts, splitScript } from "@/lib/scriptSegments";
 import { markCss, StyledText } from "./StyledText";
@@ -111,9 +112,9 @@ export const WaitingScript = memo(function WaitingScript({
 });
 
 /**
- * The script while tracking. On the phrase being spoken, the screen line the
- * speaker is on is tinted and a thick mint line runs under the words said so
- * far, with the star at its end. What was said is light grey, what comes is dark grey.
+ * The script while tracking. The phrase being spoken stands in a soft box, and a
+ * line in the key colour grows along the box's bottom edge under the words said so
+ * far, with the star at its end. What was said is pale grey, this phrase black, the next ones grey.
  */
 export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSelect, hint = "이 구절부터 따라가기", drawn }: Props) {
   const segments = useMemo(() => splitMarked(text, marks), [text, marks]);
@@ -204,14 +205,17 @@ const WORD_LEFT = 8;
 const SPIN_DEG_PER_S = 150;
 const SPIN_EASE = 6; // per second; higher = quicker start/stop
 /** Star size. */
-const STAR = 14;
-/** Progress line thickness and its gap below the text. */
-const LINE = 4;
-const LINE_GAP = 3;
+const STAR = 16;
+/** Progress line: the bottom edge of the box around the phrase, so it bends up round its corners. */
+const LINE = 5;
 /** Gap between the end of the line and the star ahead of it. */
 const STAR_GAP = 3;
-/** Tint around the current screen line: the same on every side, so the text sits in its middle. */
+/** Box around the phrase: left and right, above the text, and between the text and the line. */
 const TINT = 12;
+const TINT_TOP = 9;
+const TINT_BOTTOM = 6;
+/** Where a phrase goes on to the next screen line the box is open: square, and close to the text. */
+const TINT_BREAK = 4;
 /** Gap between the tint and the star waiting on its left. */
 const WAIT_GAP = 5;
 
@@ -251,8 +255,7 @@ function SpokenPhrase({
   const goal = targetPos < 0 ? 0 : targetPos + 1;
 
   const rootRef = useRef<HTMLSpanElement>(null);
-  const tintRef = useRef<HTMLSpanElement>(null);
-  const linesRef = useRef<HTMLSpanElement>(null);
+  const backRef = useRef<HTMLSpanElement>(null);
   const starRef = useRef<HTMLSpanElement>(null);
   const spinRef = useRef<HTMLSpanElement>(null);
   const charRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -281,11 +284,10 @@ function SpokenPhrase({
 
   useEffect(() => {
     const root = rootRef.current;
-    const tint = tintRef.current;
-    const lines = linesRef.current;
+    const back = backRef.current;
     const star = starRef.current;
     const spin = spinRef.current;
-    if (!root || !tint || !lines || !star || !spin) return;
+    if (!root || !back || !star || !spin) return;
     const a = anim.current;
 
     const measure = () => {
@@ -328,35 +330,14 @@ function SpokenPhrase({
         const from = r > 0 ? a.rows[r - 1].to : -1;
         charRefs.current.forEach((el, k) => el?.classList.toggle(styles.current, k > from && k <= now.to));
       }
-      tint.style.left = `${now.left - TINT}px`;
-      tint.style.top = `${now.top - TINT}px`;
-      tint.style.width = `${now.right - now.left + 2 * TINT}px`;
-      tint.style.height = `${now.bottom - now.top + 2 * TINT}px`;
-
       // Letters turn grey as the line passes under them (only the colour changes, so nothing moves).
       for (; a.said < Math.floor(a.pos); a.said++) charRefs.current[a.said]?.classList.add(styles.said);
-
-      // The line: under the words said on this screen line.
-      const rows = a.pos > 0 ? [{ ...now, right: Math.max(now.left, endX) }] : [];
-      const bars = Array.from(lines.children) as HTMLSpanElement[];
-      rows.forEach((row, k) => {
-        let el = bars[k];
-        if (!el) {
-          el = document.createElement("span");
-          el.className = styles.line;
-          lines.appendChild(el);
-        }
-        el.style.left = `${row.left}px`;
-        el.style.top = `${row.bottom + LINE_GAP}px`;
-        el.style.width = `${Math.max(0, row.right - row.left)}px`;
-      });
-      bars.slice(rows.length).forEach((el) => el.remove());
 
       // Star ahead of the line, like a full stop after the spoken character:
       // on the line's height, a small gap after the line's end (on a new screen
       // line it simply appears there).
       let x = endX + STAR_GAP;
-      let y = now.bottom + LINE_GAP + LINE / 2 - STAR / 2;
+      let y = now.bottom + TINT_BOTTOM + LINE / 2 - STAR / 2;
       // Not started yet: the star waits outside the tint, on its left at mid
       // height ("this phrase starts here"), and slides in over the first character.
       const t = Math.min(1, Math.max(0, a.pos));
@@ -367,6 +348,31 @@ function SpokenPhrase({
         y = waitY + (y - waitY) * t;
       }
       star.style.transform = `translate(${x}px, ${y}px)`;
+
+      // The box, a piece per screen line, and on its bottom edge the line up to the star.
+      while (back.children.length < a.rows.length * 2) back.appendChild(document.createElement("span"));
+      while (back.children.length > a.rows.length * 2) back.lastElementChild?.remove();
+      a.rows.forEach((row, k) => {
+        const first = k === 0;
+        const last = k === a.rows.length - 1;
+        const left = row.left - (first ? TINT : TINT_BREAK);
+        const right = row.right + (last ? TINT : TINT_BREAK);
+        // Clear of the line above.
+        const top = row.top - (first ? TINT_TOP : Math.min(TINT_TOP, row.top - a.rows[k - 1].bottom - TINT_BOTTOM - LINE - 2));
+        const lineEnd = k < r ? right : k > r || a.pos <= 0 ? left : x - STAR_GAP;
+        const round = "var(--rounded-md)";
+        // All boxes first, then all lines, so no box covers the line above it.
+        [back.children[k], back.children[a.rows.length + k]].forEach((node, edge) => {
+          const el = node as HTMLSpanElement;
+          el.className = edge ? styles.line : styles.tint;
+          el.style.left = `${left}px`;
+          el.style.top = `${top}px`;
+          el.style.width = `${right - left}px`;
+          el.style.height = `${row.bottom + TINT_BOTTOM + LINE - top}px`;
+          el.style.borderRadius = `${first ? round : 0} ${last ? round : 0} ${last ? round : 0} ${first ? round : 0}`;
+          el.style.clipPath = edge ? `inset(0 ${Math.max(0, right - Math.max(left, lineEnd))}px 0 0)` : "";
+        });
+      });
       spin.style.transform = `rotate(${a.angle}deg)`;
     };
 
@@ -440,7 +446,7 @@ function SpokenPhrase({
 
   return (
     <span ref={rootRef} className={styles.spoken}>
-      <span ref={tintRef} className={styles.tint} aria-hidden="true" />
+      <span ref={backRef} className={styles.back} aria-hidden="true" />
       {splitWords(text).map((word, w, words) => {
         const from = Array.from(words.slice(0, w).join("")).length;
         return (
@@ -459,7 +465,6 @@ function SpokenPhrase({
           </span>
         );
       })}
-      <span ref={linesRef} className={styles.overlay} aria-hidden="true" />
       <span ref={starRef} className={styles.star} aria-hidden="true">
         <span ref={spinRef} className={styles.spin}>
           <StarIcon />
@@ -469,13 +474,11 @@ function SpokenPhrase({
   );
 }
 
-/** The SlideCue asterisk (eight arms, square ends). */
+/** The star of the logo. */
 function StarIcon() {
   return (
-    <svg width={STAR} height={STAR} viewBox="0 0 24 24" aria-hidden="true">
-      <g stroke="var(--color-primary)" strokeWidth="3.4" strokeLinecap="butt">
-        <path d="M12 1.5v21M1.5 12h21M4.6 4.6l14.8 14.8M19.4 4.6L4.6 19.4" />
-      </g>
+    <svg width={STAR} height={STAR} viewBox="-16.4 -16.4 32.8 32.8" aria-hidden="true">
+      <path fill="var(--color-primary)" d={SYMBOL_PATH} />
     </svg>
   );
 }

@@ -1,0 +1,574 @@
+/*
+ * The landing page (SEEUN, 2026-12-30): one star of the logo falls through the page as it is scrolled, reads a
+ * script, points at what to fix, turns the slide on the projector, and lands in a pile. LandingMotion moves it.
+ * Without JavaScript, or with reduced motion, every section is simply one after the other and fully readable.
+ */
+.landing {
+  --side: clamp(20px, 5vw, 80px);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.landing h1,
+.landing h2,
+.landing p,
+.landing ul,
+.landing dl,
+.landing dd,
+.landing figure {
+  margin: 0;
+  padding: 0;
+}
+
+.landing ul {
+  list-style: none;
+}
+
+.landing h1,
+.landing h2 {
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.landing h1 {
+  font-size: clamp(44px, 7.4vw, 116px);
+}
+
+.landing h2 {
+  font-size: clamp(34px, 5vw, 76px);
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 var(--side);
+}
+
+.lead {
+  max-width: 30em;
+  font-size: clamp(17px, 1.5vw, 22px);
+  color: var(--color-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 28px;
+  border-radius: var(--radius-sm);
+  background: var(--color-on-surface);
+  color: var(--color-inverse);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: var(--gray-700);
+  text-decoration: none;
+}
+
+.textLink {
+  color: var(--color-on-surface);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.button:focus-visible,
+.textLink:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+/* the falling star, above everything and never in the way of the pointer */
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---- first screen ---- */
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: calc(100vh - 64px);
+  height: calc(100svh - 64px);
+  min-height: 560px;
+}
+
+.hero .wrap {
+  position: relative;
+}
+
+.hero h1 {
+  position: relative;
+  z-index: 1;
+}
+
+.hero .lead {
+  max-width: 25em;
+  margin: 28px 0 36px;
+}
+
+/* where the star hangs; holds a flat one when nothing can move it */
+.spot {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--side) + 14vw);
+  width: 0;
+  height: 0;
+}
+
+.spot svg {
+  display: none;
+  width: min(36vw, 480px);
+  transform: translate(-50%, -50%);
+}
+
+@media (scripting: none) {
+  .spot svg {
+    display: block;
+  }
+}
+
+/* ---- scenes that stay while they play ---- */
+.pin {
+  position: relative;
+}
+
+.stick {
+  display: flex;
+  align-items: center;
+  padding: 120px 0;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .stick {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    padding: 0;
+    overflow: clip;
+  }
+
+  .read {
+    height: 420vh;
+  }
+
+  .result {
+    height: 360vh;
+  }
+
+  .stage {
+    height: 340vh;
+  }
+}
+
+.pin h2 + .lead {
+  margin-top: 20px;
+}
+
+/* ---- the script being followed, as in the app ---- */
+.read .wrap {
+  display: grid;
+  gap: clamp(24px, 4.5vh, 48px);
+}
+
+.read h2 {
+  font-size: clamp(32px, 4.4vw, 64px);
+}
+
+.desk {
+  padding: clamp(12px, 3vw, 44px) clamp(12px, 3.4vw, 52px);
+  border-radius: var(--radius-lg);
+  background: var(--color-raised);
+}
+
+.window {
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 clamp(18px, 2.2vw, 32px);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-body-s);
+  color: var(--color-secondary);
+}
+
+.bar b {
+  color: var(--color-on-surface);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 8px;
+  background: var(--color-border);
+}
+
+.script {
+  position: relative;
+  font-size: clamp(17px, 1.65vw, 24px);
+  line-height: 2.05;
+  letter-spacing: -0.02em;
+}
+
+.window .script {
+  padding: clamp(14px, 2.4vh, 24px) clamp(20px, 3.4vw, 52px) clamp(20px, 3.4vh, 34px);
+}
+
+.script p {
+  position: relative;
+  width: fit-content;
+  color: var(--color-script-next);
+  text-wrap: balance;
+  transition: color 0.2s;
+}
+
+.script .past {
+  color: var(--color-script-said);
+}
+
+.script .now {
+  color: var(--color-on-surface);
+}
+
+.script [data-word] {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  transition: color 0.15s;
+}
+
+.script .said {
+  color: var(--color-script-said);
+}
+
+.box,
+.line {
+  position: absolute;
+}
+
+.box {
+  background: var(--color-raised);
+}
+
+.line {
+  border-bottom: 0.19em solid var(--color-primary);
+}
+
+/* ---- results ---- */
+.result .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: center;
+}
+
+.result h2 {
+  font-size: clamp(34px, 4.2vw, 64px);
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: clamp(48px, 6vw, 84px) minmax(0, 1fr);
+  padding: clamp(18px, 3.2vh, 34px) 0;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-secondary);
+  transition: color 0.3s;
+}
+
+.rows li:last-child {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rows [data-slot] {
+  width: clamp(28px, 2.8vw, 42px);
+  height: clamp(28px, 2.8vw, 42px);
+}
+
+.rows b {
+  display: block;
+  font-size: clamp(20px, 2vw, 30px);
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  color: var(--color-on-surface);
+  transition: color 0.3s;
+}
+
+.rows span {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(16px, 1.25vw, 19px);
+}
+
+.rows mark {
+  margin: 0 -1px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+
+/* not reached by the star yet */
+.rows .waiting,
+.rows .waiting b {
+  color: var(--color-script-said);
+}
+
+.rows .waiting mark {
+  background: none;
+  color: inherit;
+}
+
+/* ---- the day of the talk: a dark hall ---- */
+.stage {
+  background: var(--black);
+  color: var(--white);
+}
+
+.stage .wrap {
+  display: grid;
+  gap: clamp(28px, 5vh, 56px);
+}
+
+.stage .lead,
+.stage figcaption {
+  color: var(--gray-400);
+}
+
+.screens {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+  gap: clamp(20px, 3vw, 48px);
+  align-items: end;
+}
+
+.stage figcaption {
+  margin-top: 14px;
+  font-size: 16px;
+}
+
+.slide {
+  position: relative;
+  width: 100%;
+  max-height: 50vh;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--black);
+}
+
+.slide div {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 7%;
+  background: var(--white);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slide strong {
+  font-size: clamp(24px, 3.5vw, 54px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.slide em {
+  font-size: clamp(14px, 1.3vw, 20px);
+  font-style: normal;
+  color: var(--gray-600);
+}
+
+.slide .two {
+  transform: translateX(100%);
+}
+
+.turned .slide .one {
+  transform: translateX(-30%);
+}
+
+.turned .slide .two {
+  transform: none;
+}
+
+.note {
+  padding: clamp(18px, 2vw, 32px);
+  border-bottom: 10px solid var(--gray-600);
+  border-radius: 12px 12px 0 0;
+  background: var(--gray-700);
+}
+
+.note .script {
+  font-size: clamp(16px, 1.35vw, 21px);
+}
+
+.note .script p {
+  color: #9a9a9a;
+}
+
+.note .script .now {
+  color: var(--white);
+}
+
+.note .script .past,
+.note .script .said {
+  color: #707070;
+}
+
+.note .box {
+  background: var(--black);
+}
+
+/* ---- who it is for ---- */
+.uses {
+  padding: clamp(110px, 20vh, 220px) 0;
+}
+
+.uses ul {
+  margin-top: clamp(36px, 6vh, 72px);
+}
+
+.uses li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 8px 32px;
+  align-items: baseline;
+  padding: clamp(20px, 3.4vh, 36px) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.uses b {
+  font-size: clamp(26px, 3vw, 46px);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.uses span {
+  font-size: clamp(17px, 1.4vw, 21px);
+  color: var(--color-secondary);
+}
+
+/* ---- questions ---- */
+.faq {
+  background: var(--color-raised);
+}
+
+.faq .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 40px 32px;
+  padding-top: clamp(90px, 15vh, 170px);
+  padding-bottom: clamp(90px, 15vh, 170px);
+}
+
+.faq dl {
+  display: grid;
+  gap: 36px;
+}
+
+.faq dt {
+  font-size: clamp(19px, 1.5vw, 23px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.faq dd {
+  max-width: 36em;
+  margin-top: 8px;
+  color: var(--color-secondary);
+}
+
+/* ---- the pile ---- */
+.end {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 680px;
+  overflow: clip;
+}
+
+.end .wrap {
+  position: relative;
+  z-index: 2;
+  padding-top: clamp(64px, 11vh, 130px);
+  pointer-events: none;
+}
+
+.end .button {
+  margin-top: 36px;
+  pointer-events: auto;
+}
+
+.pile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+
+@media (max-width: 820px) {
+  .hero {
+    align-items: flex-end;
+    padding-bottom: 9vh;
+  }
+
+  .spot {
+    top: -20vh;
+    right: 50%;
+  }
+
+  .result .wrap,
+  .faq .wrap,
+  .uses li,
+  .screens {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slide {
+    max-height: none;
+  }
+
+  .note {
+    width: 82%;
+    margin-left: auto;
+  }
+}

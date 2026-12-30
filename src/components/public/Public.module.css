@@ -34,6 +34,22 @@
   padding: 0 40px;
 }
 
+/* the landing page: wider, and the header scrolls away so the falling star has the whole window */
+.wide {
+  --side: clamp(20px, 5vw, 80px);
+}
+
+.wide .headerInner,
+.wide .footerInner {
+  max-width: 1440px;
+  padding-left: var(--side);
+  padding-right: var(--side);
+}
+
+.wide .header {
+  position: relative;
+}
+
 /* ---- header ---- */
 .header {
   position: sticky;
@@ -53,10 +69,6 @@
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: var(--text-body-l);
-  font-weight: 700;
-  letter-spacing: -0.02em;
   color: var(--ink-0);
   text-decoration: none;
 }
@@ -673,8 +685,9 @@
 .footerInner {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 8px 32px;
   padding-top: 28px;
   padding-bottom: 28px;
   font-size: var(--text-caption);
@@ -682,7 +695,6 @@
 }
 
 .footerName {
-  font-weight: 700;
   color: var(--ink-0);
 }
 

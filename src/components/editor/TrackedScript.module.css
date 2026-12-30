@@ -8,7 +8,7 @@
   min-height: calc(2.1 * var(--text-script)); /* one line, also when there is no script */
 }
 
-/* Black: still to come. Same size and weight in every state, so lines never move. */
+/* Grey: still to come. Same size and weight in every state, so lines never move. */
 .phrase {
   display: block;
   width: 100%;
@@ -22,11 +22,12 @@
   text-wrap: balance; /* a sentence too long for one line is split evenly */
   word-break: keep-all;
   overflow-wrap: break-word;
-  color: var(--color-on-surface);
+  color: var(--color-script-next);
   cursor: pointer;
 }
 
 .phrase:hover {
+  color: var(--ink);
   background: var(--color-raised);
 }
 
@@ -38,9 +39,10 @@
   cursor: inherit;
 }
 
-/* The phrase being spoken; its current screen line is tinted (.tint). */
+/* The phrase being spoken: the only black one, so the eye finds it at once. It stands in a soft box (.tint). */
 .now,
 .now:hover {
+  color: var(--ink);
   background: transparent;
 }
 
@@ -48,10 +50,10 @@
   color: var(--ink);
 }
 
-/* Already said. */
+/* Already said: paler than what comes. */
 .past,
 .said {
-  color: var(--ink-faint);
+  color: var(--color-script-said);
 }
 
 .said {
@@ -91,12 +93,28 @@
   );
 }
 
-/* Behind the text of the screen line being spoken. */
-.tint {
+/* Behind the text: the box around the phrase and the progress line. */
+.back {
   position: absolute;
+  inset: 0;
   z-index: -1;
-  border-radius: var(--rounded-md);
+  pointer-events: none;
+}
+
+.tint,
+.line {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.tint {
   background: var(--highlight-bg);
+}
+
+/* The box's own bottom border, so its ends bend up round the corners. Uncovered from the left by
+   script every frame, so no CSS transitions. */
+.line {
+  border-bottom: 5px solid var(--color-primary);
 }
 
 /* Block, so the overlay below is positioned against this phrase's box. */
@@ -104,21 +122,6 @@
   position: relative;
   isolation: isolate;
   display: block;
-}
-
-/* Progress line and star are drawn on top; they take no space in the text. */
-.overlay {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* Rounded ends; moved every frame from script, so no CSS transitions. */
-.line {
-  position: absolute;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--color-primary);
 }
 
 /* Placed with transform (cheap to change every frame). */

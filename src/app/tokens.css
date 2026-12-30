@@ -41,6 +41,9 @@
   --color-on-surface: var(--black); /* 제목, 본문, 기본 아이콘. 선택된 칩의 바탕 */
   --color-inverse: var(--white); /* on-surface로 채운 면 위의 글자 */
   --color-secondary: var(--gray-600); /* 보조 글자 */
+  /* 연습 중 대본. 지금 문장만 검정이고 나머지는 물러난다 (SEEUN, 2026-12-30) */
+  --color-script-said: var(--gray-400); /* 읽은 말 */
+  --color-script-next: #767676; /* 아직 읽지 않은 다음 문장 */
   --color-border: var(--gray-200); /* 구분선, 카드 테두리 */
   --color-outline: var(--gray-300); /* 입력창, 체크박스, 외곽선 버튼의 테두리 */
   --color-primary: var(--key); /* 키컬러. 주요 버튼, 선택한 것, 대본을 따라가는 선 */
@@ -140,6 +143,8 @@
   --color-on-surface: var(--white);
   --color-inverse: var(--black);
   --color-secondary: var(--gray-400);
+  --color-script-said: #707070;
+  --color-script-next: #9a9a9a;
   --color-border: var(--gray-700);
   --color-outline: var(--gray-600);
   --color-focus: var(--white);

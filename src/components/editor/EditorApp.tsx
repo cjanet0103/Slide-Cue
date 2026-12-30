@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
+import { Logo } from "@/components/brand/Logo";
 import { authClient } from "@/lib/authClient";
 import { createFolder, createProject, db, deleteFolder, deleteProject, markOpened, setStarred, type Folder, type Project } from "@/lib/db";
 import { byRecent, starred } from "@/lib/library";
@@ -198,7 +199,7 @@ export function EditorApp() {
         <div className={styles.sidebarTop}>
           {!collapsed && (
             <Link href="/" className={styles.brand}>
-              SlideCue
+              <Logo height={20} />
             </Link>
           )}
           <button
