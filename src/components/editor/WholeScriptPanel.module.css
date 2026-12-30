@@ -147,7 +147,7 @@
 
 .field {
   position: relative; /* over the tint */
-  min-height: 52px; /* a one-line script is as tall as in the slide cards */
+  min-height: 1lh;
   font-size: var(--text-script);
   line-height: calc(2.1em + 4px); /* one line + the gap between sentences in TrackedScript.module.css */
   white-space: pre-wrap;
@@ -184,16 +184,27 @@
   background: var(--color-raised);
 }
 
-/* The sentence the AI is reading */
+/* A light passes over the sentence the AI is reading, from left to right */
 .reading {
   composes: tint;
-  background: var(--color-marked);
-  animation: read 200ms ease-out;
+  overflow: hidden;
+  background: transparent;
 }
 
-@keyframes read {
+.reading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--color-marked) 50%, transparent);
+  animation: scan 1800ms ease-in-out both; /* as long as READ_MS */
+}
+
+@keyframes scan {
   from {
-    opacity: 0;
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
   }
 }
 
@@ -226,6 +237,27 @@
 
 .arrows button:hover {
   color: var(--color-on-surface);
+}
+
+/* Where the sentence would go, in words: arrows alone weren't understood. Under the arrows in
+   the margin, on two lines, so it covers neither the title nor the script */
+.to {
+  position: absolute;
+  top: calc(100% + var(--spacing-4));
+  right: 13px;
+  display: none;
+  width: min-content;
+  font-size: var(--text-caption);
+  line-height: 1.4;
+  text-align: right;
+  word-break: keep-all;
+  color: var(--color-on-surface);
+  pointer-events: none;
+}
+
+.arrows button:hover .to,
+.arrows button:focus-visible .to {
+  display: block;
 }
 
 /* What one does oneself on the left, what the AI does on the right */
@@ -326,22 +358,6 @@
   }
 }
 
-.unsure {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-4);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: var(--text-caption);
-  color: var(--color-warning-line);
-  cursor: pointer;
-}
-
-.unsure:hover {
-  color: var(--color-on-surface);
-}
-
 /* Turns a little while the script is read */
 .twinkle {
   animation: twinkle 1.2s ease-in-out infinite;
@@ -354,8 +370,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .twinkle,
-  .reading {
+  .twinkle {
     animation: none;
   }
+}
+
+/* Level with the pane toggle, where the draft has its editing bar */
+.heading {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  margin: var(--spacing-16) 0;
+  font-size: 20px;
+  font-weight: 600;
 }

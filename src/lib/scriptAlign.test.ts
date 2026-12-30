@@ -123,7 +123,7 @@ describe("composeWholeScript", () => {
     const slides = ["표지 인사", "", "해결책 첫 줄\n해결책 둘째 줄"];
     const whole = composeWholeScript(slides);
     expect(whole).toBe("표지 인사\n/\n\n/\n해결책 첫 줄\n해결책 둘째 줄");
-    expect(splitWholeScript(whole, ["", "", ""])).toEqual({ slides, method: "separator", unsure: [] });
+    expect(splitWholeScript(whole, ["", "", ""])).toEqual({ slides, method: "separator" });
   });
 });
 

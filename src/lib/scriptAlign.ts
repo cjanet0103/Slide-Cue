@@ -14,8 +14,6 @@ export type SplitMethod = "markers" | "separator" | "match" | "order";
 export interface SplitResult {
   slides: string[];
   method: SplitMethod;
-  /** Slides that may start at another sentence: worth a look by the presenter. */
-  unsure: number[];
 }
 
 interface Marker {
@@ -89,8 +87,6 @@ const LENGTH_WEIGHT = 0.35;
 const EMPTY_SLIDE = 2.5;
 /** Slides nobody reads out, so leaving them empty costs nothing. */
 const SILENT = /^\s*[[(]?\s*(참고\s*(문헌|자료)|출처|부록|references|appendix)/i;
-/** A slide's start is unsure when moving it by a sentence scores nearly as well. */
-const UNSURE_MARGIN = 0.8;
 
 /** The script's sentences; a line break counts only where lines hold more than a sentence each. */
 export function toUnits(text: string): Unit[] {
@@ -109,11 +105,11 @@ export function toUnits(text: string): Unit[] {
 }
 
 /** Gives every slide a run of units, in order, with the best total score. */
-export function alignUnits(units: Unit[], slideTexts: string[]): { slides: string[]; usedText: boolean; unsure: number[] } {
+export function alignUnits(units: Unit[], slideTexts: string[]): { slides: string[]; usedText: boolean } {
   const m = slideTexts.length;
   const n = units.length;
   const slides = Array.from({ length: m }, () => "");
-  if (n === 0 || m === 0) return { slides, usedText: false, unsure: [] };
+  if (n === 0 || m === 0) return { slides, usedText: false };
 
   // Letters found on many slides (the product's name) say little about which slide is meant.
   const onSlide = slideTexts.map(bigrams);
@@ -167,18 +163,7 @@ export function alignUnits(units: Unit[], slideTexts: string[]): { slides: strin
       .join("\n");
   }
 
-  const unsure: number[] = [];
-  for (let j = 1; j < m; j++) {
-    const at = starts[j];
-    if (at === starts[j + 1]) continue;
-    const score = (cut: number) => run(j - 1, starts[j - 1], cut) + run(j, cut, starts[j + 1]);
-    for (let cut = starts[j - 1]; cut <= starts[j + 1]; cut++) {
-      if (cut === at || score(at) - score(cut) >= UNSURE_MARGIN) continue;
-      unsure.push(j);
-      break;
-    }
-  }
-  return { slides, usedText, unsure };
+  return { slides, usedText };
 }
 
 // A "/" standing alone (whitespace or line edge on both sides): "a / b", or "/" on its own line.
@@ -240,24 +225,23 @@ export function splitWholeScript(text: string, slideTexts: string[], first = 0, 
     // Slide numbers in the text count from the deck's first slide, unless they lead outside the chosen ones.
     const byNumber = splitByMarkers(text, slideTexts.length);
     if (byNumber?.every((s, i) => !s || (i >= first && i <= last)))
-      return { slides: byNumber.map(breakSentences), method: "markers", unsure: [] };
+      return { slides: byNumber.map(breakSentences), method: "markers" };
     const part = splitWholeScript(text, slideTexts.slice(first, last + 1));
     return {
       ...part,
       slides: slideTexts.map((_, i) => part.slides[i - first] ?? ""),
-      unsure: part.unsure.map((i) => i + first),
     };
   }
   const pageCount = slideTexts.length;
   const marked = splitByMarkers(text, pageCount);
-  if (marked) return { slides: marked.map(breakSentences), method: "markers", unsure: [] };
+  if (marked) return { slides: marked.map(breakSentences), method: "markers" };
 
   const chunks = splitBySeparator(text);
-  if (chunks?.length === pageCount) return { slides: chunks.map(breakSentences), method: "separator", unsure: [] };
+  if (chunks?.length === pageCount) return { slides: chunks.map(breakSentences), method: "separator" };
   // Count doesn't match the slides: each part stays whole, placed by content.
   const units = chunks
     ? chunks.filter(Boolean).map((chunk) => ({ text: breakSentences(chunk), start: 0 }))
     : toUnits(text);
-  const { slides, usedText, unsure } = alignUnits(units, slideTexts);
-  return { slides, method: chunks ? "separator" : usedText ? "match" : "order", unsure: usedText ? unsure : [] };
+  const { slides, usedText } = alignUnits(units, slideTexts);
+  return { slides, method: chunks ? "separator" : usedText ? "match" : "order" };
 }

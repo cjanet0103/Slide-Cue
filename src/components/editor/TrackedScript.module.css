@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-height: 48px; /* as tall as an empty script when not following */
+  min-height: calc(2.1 * var(--text-script)); /* one line, also when there is no script */
 }
 
 /* Black: still to come. Same size and weight in every state, so lines never move. */
@@ -145,7 +145,7 @@
 }
 
 .empty {
-  min-height: 44px;
+  min-height: calc(2.1 * var(--text-script) - 4px);
   margin: 0;
   font-size: var(--text-body-s);
   color: var(--ink-faint);

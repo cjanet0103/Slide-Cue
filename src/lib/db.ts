@@ -49,8 +49,6 @@ export interface Project {
 export interface ScriptDraft {
   slides: string[];
   marks?: Mark[][];
-  /** Slides whose first sentence may belong to the slide before. */
-  unsure: number[];
   /** The PDF has no text to go by: divided evenly, in order. */
   byOrder?: boolean;
   /** Written slide by slide from blank, not divided from a pasted script. */

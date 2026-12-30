@@ -1,14 +1,20 @@
 import type { ContextKind } from "./db";
-import { splitScript } from "./scriptSegments";
+import { segmentStarts, splitScript } from "./scriptSegments";
 
 /** AI script feedback (PRD 6단계, §4.6). Slides are counted from 0 here. */
-export interface Criterion {
+/** Does the script hold what is asked for? unseen: a script can't show it (the slides' design, the delivery). */
+export const MET = ["yes", "part", "no", "unseen"] as const;
+
+/** One line of the results: a criterion, the audience, the situation or the time. */
+export interface Finding {
   name: string;
-  /** 0: the criteria give no points. */
+  /** 0: it has no points. */
   points: number;
+  met: (typeof MET)[number];
+  reason: string;
 }
 
-/** What is said beside one sentence of the script. The AI gives all but the id. */
+/** What is said beside one sentence of the script. */
 export interface FeedbackNote {
   id: string;
   slide: number;
@@ -23,20 +29,42 @@ export interface FeedbackNote {
 }
 
 export interface Feedback {
-  criteria: Criterion[];
+  criteria: Finding[];
+  /** The criteria are the presenter's, not DEFAULT_CRITERIA. */
+  given: boolean;
+  /** The audience, the situation and the time, as far as they were given. */
+  talk: Finding[];
   /** What was looked at, as it is told to the presenter: 심사 기준 4개, 청중, … */
   looked: string[];
-  good: string;
-  more: string;
   notes: FeedbackNote[];
 }
 
-export type FeedbackAnswer = Omit<Feedback, "notes"> & { notes: Omit<FeedbackNote, "id">[] };
+/** As the AI gives it: slides counted from 1, nothing checked yet. */
+export interface FeedbackAnswer {
+  criteria: Finding[];
+  talk: { about: "audience" | "situation" | "time"; met: Finding["met"]; reason: string }[];
+  notes: Required<Omit<FeedbackNote, "id">>[];
+}
 
-/**
- * Screens only so far: the server that asks the AI is not built, so the answer is made up
- * here and nothing is sent. Only on the developer's own computer, never on the live site.
- */
+/** All that is sent about a talk, besides the files of its judging criteria. */
+export interface FeedbackTalk {
+  slides: string[];
+  kind?: ContextKind;
+  audience: string[];
+  targetSec?: number;
+  criteriaText: string;
+}
+
+/** Letters in a script; an hour's talk has about 20,000. */
+export const MAX_LETTERS = 40_000;
+/** Of the criteria files together: Vercel takes 4.5 MB per request. */
+export const MAX_FILE_BYTES = 4_000_000;
+export const FILE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf"];
+/** Why there is no feedback: not logged in, the free one used, one under way elsewhere, files or script too large. */
+export const FEEDBACK_PROBLEMS = ["login", "used", "busy", "files", "long", "failed"] as const;
+export type FeedbackProblem = (typeof FEEDBACK_PROBLEMS)[number];
+
+/** Not on the live site until the key is there and the user has seen real answers. */
 export const FEEDBACK_READY: boolean = process.env.NODE_ENV === "development";
 
 /** Looked at when the presenter gave no judging criteria. */
@@ -52,46 +80,62 @@ export const DEFAULT_CRITERIA: Record<ContextKind, string[]> = {
   other: ["핵심 메시지", "근거", "구성", "맺음말"],
 };
 
-/** One criterion per line, with its points if there are any: 실현 가능성 30점 */
-export function parseCriteria(text: string): Criterion[] {
-  return text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const points = line.match(/^(.*?\S)\s*[(:]?\s*(\d+)\s*점\)?$/);
-      return points ? { name: points[1].replace(/[\s(:]+$/, ""), points: Number(points[2]) } : { name: line, points: 0 };
-    });
-}
-
-export const writeCriteria = (criteria: Criterion[]): string =>
-  criteria.map((c) => (c.points ? `${c.name} ${c.points}점` : c.name)).join("\n");
-
 const numbers = (s: string) => s.match(/\d[\d,.]*\d|\d/g) ?? [];
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * Only what stands on the script is shown (PRD §4.6): sentences that are really in it, and
- * nothing with a number that neither the script nor the criteria have.
+ * nothing with a number that neither the script nor the criteria have. One note per sentence.
  */
-export function checkFeedback(raw: FeedbackAnswer, slides: string[]): Feedback {
-  const known = new Set(numbers([...slides, writeCriteria(raw.criteria)].join("\n")));
+export function checkFeedback(raw: Pick<FeedbackAnswer, "criteria" | "notes">, slides: string[]): FeedbackNote[] {
+  const known = new Set(numbers([...slides, ...raw.criteria.map((c) => `${c.name} ${c.points}`)].join("\n")));
   const honest = (s: string) => s.trim() !== "" && numbers(s).every((n) => known.has(n));
-  return {
-    ...raw,
-    notes: raw.notes.flatMap((n) => {
-      const words = n.original.trim().split(/\s+/).filter(Boolean).map(escape);
-      // The AI may give a line break as a space: keep the words as they stand in the script.
-      const original = words.length ? slides[n.slide]?.match(new RegExp(words.join("\\s+")))?.[0] : undefined;
-      return original && honest(n.suggestion) && n.suggestion.trim() !== original ? [{ ...n, id: crypto.randomUUID(), original }] : [];
-    }),
-  };
+  const notes: FeedbackNote[] = [];
+  const taken: { slide: number; start: number; end: number }[] = [];
+  for (const n of raw.notes) {
+    const words = n.original.trim().split(/\s+/).filter(Boolean).map(escape);
+    if (!words.length || !honest(n.suggestion)) continue;
+    // The AI may give a line break as a space: keep the words as they stand in the script.
+    const wanted = new RegExp(words.join("\\s+"));
+    const slide = wanted.test(slides[n.slide - 1] ?? "") ? n.slide - 1 : slides.findIndex((s) => wanted.test(s));
+    const found = slides[slide]?.match(wanted);
+    if (!found) continue;
+    const start = found.index!;
+    let end = start + found[0].length;
+    // What is added goes after the whole sentence, also when only a part of it was quoted.
+    if (n.add) {
+      const parts = splitScript(slides[slide]);
+      const ends = segmentStarts(slides[slide]).map((at, i) => at + parts[i].length);
+      end = ends.find((e) => e >= end) ?? end;
+    }
+    const original = slides[slide].slice(start, end);
+    if (n.suggestion.trim() === original || taken.some((t) => t.slide === slide && t.start < end && start < t.end)) continue;
+    taken.push({ slide, start, end });
+    notes.push({ ...n, id: crypto.randomUUID(), slide, original });
+  }
+  return notes;
 }
 
 /** The first [blank] a suggestion still has; brackets the presenter's own sentence has are not blanks. */
 export function nextBlank(suggestion: string, original: string): [start: number, end: number] | null {
   for (const m of suggestion.matchAll(/\[[^[\]\n]*\]/g)) if (!original.includes(m[0])) return [m.index, m.index + m[0].length];
   return null;
+}
+
+const PARTICLES = [["은", "는"], ["이", "가"], ["을", "를"], ["과", "와"], ["으로", "로"]];
+/** Index of the last sound of 영, 일, 이 … 구: 0 is none, 8 is ㄹ. */
+const DIGIT_ENDS = [21, 8, 0, 16, 0, 0, 1, 8, 8, 0];
+
+/** What follows a filled blank, its particle made to fit the word before it: 운영팀 + 가 → 이. */
+export function fitParticle(word: string, after: string): string {
+  const last = word.trimEnd().at(-1) ?? "";
+  const end = /[가-힣]/.test(last) ? (last.charCodeAt(0) - 0xac00) % 28 : /\d/.test(last) ? DIGIT_ENDS[Number(last)] : null;
+  if (end === null) return after;
+  for (const [closed, open] of PARTICLES) {
+    const now = after.match(new RegExp(`^(${closed}|${open})(?![가-힣])`))?.[0];
+    if (now) return (end === 0 || (open === "로" && end === 8) ? open : closed) + after.slice(now.length);
+  }
+  return after;
 }
 
 /**
@@ -117,45 +161,4 @@ export interface PlacedNote {
   note: FeedbackNote;
   start: number;
   end: number;
-}
-
-/** Stand-in for the AI: the presenter's own sentences, with words that say they are made up. */
-export async function requestFeedback(slides: string[], criteria: Criterion[], looked: string[]): Promise<Feedback> {
-  if (!FEEDBACK_READY) throw new Error("not built");
-  await new Promise((done) => setTimeout(done, 5000));
-  const lines = slides.flatMap((text, slide) => splitScript(text).map((original) => ({ slide, original })));
-  const long = [...lines].sort((a, b) => b.original.length - a.original.length);
-  const lacking = criteria[criteria.length - 1];
-  const made: Omit<FeedbackNote, "id" | "slide" | "original">[] = [
-    {
-      about: writeCriteria([lacking]),
-      problem: "구체적인 내용이 부족해요",
-      advice: "누가, 언제, 어떻게 하는지가 있어야 듣는 사람이 판단할 수 있어요.",
-      suggestion: "(가짜 답) [담당자]가 [시기]까지 [할 일]을 진행합니다.",
-      add: true,
-    },
-    {
-      about: "청중",
-      problem: "처음 듣는 사람에게 설명이 부족해요",
-      advice: "낯선 말은 한 문장으로 풀어 주면 다음 내용을 따라가기 쉬워요.",
-      suggestion: "(가짜 답) 쉽게 말하면 [한 문장 설명]입니다.",
-      add: true,
-    },
-    {
-      about: "발표 시간",
-      problem: "한 번에 말하기 길어요",
-      advice: "두 문장으로 나누면 숨을 고르고 핵심을 강조할 수 있어요.",
-      suggestion: "(가짜 답) 먼저 핵심을 짧게 말합니다. 그다음 이유를 말합니다.",
-    },
-  ];
-  return checkFeedback(
-    {
-      criteria,
-      looked,
-      good: "(가짜 답) 문제와 해결 방법의 순서가 분명해요. 첫 문장에서 주제가 바로 드러나요.",
-      more: `(가짜 답) ${lacking.name}에 대한 구체적인 내용이 부족해요. 근거가 되는 수치도 필요해요.`,
-      notes: made.flatMap((m, k) => (long[k] ? [{ ...long[k], ...m }] : [])),
-    },
-    slides,
-  );
 }

@@ -33,7 +33,9 @@ export const authOptions = {
   },
 } satisfies BetterAuthOptions;
 
+export const database = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
+
 export const auth = betterAuth({
   ...authOptions,
-  database: new Pool({ connectionString: process.env.DATABASE_URL, max: 3 }),
+  database,
 });

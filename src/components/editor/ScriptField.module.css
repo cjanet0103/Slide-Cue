@@ -4,7 +4,7 @@
 
 /* Same soft field as a title being edited; as wide as the script it opens on, so the text stays where it was. */
 .field {
-  min-height: 56px;
+  min-height: calc(2.1 * var(--text-script) + 8px); /* one line */
   margin: -6px -10px;
   padding: 2px 10px;
   border-radius: var(--rounded-md);

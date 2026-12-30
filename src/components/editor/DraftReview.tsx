@@ -2,36 +2,37 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { getCriteriaFiles, saveAllSlideScripts, saveFeedback, savePastedScript, saveScriptDraft, type Project, type ScriptDraft } from "@/lib/db";
-import {
-  DEFAULT_CRITERIA,
-  FEEDBACK_READY,
-  parseCriteria,
-  placeNotes,
-  requestFeedback,
-  type Criterion,
-  type Feedback,
-  type FeedbackNote,
-} from "@/lib/feedback";
+import { saveAllSlideScripts, saveFeedback, savePastedScript, saveScriptDraft, type Project, type ScriptDraft } from "@/lib/db";
+import { FEEDBACK_READY, placeNotes, type Feedback, type FeedbackNote, type FeedbackProblem } from "@/lib/feedback";
+import { FeedbackError, requestFeedback } from "@/lib/feedbackClient";
 import { replaceInMarks, type Mark, type MarkStyle } from "@/lib/marks";
 import { readAiAgreed, writeAiAgreed } from "@/lib/prefs";
 import { replaceSentence } from "@/lib/refine";
 import { segmentStarts, splitScript } from "@/lib/scriptSegments";
 import { moveBorder } from "@/lib/scriptAlign";
 import { Button } from "@/components/ui/Button";
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, RedoIcon, UndoIcon, WandIcon } from "@/components/ui/Icons";
+import { ArrowDownIcon, ArrowUpIcon, RedoIcon, UndoIcon, WandIcon } from "@/components/ui/Icons";
 import { FeedbackConsent, FeedbackSummary, NotedScript } from "./Feedback";
 import { fillField, lineBreakOnEnter, pasteLetters, readField, STYLE_BUTTONS } from "./ScriptField";
+import { LoginDialog } from "./LoginDialog";
 import { ShortCaret } from "./ShortCaret";
 import workspace from "./Workspace.module.css";
 import styles from "./WholeScriptPanel.module.css";
 
 const NO_MARKS: Mark[] = [];
+/** Why there is no feedback; login has its own dialog. */
+const PROBLEMS: Record<Exclude<FeedbackProblem, "login">, string> = {
+  used: "무료 피드백 1회를 이미 썼어요.",
+  busy: "다른 창에서 피드백을 받고 있어요. 잠시 뒤 다시 시도해 주세요.",
+  files: "심사 기준 파일이 너무 커요. 발표 정보에서 모두 합쳐 4MB보다 작게 바꿔 주세요.",
+  long: "대본이 너무 길어 한 번에 분석할 수 없어요.",
+  failed: "피드백을 받지 못했어요. 횟수는 줄지 않았으니 다시 시도해 주세요.",
+};
 /** Typing on one slide without a longer pause is undone in one go. */
 const TYPING_PAUSE_MS = 1000;
 const UNDO_STEPS = 100;
 /** How long the AI is shown at one sentence while its answer is awaited. */
-const READ_MS = 550;
+const READ_MS = 1800;
 /** The sentence being read is scrolled up before it gets this near to the bottom. */
 const SCROLL_EDGE = 72;
 
@@ -85,7 +86,7 @@ export function DraftReview({
   barSlot,
   onConfirm,
 }: DraftReviewProps) {
-  const { slides, unsure } = value;
+  const { slides } = value;
   const fields = useRef<(HTMLDivElement | null)[]>([]);
   const [confirming, setConfirming] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -96,13 +97,13 @@ export function DraftReview({
   const [past, setPast] = useState<ScriptDraft[]>([]);
   const [future, setFuture] = useState<ScriptDraft[]>([]);
   const typing = useRef({ slide: -1, at: 0 });
-  /** What the feedback would go by, while consent is asked: only the first time. */
-  const [asking, setAsking] = useState<Criterion[] | null>(null);
+  /** Consent is asked only the first time. */
+  const [asking, setAsking] = useState(false);
   const [reading, setReading] = useState(false);
-  const [readFailed, setReadFailed] = useState(false);
+  const [problem, setProblem] = useState<FeedbackProblem | null>(null);
   /** The sentence shown as being read. */
-  const [readAt, setReadAt] = useState<{ slide: number; sentence: number; top: number; height: number } | null>(null);
-  const feedback = FEEDBACK_READY && project.feedback?.notes?.every((n) => n.id) ? project.feedback : undefined;
+  const [readAt, setReadAt] = useState<{ slide: number; sentence: number; top: number; height: number; width: number } | null>(null);
+  const feedback = FEEDBACK_READY && project.feedback?.talk ? project.feedback : undefined;
   const applied = value.applied ?? [];
   const notes = placeNotes(slides, feedback?.notes ?? [], applied);
 
@@ -142,7 +143,7 @@ export function DraftReview({
       const rows = field ? sentenceRows(field, readField(field).text)[at.sentence] : undefined;
       if (!field || !rows?.length) return;
       const [top, bottom] = [rows[0].top, rows[rows.length - 1].bottom];
-      setReadAt({ ...at, top: top - 5, height: bottom - top + 10 });
+      setReadAt({ ...at, top: top - 5, height: bottom - top + 10, width: Math.max(...rows.map((r) => r.right)) + 16 });
       const y = field.getBoundingClientRect().top + bottom;
       const box = pane.getBoundingClientRect();
       if (follow && (y > box.bottom - SCROLL_EDGE || y < box.top)) pane.scrollBy({ top: y - box.top - box.height / 3, behavior: "smooth" });
@@ -250,13 +251,12 @@ export function DraftReview({
   };
 
   const move = (slide: number, sentence: number, by: -1 | 1, byKeyboard: boolean) => {
-    const border = by < 0 ? slide : slide + 1;
     const to = slide + by;
     const already = splitScript(slides[to]).length;
     const moved = by < 0 ? sentence + 1 : splitScript(slides[slide]).length - sentence;
     flushSync(() => {
       setSpot(null);
-      change({ ...value, ...moveBorder(slides, value.marks ?? [], slide, sentence, by), unsure: unsure.filter((s) => s !== border) });
+      change({ ...value, ...moveBorder(slides, value.marks ?? [], slide, sentence, by) });
     });
     onFocusSlide(to);
     tintSentences(to, by < 0 ? already : 0, by < 0 ? already + moved : moved);
@@ -271,38 +271,27 @@ export function DraftReview({
     return () => clearTimeout(timer);
   }, [shown]);
 
-  const usual = DEFAULT_CRITERIA[project.context?.kind ?? "other"];
-  const criteria = (): Criterion[] => {
-    if (feedback) return feedback.criteria;
-    const own = parseCriteria(project.criteriaText ?? "");
-    return own.length ? own : usual.map((name) => ({ name, points: 0 }));
-  };
-
-  const ask = async (by: Criterion[]) => {
-    setAsking(null);
+  const ask = async () => {
+    setAsking(false);
     setReading(true);
-    setReadFailed(false);
+    setProblem(null);
     try {
-      // Only what the presenter gave is named: our usual criteria are not theirs.
-      const own = project.criteriaText?.trim() || by.map((c) => c.name).join() !== usual.join();
-      const pictures = !own && (await getCriteriaFiles(projectId)).length > 0;
-      const looked = [
-        own ? `심사 기준 ${by.length}개` : pictures && "심사 기준",
-        project.audience?.length && "청중",
-        project.context && "발표 상황",
-        project.targetSec && "발표 시간",
-        "대본",
-      ].filter((s) => typeof s === "string");
-      await saveFeedback(projectId, await requestFeedback(slides, by, looked));
+      await saveFeedback(projectId, await requestFeedback(project, slides));
       scrollRef.current?.scrollTo({ top: 0 });
-    } catch {
-      setReadFailed(true);
+    } catch (e) {
+      setProblem(e instanceof FeedbackError ? e.problem : "failed");
     } finally {
       setReading(false);
     }
   };
 
-  const askOrConsent = (by: Criterion[]) => (readAiAgreed() ? void ask(by) : setAsking(by));
+  // The one free feedback would be lost with the page.
+  useEffect(() => {
+    if (!reading) return;
+    const stay = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", stay);
+    return () => window.removeEventListener("beforeunload", stay);
+  }, [reading]);
 
   const keep = (next: Feedback) => void saveFeedback(projectId, next).catch(() => {});
 
@@ -344,7 +333,7 @@ export function DraftReview({
         <Button
           variant="ai"
           aria-label={askLabel}
-          onClick={() => askOrConsent(criteria())}
+          onClick={() => (readAiAgreed() ? void ask() : setAsking(true))}
           disabled={reading || confirming || slides.every((s) => !s.trim())}
         >
           <WandIcon className={reading ? styles.twinkle : undefined} />
@@ -361,11 +350,7 @@ export function DraftReview({
       <div ref={scrollRef} className={workspace.scriptScroll} data-script-scroll>
         {value.byOrder && <p className={styles.note}>슬라이드에 글자가 없어 순서대로 나눴어요. 나뉜 곳을 확인해 주세요.</p>}
         {feedback && (
-          <FeedbackSummary
-            feedback={feedback}
-            busy={reading}
-            onAskAgain={askOrConsent}
-          />
+          <FeedbackSummary feedback={feedback} />
         )}
         <ol className={workspace.scriptList}>
           {slides.map((text, i) => (
@@ -409,18 +394,6 @@ export function DraftReview({
                   ) : (
                     <span className={`${workspace.titlePending} ${styles.pending}`} />
                   )}
-                  {unsure.includes(i) && (
-                    <button
-                      type="button"
-                      className={styles.unsure}
-                      title="확인했으면 눌러 주세요"
-                      // Not a change to the text, so nothing to undo.
-                      onClick={() => save({ ...value, unsure: unsure.filter((s) => s !== i) })}
-                    >
-                      첫 문장이 맞는지 확인해 주세요
-                      <CheckIcon width={16} height={16} />
-                    </button>
-                  )}
                 </div>
                 <NotedScript
                   notes={notes[i]}
@@ -430,7 +403,7 @@ export function DraftReview({
                   onApply={(note, wording) => applyNote(i, note, wording)}
                 >
                   {readAt?.slide === i && (
-                    <span key={readAt.sentence} className={styles.reading} style={{ top: readAt.top, height: readAt.height }} />
+                    <span key={readAt.sentence} className={styles.reading} style={{ top: readAt.top, height: readAt.height, width: readAt.width }} />
                   )}
                   {tint?.slide === i && <span className={styles.tint} style={{ top: tint.top, height: tint.height }} />}
                   {spot?.slide === i && (
@@ -438,13 +411,14 @@ export function DraftReview({
                       {([-1, 1] as const)
                         .filter((by) => slides[i + by] !== undefined)
                         .map((by) => {
+                          const to = by < 0 ? "이전 슬라이드로" : "다음 슬라이드로";
                           const show = () =>
                             tintSentences(i, by < 0 ? 0 : spot.sentence, by < 0 ? spot.sentence + 1 : Infinity);
                           return (
                             <button
                               key={by}
                               type="button"
-                              aria-label={by < 0 ? "여기까지 앞 장으로" : "여기부터 다음 장으로"}
+                              aria-label={to}
                               onMouseDown={(e) => e.preventDefault()}
                               onMouseEnter={show}
                               onMouseLeave={() => setTint(null)}
@@ -453,6 +427,9 @@ export function DraftReview({
                               onClick={(e) => move(i, spot.sentence, by, e.detail === 0)}
                             >
                               {by < 0 ? <ArrowUpIcon width={20} height={20} strokeWidth={1.5} /> : <ArrowDownIcon width={20} height={20} strokeWidth={1.5} />}
+                              <span className={styles.to} aria-hidden="true">
+                                {to}
+                              </span>
                             </button>
                           );
                         })}
@@ -476,7 +453,6 @@ export function DraftReview({
                           ...value,
                           slides: slides.map((s, k) => (k === i ? typed : s)),
                           marks: slides.map((_, k) => (k === i ? marks : (value.marks?.[k] ?? NO_MARKS))),
-                          unsure: unsure.filter((s) => s !== i),
                         },
                         letters ? i : -1,
                         at,
@@ -489,7 +465,7 @@ export function DraftReview({
           ))}
         </ol>
       </div>
-      {readFailed && <p className={styles.error}>피드백을 받지 못했어요. 횟수는 줄지 않았으니 다시 시도해 주세요.</p>}
+      {problem && problem !== "login" && <p className={styles.error}>{PROBLEMS[problem]}</p>}
       {(error || failed) && (
         <p className={styles.error}>{failed ? "확정하지 못했어요. 브라우저 저장 공간을 확인한 뒤 다시 시도해 주세요." : error}</p>
       )}
@@ -505,10 +481,13 @@ export function DraftReview({
         <FeedbackConsent
           onConfirm={() => {
             writeAiAgreed();
-            void ask(asking);
+            void ask();
           }}
-          onCancel={() => setAsking(null)}
+          onCancel={() => setAsking(false)}
         />
+      )}
+      {problem === "login" && (
+        <LoginDialog backTo={location.pathname + location.search} failed={false} forUpload={false} onClose={() => setProblem(null)} />
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { savePastedScript, saveScriptDraft, type ScriptDraft } from "@/lib/db";
 import { getPageTexts, type PDFDocumentProxy } from "@/lib/pdf";
 import { composeWholeScript, splitWholeScript } from "@/lib/scriptAlign";
@@ -9,11 +10,7 @@ import { ChevronDownIcon } from "@/components/ui/Icons";
 import { DraftReview, type DraftReviewProps } from "./DraftReview";
 import styles from "./WholeScriptPanel.module.css";
 
-const PLACEHOLDER = [
-  "대본 전체를 붙여 넣어 주세요.",
-  "",
-  "슬라이드 번호([1], 1번)나 / 로 구분하면 더 정확하게 나뉘어요.",
-].join("\n");
+const PLACEHOLDER = "대본을 그대로 붙여 넣어 주세요.\n\n슬라이드 번호([1], 1번)나 / 로 구분하면 더 정확하게 나뉘어요.";
 
 interface Props extends Omit<DraftReviewProps, "value" | "error" | "onChange" | "onBack"> {
   doc: PDFDocumentProxy | null;
@@ -67,8 +64,8 @@ export function WholeScriptPanel(props: Props) {
     void (doc ? getPageTexts(doc) : Promise.resolve([])).then((texts) => {
       if (stale) return;
       const pages = Array.from({ length: pageCount }, (_, i) => texts[i] ?? "");
-      const { slides: parts, unsure, method } = splitWholeScript(waiting, pages, first, last);
-      divided.current({ slides: parts, unsure, byOrder: method === "order" });
+      const { slides: parts, method } = splitWholeScript(waiting, pages, first, last);
+      divided.current({ slides: parts, byOrder: method === "order" });
       setWaiting(null);
     });
     return () => {
@@ -91,8 +88,10 @@ export function WholeScriptPanel(props: Props) {
       />
     );
 
+  const heading = <h2 className={styles.heading}>전체 대본 넣기</h2>;
   return (
     <div className={styles.panel}>
+      {props.barSlot ? createPortal(heading, props.barSlot) : <div className={styles.barRow}>{heading}</div>}
       <div className={styles.body}>
         <textarea
           className={styles.rawInput}
@@ -134,7 +133,7 @@ export function WholeScriptPanel(props: Props) {
             </div>
           </>
         ) : (
-          <Button variant="ghost" onClick={() => change({ slides: slides.map(() => ""), unsure: [], byHand: true })}>
+          <Button variant="ghost" onClick={() => change({ slides: slides.map(() => ""), byHand: true })}>
             슬라이드마다 직접 쓰기
           </Button>
         )}

@@ -1,5 +1,6 @@
 /* On top of the draft, on the page itself: no box */
 .summary {
+  container-type: inline-size;
   padding: var(--spacing-16) 0 var(--spacing-32);
   border-bottom: 1px solid var(--color-border);
   word-break: keep-all;
@@ -25,63 +26,72 @@
   color: var(--color-secondary);
 }
 
-.columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--spacing-24) var(--spacing-40);
-  margin: var(--spacing-24) 0 var(--spacing-20);
-  font-size: var(--text-body-m);
-  line-height: 1.75;
+.summary h3 {
+  margin: var(--spacing-24) 0 var(--spacing-4);
+  font-size: var(--text-body-s);
+  font-weight: 400;
+  color: var(--color-secondary);
 }
 
-.columns h3 {
-  display: inline-block;
-  margin: 0 0 var(--spacing-8) -6px;
-  padding: 2px 6px;
-  border-radius: 3px;
-  background: var(--color-raised);
+.summary ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary li {
+  display: grid;
+  grid-template-columns: 124px 48px minmax(0, 1fr);
+  gap: var(--spacing-4) var(--spacing-12);
+  align-items: baseline;
+  padding: var(--spacing-8) 0;
   font-size: var(--text-body-m);
+  line-height: 1.7;
+}
+
+.summary strong {
   font-weight: 600;
 }
 
-.columns .more {
+.summary strong span {
+  margin-left: var(--spacing-4);
+  font-size: var(--text-caption);
+  font-weight: 400;
+  color: var(--color-secondary);
+  white-space: nowrap;
+}
+
+.met {
+  justify-self: start;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--color-raised);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+/* The highlighter, as on the sentences below: here is something to do */
+.met[data-met="part"],
+.met[data-met="no"] {
   background: var(--color-marked);
 }
 
-.text {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: var(--text-caption);
+.met[data-met="no"] {
+  font-weight: 600;
+}
+
+.met[data-met="unseen"] {
   color: var(--color-secondary);
-  cursor: pointer;
 }
 
-.text:hover {
-  color: var(--color-on-surface);
-  text-decoration: underline;
-}
+@container (max-width: 480px) {
+  .summary li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
 
-.input {
-  display: block;
-  width: 100%;
-  margin-top: var(--spacing-12);
-  padding: var(--spacing-12) var(--spacing-16);
-  border: 1px solid var(--color-outline);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-on-surface);
-  font: inherit;
-  font-size: var(--text-body-m);
-  line-height: 1.6;
-  resize: vertical;
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--spacing-8);
-  margin-top: var(--spacing-12);
+  .summary li p {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Holds the notes too: one after the last sentence hangs below the text */

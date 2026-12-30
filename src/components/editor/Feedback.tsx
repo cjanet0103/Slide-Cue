@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
-import { nextBlank, parseCriteria, writeCriteria, type Criterion, type Feedback, type FeedbackNote, type PlacedNote } from "@/lib/feedback";
+import { fitParticle, nextBlank, type Feedback, type FeedbackNote, type Finding, type PlacedNote } from "@/lib/feedback";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CheckIcon, CloseIcon, WandIcon } from "@/components/ui/Icons";
@@ -23,19 +23,33 @@ export function FeedbackConsent({ onConfirm, onCancel }: { onConfirm: () => void
   );
 }
 
-/** On top of the draft: what was looked at and the short of it. The rest stands beside the sentences. */
-export function FeedbackSummary({
-  feedback,
-  busy,
-  onAskAgain,
-}: {
-  feedback: Feedback;
-  busy: boolean;
-  onAskAgain: (criteria: Criterion[]) => void;
-}) {
-  /** The criteria being corrected, one per line. */
-  const [typed, setTyped] = useState<string | null>(null);
-  const corrected = parseCriteria(typed ?? "");
+const MET: Record<Finding["met"], string> = { yes: "충족", part: "일부", no: "부족", unseen: "대본 밖" };
+
+function Findings({ title, list }: { title: string; list: Finding[] }) {
+  if (!list.length) return null;
+  return (
+    <>
+      <h3>{title}</h3>
+      <ul>
+        {list.map((f, i) => (
+          <li key={i}>
+            <strong>
+              {f.name}
+              {f.points > 0 && <span>{f.points}점</span>}
+            </strong>
+            <span className={styles.met} data-met={f.met}>
+              {MET[f.met]}
+            </span>
+            <p>{f.reason}</p>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** On top of the draft: what the script holds of each thing it was looked at for. The rest stands beside the sentences. */
+export function FeedbackSummary({ feedback }: { feedback: Feedback }) {
   return (
     <section className={styles.summary} aria-labelledby="feedback-title">
       <h2 id="feedback-title">
@@ -43,47 +57,8 @@ export function FeedbackSummary({
         분석 결과
       </h2>
       <p className={styles.looked}>{feedback.looked.join(", ")}을 함께 보고 분석했어요.</p>
-      <div className={styles.columns}>
-        <div>
-          <h3>잘 전해져요</h3>
-          <p>{feedback.good}</p>
-        </div>
-        <div>
-          <h3 className={styles.more}>더 필요해요</h3>
-          <p>{feedback.more}</p>
-        </div>
-      </div>
-      {typed === null ? (
-        <button type="button" className={styles.text} onClick={() => setTyped(writeCriteria(feedback.criteria))}>
-          심사 기준 고치기
-        </button>
-      ) : (
-        <>
-          <textarea
-            className={styles.input}
-            value={typed}
-            rows={Math.max(4, typed.split("\n").length)}
-            onChange={(e) => setTyped(e.target.value)}
-            aria-label="심사 기준, 한 줄에 하나씩"
-            autoFocus
-          />
-          <div className={styles.actions}>
-            <Button variant="soft" onClick={() => setTyped(null)}>
-              취소
-            </Button>
-            <Button
-              variant="accept"
-              disabled={busy || !corrected.length}
-              onClick={() => {
-                setTyped(null);
-                onAskAgain(corrected);
-              }}
-            >
-              이 기준으로 다시 받기
-            </Button>
-          </div>
-        </>
-      )}
+      <Findings title={feedback.given ? "심사 기준" : "이런 발표에서 보통 보는 것"} list={feedback.criteria} />
+      <Findings title="청중과 발표" list={feedback.talk} />
     </section>
   );
 }
@@ -196,8 +171,11 @@ function NoteFloat({ note, onKeep, onApply }: { note: FeedbackNote; onKeep: () =
   /** The suggestion being made one's own before it goes into the script. */
   const [typed, setTyped] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
+  /** What stands after the blank being filled. */
+  const after = useRef<string | null>(null);
   const toBlank = (text: string) => {
     const blank = nextBlank(text, note.original);
+    after.current = blank && text.slice(blank[1]);
     if (blank) field.current?.setSelectionRange(...blank);
     field.current?.focus();
     return blank !== null;
@@ -208,7 +186,12 @@ function NoteFloat({ note, onKeep, onApply }: { note: FeedbackNote; onKeep: () =
   };
   /** Goes on to the next blank; only a sentence without any goes into the script. */
   const next = () => {
-    if (typed?.trim() && !toBlank(typed)) onApply(typed.trim());
+    if (!typed?.trim()) return;
+    const rest = after.current;
+    const filled = rest && typed.endsWith(rest) ? typed.slice(0, -rest.length) : null;
+    const fitted = filled === null ? typed : filled + fitParticle(filled, rest!);
+    flushSync(() => setTyped(fitted));
+    if (!toBlank(fitted)) onApply(fitted.trim());
   };
   return (
     <>
