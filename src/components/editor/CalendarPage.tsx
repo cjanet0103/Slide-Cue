@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { deleteEvent, saveEvent, setTalkDay, type CalendarEvent, type Project } from "@/lib/db";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db, deleteEvent, saveEvent, setTalkDay, type CalendarEvent, type Project } from "@/lib/db";
 import {
   dayLabel,
   dayOf,
@@ -10,12 +11,15 @@ import {
   isDay,
   itemsByDay,
   monthOfDay,
+  nextTalk,
   shiftMonth,
+  upcoming,
   weeksOf,
   type CalendarItem,
   type Day,
 } from "@/lib/calendar";
 import { byRecent, monthLabel, type Month } from "@/lib/library";
+import { formatClock } from "@/lib/timing";
 import { Button } from "@/components/ui/Button";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, FileIcon, PlusIcon, UploadIcon } from "@/components/ui/Icons";
 import styles from "./CalendarPage.module.css";
@@ -42,8 +46,8 @@ interface Card {
 
 /** Shown in one day; the rest are behind 외 n개. */
 const SHOWN = 2;
-/** Height of a week; less only in a low window. */
-const WEEK_PX = 96;
+/** Lines in 다가오는 일정. */
+const COMING = 4;
 /** A press that moves less than this is a click. */
 const DRAG_PX = 5;
 
@@ -60,7 +64,15 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
 
   const days = itemsByDay(projects, events);
   const weeks = weeksOf(month);
-  const dayless = projects.filter((p) => p.when === month);
+  const thisMonth = monthOfDay(today);
+  const dayless = projects.filter((p) => p.when?.length === 7 && (p.when >= thisMonth || p.when === month));
+  const next = nextTalk(projects, today);
+  const coming = upcoming(projects, events, today, next?.id).slice(0, COMING);
+  const runs = useLiveQuery(
+    () => (next ? db.runs.where("projectId").equals(next.id).sortBy("startedAt") : []),
+    [next?.id],
+  );
+  const last = runs?.at(-1);
 
   const keep = (work: Promise<void>) => {
     setFailed(false);
@@ -127,104 +139,183 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
 
   return (
     <div className={styles.page}>
-      <header className={styles.top}>
-        <h1 className={styles.title}>{monthLabel(month)}</h1>
-        <div className={styles.steps}>
-          <button type="button" onClick={() => go(shiftMonth(month, -1))} aria-label="이전 달">
-            <ChevronLeftIcon width={18} height={18} />
-          </button>
-          <button type="button" onClick={() => go(monthOfDay(today))}>
-            오늘
-          </button>
-          <button type="button" onClick={() => go(shiftMonth(month, 1))} aria-label="다음 달">
-            <ChevronRightIcon width={18} height={18} />
-          </button>
-        </div>
-        <Button
-          variant="soft"
-          className={styles.add}
-          onClick={(e) => open(e, { day: monthOfDay(today) === month ? today : `${month}-01` })}
-        >
-          <PlusIcon width={16} height={16} />
-          일정 추가
-        </Button>
-      </header>
-
+      <h1 className={styles.title}>캘린더</h1>
       {failed && (
         <p className={styles.failed} role="alert">
           저장하지 못했어요. 다시 시도해 주세요.
         </p>
       )}
 
-      {dayless.length > 0 && (
-        <div className={styles.dayless}>
-          <span>날짜를 정하지 않은 발표</span>
-          {dayless.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className={`${styles.item} ${styles.talk}`}
-              onPointerDown={(e) => press(e, { id: p.id, name: p.name, deck: p }, null)}
-              onClick={(e) => open(e, { day: "", deck: p })}
-            >
-              <span>{p.name}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className={styles.weekdays} aria-hidden>
-        {["일", "월", "화", "수", "목", "금", "토"].map((d) => (
-          <span key={d}>{d}</span>
-        ))}
-      </div>
-      <div className={styles.grid} style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(0, 1fr))`, flexBasis: weeks.length * WEEK_PX }}>
-        {weeks.flat().map((day) => {
-          const items = days.get(day) ?? [];
-          const all = wide === day || items.length <= SHOWN;
-          return (
-            <div
-              key={day}
-              data-day={day}
-              className={`${styles.cell} ${monthOfDay(day) === month ? "" : styles.other} ${day === today ? styles.today : ""} ${
-                drag?.over === day ? styles.over : ""
-              } ${card?.day === day ? styles.picked : ""}`}
-              onClick={(e) => open(e, { day })}
-            >
-              <button type="button" className={styles.date} aria-label={`${dayLabel(day)}, 일정 추가`}>
-                <span>{Number(day.slice(8)) === 1 ? `${Number(day.slice(5, 7))}월 1일` : Number(day.slice(8))}</span>
-                <PlusIcon width={16} height={16} />
+      <div className={styles.desk}>
+        <section className={styles.block} aria-label={monthLabel(month)}>
+          <header className={styles.top}>
+            <h2 className={styles.month}>{monthLabel(month)}</h2>
+            <div className={styles.steps}>
+              <button type="button" onClick={() => go(shiftMonth(month, -1))} aria-label="이전 달">
+                <ChevronLeftIcon width={18} height={18} />
               </button>
-              <div className={`${styles.items} ${wide === day ? styles.scroll : ""}`}>
-                {(all ? items : items.slice(0, SHOWN - 1)).map((i) => (
+              <button type="button" onClick={() => go(monthOfDay(today))}>
+                오늘
+              </button>
+              <button type="button" onClick={() => go(shiftMonth(month, 1))} aria-label="다음 달">
+                <ChevronRightIcon width={18} height={18} />
+              </button>
+            </div>
+            <Button
+              variant="soft"
+              className={styles.add}
+              onClick={(e) => open(e, { day: monthOfDay(today) === month ? today : `${month}-01` })}
+            >
+              <PlusIcon width={16} height={16} />
+              일정 추가
+            </Button>
+          </header>
+          <div className={styles.weekdays} aria-hidden>
+            {["일", "월", "화", "수", "목", "금", "토"].map((d) => (
+              <span key={d}>{d}</span>
+            ))}
+          </div>
+          <div className={styles.grid}>
+            {weeks.flat().map((day) => {
+              const items = days.get(day) ?? [];
+              const all = wide === day || items.length <= SHOWN;
+              return (
+                <div
+                  key={day}
+                  data-day={day}
+                  className={`${styles.cell} ${monthOfDay(day) === month ? "" : styles.other} ${day === today ? styles.today : ""} ${
+                    drag?.over === day ? styles.over : ""
+                  } ${card?.day === day ? styles.picked : ""}`}
+                  onClick={(e) => open(e, { day })}
+                >
+                  <button type="button" className={styles.date} aria-label={`${dayLabel(day)}, 일정 추가`}>
+                    <span>{Number(day.slice(8)) === 1 ? `${Number(day.slice(5, 7))}월 1일` : Number(day.slice(8))}</span>
+                    <PlusIcon width={16} height={16} />
+                  </button>
+                  <div className={`${styles.items} ${wide === day ? styles.scroll : ""}`}>
+                    {(all ? items : items.slice(0, SHOWN - 1)).map((i) => (
+                      <button
+                        key={i.id}
+                        type="button"
+                        className={`${styles.item} ${isTalk(i) ? styles.talk : ""} ${drag?.id === i.id ? styles.lifted : ""}`}
+                        onPointerDown={(e) => press(e, i, day)}
+                        onClick={(e) => open(e, { item: i, day })}
+                        title={i.time ? `${i.name} ${i.time}` : i.name}
+                      >
+                        <span>{i.name}</span>
+                        {i.time && <small>{i.time}</small>}
+                      </button>
+                    ))}
+                    {!all && (
+                      <button
+                        type="button"
+                        className={styles.rest}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setWide(day);
+                        }}
+                      >
+                        외 {items.length - SHOWN + 1}개
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <aside className={styles.side}>
+          <section className={styles.block}>
+            <header className={styles.nextTop}>
+              <h2 className={styles.heading}>다음 발표</h2>
+              {next && isDay(next.when) && <b>{dDay(daysLeft(next.when, today))}</b>}
+            </header>
+            {next && isDay(next.when) ? (
+              <>
+                <div className={styles.next}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {next.thumbnail && <img src={next.thumbnail} alt="" />}
+                  <div>
+                    <strong>{next.name}</strong>
+                    <p className={styles.quiet}>
+                      {dayLabel(next.when)}
+                      {next.time && ` ${next.time}`}
+                    </p>
+                  </div>
+                </div>
+                {runs && (
+                  <dl className={styles.facts}>
+                    <div>
+                      <dt>연습</dt>
+                      <dd>{runs.length}번</dd>
+                    </div>
+                    {last && (
+                      <div>
+                        <dt>지난 연습</dt>
+                        <dd>{formatClock(last.totalMs)}</dd>
+                      </div>
+                    )}
+                    {!!next.targetSec && (
+                      <div>
+                        <dt>목표</dt>
+                        <dd>{formatClock(next.targetSec * 1000)}</dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+                <Button variant="primary" className={styles.go} onClick={() => onOpenDeck(next.id)}>
+                  연습하러 가기
+                </Button>
+              </>
+            ) : (
+              <p className={styles.quiet}>발표하는 날짜를 누르고 발표를 골라 보세요.</p>
+            )}
+          </section>
+
+          {coming.length > 0 && (
+            <section className={styles.block}>
+              <h2 className={styles.heading}>다가오는 일정</h2>
+              <div className={styles.coming}>
+                {coming.map((i) => (
                   <button
                     key={i.id}
                     type="button"
-                    className={`${styles.item} ${isTalk(i) ? styles.talk : ""} ${drag?.id === i.id ? styles.lifted : ""}`}
-                    onPointerDown={(e) => press(e, i, day)}
-                    onClick={(e) => open(e, { item: i, day })}
-                    title={i.name}
-                  >
-                    <span>{i.name}</span>
-                    {i.time && <small>{i.time}</small>}
-                  </button>
-                ))}
-                {!all && (
-                  <button
-                    type="button"
-                    className={styles.rest}
+                    className={isTalk(i) ? styles.dotted : ""}
                     onClick={(e) => {
-                      e.stopPropagation();
-                      setWide(day);
+                      open(e, { item: i, day: i.day });
+                      go(monthOfDay(i.day));
                     }}
                   >
-                    외 {items.length - SHOWN + 1}개
+                    <span>{i.name}</span>
+                    <small>{dDay(daysLeft(i.day, today))}</small>
                   </button>
-                )}
+                ))}
               </div>
-            </div>
-          );
-        })}
+            </section>
+          )}
+
+          {dayless.length > 0 && (
+            <section className={styles.block}>
+              <h2 className={styles.heading}>날짜를 정하지 않은 발표</h2>
+              <p className={styles.quiet}>끌어서 날짜에 놓아 보세요.</p>
+              <div className={styles.dayless}>
+                {dayless.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`${styles.item} ${styles.talk}`}
+                    onPointerDown={(e) => press(e, { id: p.id, name: p.name, deck: p }, null)}
+                    onClick={(e) => open(e, { day: "", deck: p })}
+                  >
+                    <span>{p.name}</span>
+                    <small>{Number(p.when!.slice(5))}월</small>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </aside>
       </div>
 
       {drag && (

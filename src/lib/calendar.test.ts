@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, dayOf, daysLeft, dDay, itemsByDay, nextTalk, shiftMonth, weeksOf } from "./calendar";
+import { dayLabel, dayOf, daysLeft, dDay, itemsByDay, nextTalk, shiftMonth, upcoming, weeksOf } from "./calendar";
 import type { Project } from "./db";
 import { monthLabel } from "./library";
 
@@ -38,6 +38,12 @@ describe("calendar", () => {
     const decks = [deck("past", "2026-12-30"), deck("far", "2027-02-01"), deck("today", "2026-12-31"), deck("month", "2027-01")];
     expect(nextTalk(decks, "2026-12-31")?.id).toBe("today");
     expect(nextTalk(decks, "2027-02-02")).toBeUndefined();
+  });
+
+  it("lists what comes, without the talk shown apart", () => {
+    const decks = [deck("past", "2026-12-30"), deck("next", "2027-01-05"), deck("far", "2027-02-01"), deck("month", "2027-01")];
+    const events = [{ id: "e", name: "리허설", day: "2027-01-10", createdAt: 0 }];
+    expect(upcoming(decks, events, "2026-12-31", "next").map((i) => i.id)).toEqual(["e", "far"]);
   });
 
   it("names a month or a day", () => {

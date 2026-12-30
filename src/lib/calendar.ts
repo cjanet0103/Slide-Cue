@@ -67,6 +67,15 @@ export function itemsByDay(projects: Project[], events: CalendarEvent[]): Map<Da
   return days;
 }
 
+/** What comes from today on, without the talk that has a block of its own. */
+export function upcoming(projects: Project[], events: CalendarEvent[], today: Day, without?: string): CalendarItem[] {
+  return [...itemsByDay(projects, events).entries()]
+    .filter(([day]) => day >= today)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([, items]) => items)
+    .filter((i) => i.id !== without);
+}
+
 /** The next talk from today on. */
 export function nextTalk(projects: Project[], today: Day): Project | undefined {
   return projects
