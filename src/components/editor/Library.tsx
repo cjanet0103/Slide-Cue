@@ -36,6 +36,7 @@ import {
   ListIcon,
   PencilIcon,
   StarIcon,
+  StickerIcon,
   PlusIcon,
   CloseIcon,
   SearchIcon,
@@ -45,6 +46,7 @@ import {
   TrashIcon,
 } from "@/components/ui/Icons";
 import { Menu, MenuItem } from "@/components/ui/Menu";
+import { FolderArt } from "./FolderArt";
 import { unsupportedReason } from "@/lib/speech";
 import { CopyAddressButton } from "./CopyAddressButton";
 import { DeleteDialog } from "./DeleteDialog";
@@ -135,28 +137,6 @@ function Cover({ project }: { project: Project }) {
   );
 }
 
-/** A paper file folder: its body is the tile, exactly a 16:9 slide; only the tab at the top right stands out above it, and the sheet inside showing where the front is cut away. */
-function FolderArt() {
-  return (
-    // Two pictures, so the front can tip forward on its own
-    <>
-      <svg viewBox="0 -18 480 288" className={styles.folderArt} aria-hidden="true">
-        <path
-          className={styles.folderBack}
-          d="M0 29Q0 0 29 0H299C312 0 310 -18 323 -18H451Q480 -18 480 11V270H0Z"
-        />
-        <path className={styles.folderPaper} d="M14 42Q14 14 42 14H448Q476 14 476 42V200H14Z" />
-      </svg>
-      <svg viewBox="0 -18 480 288" className={`${styles.folderArt} ${styles.folderCover}`} aria-hidden="true">
-        <path
-          className={styles.folderFront}
-          d="M0 39Q0 10 29 10H299C312 10 310 30 323 30H451Q480 30 480 59V270H0Z"
-        />
-      </svg>
-    </>
-  );
-}
-
 type Dialog =
   | { type: "info" | "deleteDeck" | "newFolderFor"; deck: Project }
   | { type: "deletePicked" | "newFolderForPicked" }
@@ -173,9 +153,10 @@ interface Props {
   onOpen: (id: string) => void;
   /** undefined = back to 내 발표. */
   onOpenFolder: (id: string | undefined) => void;
+  onDecorate: (folderId: string) => void;
 }
 
-export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onOpen, onOpenFolder }: Props) {
+export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onOpen, onOpenFolder, onDecorate }: Props) {
   const dismissed = useSyncExternalStore(subscribe, () => readDismissed(NOTICE_KEY), () => true);
   // Computers with another browser only: on an iPad, Chrome runs on Safari's engine and changes nothing.
   const suggestChrome = useSyncExternalStore(
@@ -387,7 +368,7 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
               <button {...cardProps(f.id, () => onOpenFolder(f.id))}>
                 {mark}
                 <span className={`${styles.cover} ${styles.folder}`}>
-                  <FolderArt />
+                  <FolderArt stickers={f.stickers} />
                 </span>
                 <span className={styles.cardName}>{f.name}</span>
                 <span className={styles.cardMeta}>
@@ -397,6 +378,9 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
               {!selecting && (
                 <Menu label={`${f.name} 폴더 메뉴`} className={styles.cardMenu}>
                   <StarItem on={!!f.starredAt} onToggle={(on) => void run(setStarred(f, on))} />
+                  <MenuItem icon={<StickerIcon width={16} height={16} />} onClick={() => onDecorate(f.id)}>
+                    폴더 꾸미기
+                  </MenuItem>
                   <MenuItem
                     icon={<PencilIcon width={16} height={16} />}
                     onClick={() => setDialog({ type: "renameFolder", folder: f })}

@@ -1,0 +1,33 @@
+/* Lies at the bottom of its (positioned) box, whose shape is a 16:9 slide; the tab reaches above it. */
+.art {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: auto;
+  border-radius: 0 0 var(--rounded-lg) var(--rounded-lg);
+  transition: filter 120ms ease;
+}
+
+/* The box around it opens the folder by setting --folder-tip and --folder-lift (cqw: the same tilt at every size). */
+.cover,
+.paper {
+  transition: transform 260ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.cover {
+  transform: perspective(450cqw) rotateX(var(--folder-tip, 0deg));
+  transform-origin: bottom;
+}
+
+.paper {
+  fill: var(--white);
+  transform: translateY(var(--folder-lift, 0));
+}
+
+.back {
+  fill: var(--folder-back);
+}
+
+.front {
+  fill: var(--folder-front);
+}

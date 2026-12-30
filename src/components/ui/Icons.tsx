@@ -243,6 +243,13 @@ export const UndoIcon = (p: P) => (
   </svg>
 );
 
+/** A sheet with its corner peeling off. */
+export const StickerIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M20 13V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h6zM20 13h-4a3 3 0 0 0-3 3v4" />
+  </svg>
+);
+
 export const RedoIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="m16 5 4 4-4 4M20 9H9a5 5 0 0 0 0 10h7" />

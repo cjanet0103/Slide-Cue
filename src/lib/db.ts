@@ -3,6 +3,7 @@ import { replaceInMarks, type Mark } from "./marks";
 import type { Month } from "./library";
 import { replaceSentence } from "./refine";
 import type { Feedback } from "./feedback";
+import type { Sticker } from "./stickers";
 
 /**
  * All presentation data lives only in this browser (PRD §4.5).
@@ -64,6 +65,8 @@ export interface Folder {
   createdAt: number;
   /** As in Project. */
   starredAt?: number;
+  /** Stuck on its front, the top one last (not indexed). */
+  stickers?: Sticker[];
 }
 
 /** Split by who listens and what they decide (PRD 3단계). The first four names are stored in older decks: keep them. */
@@ -293,6 +296,10 @@ export async function createFolder(name: string): Promise<Folder> {
 
 export async function renameFolder(folderId: string, name: string): Promise<void> {
   await db.folders.update(folderId, { name });
+}
+
+export async function saveStickers(folderId: string, stickers: Sticker[]): Promise<void> {
+  await db.folders.update(folderId, { stickers });
 }
 
 /** undefined takes the deck out of its folder. */

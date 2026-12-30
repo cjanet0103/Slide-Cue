@@ -60,9 +60,9 @@
   --color-warning: var(--yellow-500); /* 주의 아이콘 바탕 */
   --color-warning-line: var(--yellow-700); /* 주의 글자와 선 */
 
-  /* 폴더 그림: 키컬러를 넓은 면에서도 눈부시지 않게 가라앉힌 종이 색 */
-  --folder-front: #8cebf2;
-  --folder-back: #43c6d1;
+  /* 폴더 그림: 튀지 않는 연한 회색. 색은 붙이는 스티커가 낸다 (SEEUN, 2026-12-30) */
+  --folder-front: var(--gray-100);
+  --folder-back: var(--gray-200);
 
   /* 3. Type */
   --font-digits: "Albert Sans Digits";
@@ -154,8 +154,8 @@
   --color-warning-line: var(--yellow-500);
   --color-page: var(--black);
 
-  --folder-front: #6fd0d8;
-  --folder-back: #2f98a2;
+  --folder-front: var(--gray-600);
+  --folder-back: #454545;
 
   /* 검은 바탕에서는 그림자가 보이지 않아 얇은 선으로 띄운다 */
   --shadow-sm: 0 0 0 1px var(--gray-700);

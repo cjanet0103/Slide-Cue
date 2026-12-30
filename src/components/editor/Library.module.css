@@ -412,17 +412,8 @@
   content: none;
 }
 
-.folderArt {
-  position: absolute; /* or the tab would make its tile taller than the slides */
-  inset: auto 0 0;
-  width: 100%;
-  height: auto;
-  border-radius: 0 0 var(--rounded-lg) var(--rounded-lg);
-  transition: filter 120ms ease;
-}
-
-.card:hover .folderArt {
-  filter: brightness(1.05);
+.card:hover .folder svg {
+  filter: brightness(1.03);
 }
 
 /* The folder opens a little as the pointer comes near: from 20px away, half the gap between cards. */
@@ -436,36 +427,11 @@
   container-type: inline-size; /* cqw: the same tilt at every card size */
 }
 
-.folderCover,
-.folderPaper {
-  transition: transform 260ms cubic-bezier(0.2, 0.7, 0.3, 1);
-}
-
-.folderCover {
-  transform: perspective(450cqw) rotateX(0deg);
-  transform-origin: bottom;
-}
-
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .folderItem:hover .folderCover {
-    transform: perspective(450cqw) rotateX(-32deg);
+  .folderItem:hover .folder {
+    --folder-tip: -32deg;
+    --folder-lift: -6px;
   }
-
-  .folderItem:hover .folderPaper {
-    transform: translateY(-6px);
-  }
-}
-
-.folderPaper {
-  fill: var(--white);
-}
-
-.folderBack {
-  fill: var(--folder-back);
-}
-
-.folderFront {
-  fill: var(--folder-front);
 }
 
 .cardName {
@@ -545,7 +511,7 @@
   bottom: calc(50% - 16px);
 }
 
-.list .folderArt {
+.list .folder svg {
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
 }
 

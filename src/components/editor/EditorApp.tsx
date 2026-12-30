@@ -10,9 +10,10 @@ import { createFolder, createProject, db, deleteFolder, deleteProject, markOpene
 import { byRecent, starred } from "@/lib/library";
 import { PASS_READY } from "@/lib/passClient";
 import { offerSample } from "@/lib/sample";
-import { FileIcon, FolderIcon, FolderOpenIcon, HomeIcon, MoreIcon, PlusIcon, SidebarIcon, TrashIcon } from "@/components/ui/Icons";
+import { FileIcon, FolderIcon, FolderOpenIcon, HomeIcon, MoreIcon, PlusIcon, SidebarIcon, StickerIcon, TrashIcon } from "@/components/ui/Icons";
 import { Menu, MenuItem } from "@/components/ui/Menu";
 import { Account } from "./Account";
+import { DecorateFolder } from "./DecorateFolder";
 import { DeleteDialog } from "./DeleteDialog";
 import { FolderDialog } from "./FolderDialog";
 import { Library, StarItem } from "./Library";
@@ -53,8 +54,9 @@ export function EditorApp() {
   const folders = useLiveQuery(() => db.folders.orderBy("createdAt").toArray(), []);
   const requested = params.get("project");
   const deckId = projects && requested && projects.some((p) => p.id === requested) ? requested : null;
-  /** 설정 and 이용권 관리 lie over the deck or folder in the address, which 뒤로 goes back to. */
-  const over = params.has("settings") ? "settings" : PASS_READY && params.has("pass") ? "pass" : null;
+  /** 설정, 이용권 관리 and 폴더 꾸미기 lie over the deck or folder in the address, which 뒤로 goes back to. */
+  const decorated = folders?.find((f) => f.id === params.get("decorate"));
+  const over = params.has("settings") ? "settings" : PASS_READY && params.has("pass") ? "pass" : decorated ? "decorate" : null;
   const openId = over ? null : deckId;
 
   const folder = openId === null && !over ? folders?.find((f) => f.id === params.get("folder")) : undefined;
@@ -77,10 +79,10 @@ export function EditorApp() {
     setCollapsedByUser(null);
     router.push(`/app?project=${id}`);
   };
-  const openOver = (page: "settings" | "pass") => {
+  const openOver = (page: "settings" | "pass" | "decorate", value = "1") => {
     setCollapsedByUser(null);
     const behind = deckId ? `/app?project=${deckId}` : libraryPath(params.get("folder"));
-    router.push(`${behind}${behind.includes("?") ? "&" : "?"}${page}=1`);
+    router.push(`${behind}${behind.includes("?") ? "&" : "?"}${page}=${value}`);
   };
   /** 내 발표, or one folder in it. */
   const goLibrary = (folderId?: string) => {
@@ -102,7 +104,7 @@ export function EditorApp() {
     setDeleteFailed(false);
     // Leave it first, so nothing on the screen still writes to it.
     if (item.id === deckId) goLibrary((item as Project).folderId);
-    if (item.id === params.get("folder")) goLibrary();
+    if (item.id === params.get("folder") || item.id === decorated?.id) goLibrary();
     try {
       await ("pageCount" in item ? deleteProject(item.id) : deleteFolder(item.id));
     } catch {
@@ -122,6 +124,11 @@ export function EditorApp() {
         on={!!item.starredAt}
         onToggle={(on) => void setStarred(item, on)}
       />
+      {!("pageCount" in item) && (
+        <MenuItem icon={<StickerIcon width={16} height={16} />} onClick={() => openOver("decorate", item.id)}>
+          폴더 꾸미기
+        </MenuItem>
+      )}
       <MenuItem icon={<TrashIcon width={16} height={16} />} onClick={() => setDeleting(item)}>
         삭제
       </MenuItem>
@@ -274,6 +281,8 @@ export function EditorApp() {
           <Settings onBack={goBehind} onLogin={() => setAskLogin("only")} />
         ) : over === "pass" ? (
           <PassPage onBack={goBehind} onLogin={() => setAskLogin("only")} />
+        ) : over === "decorate" && decorated ? (
+          <DecorateFolder key={decorated.id} folder={decorated} onBack={goBehind} />
         ) : openId ? (
           <Workspace key={openId} projectId={openId} initialRunId={params.get("run")} onBack={() => goLibrary(projects.find((p) => p.id === openId)?.folderId)} />
         ) : (
@@ -286,6 +295,7 @@ export function EditorApp() {
             onNewFolder={newFolder}
             onOpen={openProject}
             onOpenFolder={goLibrary}
+            onDecorate={(id) => openOver("decorate", id)}
           />
         )}
       </main>

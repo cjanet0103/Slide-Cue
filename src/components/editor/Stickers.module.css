@@ -1,0 +1,11 @@
+.sticker {
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.22)); /* a thin sheet lying on the folder */
+}
+
+/* The white edge a sticker is cut out with */
+.edge {
+  fill: var(--white);
+  stroke: var(--white);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}

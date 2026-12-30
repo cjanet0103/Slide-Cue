@@ -1,0 +1,192 @@
+.wide.wide {
+  max-width: 1040px;
+}
+
+.tools {
+  display: flex;
+  margin-left: auto;
+}
+
+.failed {
+  margin: 0 auto var(--spacing-16);
+  color: var(--color-error-line);
+  font-size: var(--text-body-m);
+}
+
+/* The folder beside the sticker sheet; below 900px the sheet goes under it */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--spacing-16);
+  margin: 0 auto;
+}
+
+.stage,
+.sheet {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 520px;
+  padding: var(--spacing-40);
+}
+
+.folder {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+}
+
+.stickers {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: auto;
+  overflow: visible; /* a sticker in the hand may be anywhere */
+  z-index: 1;
+}
+
+.stuck {
+  cursor: grab;
+  outline: none;
+  touch-action: none;
+}
+
+.held {
+  cursor: grabbing;
+}
+
+.leaving {
+  opacity: 0.45;
+}
+
+.frame {
+  fill: none;
+  stroke: var(--color-on-surface);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  pointer-events: none;
+}
+
+.off,
+.corner {
+  touch-action: none;
+}
+
+.off {
+  cursor: pointer;
+}
+
+.corner {
+  cursor: nwse-resize;
+}
+
+/* Room for a finger around the small knob */
+.reach {
+  fill: transparent;
+}
+
+.knob {
+  fill: var(--color-on-surface);
+}
+
+.off path,
+.corner path {
+  fill: none;
+  stroke: var(--color-inverse);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.name {
+  max-width: 100%;
+  margin: var(--spacing-24) 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-body-l);
+  font-weight: 600;
+}
+
+.hint {
+  margin: var(--spacing-4) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-body-m);
+}
+
+.sheet {
+  padding: var(--spacing-24);
+}
+
+.sheetTitle {
+  margin: 0 0 var(--spacing-16);
+  font-size: var(--text-body-l);
+  font-weight: 600;
+}
+
+.full {
+  margin: 0 0 var(--spacing-16);
+  color: var(--ink-muted);
+  font-size: var(--text-body-m);
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Light grey in both themes, so the white edge of a sticker shows */
+.kind {
+  display: block;
+  width: 100%;
+  padding: var(--spacing-8);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--folder-front);
+  cursor: grab;
+  touch-action: none;
+  transition: filter 120ms ease;
+}
+
+.kind:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+.kind:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.kind svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage {
+    min-height: 0;
+  }
+
+  .kinds {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}

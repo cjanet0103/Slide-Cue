@@ -140,6 +140,19 @@
   transform: translate(-50%, -50%);
 }
 
+/* Words and star stand close together in the middle, with wide margins (SEEUN, 2026-12-30). */
+@media (min-width: 821px) {
+  .hero .wrap {
+    --half: min(12.5vw, 25vh, 200px); /* half the star: heroSize() in LandingMotion.tsx */
+    max-width: calc(510px + 2 * var(--half));
+    padding: 0;
+  }
+
+  .spot {
+    right: var(--half);
+  }
+}
+
 @media (scripting: none) {
   .spot svg {
     display: block;
