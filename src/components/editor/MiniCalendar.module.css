@@ -1,0 +1,99 @@
+/* One soft grey block, no lines (SEEUN, 2026-12-31) */
+.mini {
+  padding: var(--spacing-12);
+  border-radius: var(--radius-lg);
+  background: var(--color-raised);
+}
+
+.mini button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--spacing-8);
+}
+
+.top .month {
+  flex: 1;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-body-s);
+  font-weight: 600;
+  text-align: left;
+}
+
+.top .step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+}
+
+.top button:hover {
+  background: var(--color-raised-hover);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.weekday {
+  height: 22px;
+  font-size: 11px;
+  line-height: 22px;
+  text-align: center;
+  color: var(--ink-faint);
+}
+
+.grid .day {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 30px;
+  padding: 1px 0 0;
+  font-size: 12px;
+}
+
+.day span {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--rounded-full);
+  line-height: 22px;
+}
+
+.day:hover span {
+  background: var(--color-raised-hover);
+}
+
+.today span,
+.today:hover span {
+  background: var(--color-on-surface);
+  color: var(--color-inverse);
+  font-weight: 600;
+}
+
+/* The dot under the number */
+.talk::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--rounded-full);
+  background: var(--color-primary);
+}
+
+.talk {
+  font-weight: 600;
+}

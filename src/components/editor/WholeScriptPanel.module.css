@@ -358,21 +358,10 @@
   }
 }
 
-/* Turns a little while the script is read */
-.twinkle {
-  animation: twinkle 1.2s ease-in-out infinite;
-}
-
-@keyframes twinkle {
-  50% {
-    transform: scale(1.2) rotate(18deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .twinkle {
-    animation: none;
-  }
+/* Off, but it says what is going on, so it stays readable */
+.top .waitingAi.waitingAi:disabled {
+  opacity: 1;
+  color: var(--ink-muted);
 }
 
 /* Level with the pane toggle, where the draft has its editing bar */

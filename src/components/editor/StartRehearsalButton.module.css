@@ -212,6 +212,12 @@
   color: var(--ink-muted);
 }
 
+.waitStar {
+  display: inline-block;
+  margin-right: 5px;
+  vertical-align: -2px;
+}
+
 .itemSub:empty {
   display: none;
 }

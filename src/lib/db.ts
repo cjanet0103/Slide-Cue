@@ -25,8 +25,10 @@ export interface Project {
   targetSec?: number;
   /** Where the talk is given, e.g. { kind: "contest", name: "캡스톤 디자인 공모전" }. */
   context?: PresentationContext;
-  /** Month the talk is given, if chosen. Not indexed. */
+  /** Month the talk is given, or its day ("2027-01-12"), if chosen. Not indexed. */
   when?: Month;
+  /** Time of day it starts, "15:00", set in the calendar. Not indexed. */
+  time?: string;
   /** Who listens (PRD 6단계). Not indexed. */
   audience?: string[];
   /** Judging criteria written by hand; pictures and PDFs of them are in `criteria`. Not indexed. */
@@ -67,6 +69,15 @@ export interface Folder {
   starredAt?: number;
   /** Stuck on its front, the top one last (not indexed). */
   stickers?: Sticker[];
+}
+
+/** Written into the calendar by hand, e.g. 리허설. Talks are not kept here: a deck's own `when` puts it there. */
+export interface CalendarEvent {
+  id: string;
+  name: string;
+  day: string;
+  time?: string;
+  createdAt: number;
 }
 
 /** Split by who listens and what they decide (PRD 3단계). The first four names are stored in older decks: keep them. */
@@ -171,6 +182,7 @@ class SlideCueDB extends Dexie {
   runs!: EntityTable<Run, "id">;
   folders!: EntityTable<Folder, "id">;
   criteria!: EntityTable<CriteriaFiles, "projectId">;
+  events!: EntityTable<CalendarEvent, "id">;
 
   constructor() {
     super("slidecue");
@@ -190,6 +202,10 @@ class SlideCueDB extends Dexie {
     // v4 (first release, step 6): judging criteria.
     this.version(4).stores({
       criteria: "projectId",
+    });
+    // v5: events of the calendar.
+    this.version(5).stores({
+      events: "id, day",
     });
   }
 }
@@ -256,6 +272,20 @@ export async function updateProjectInfo(projectId: string, info: ProjectInfo): P
 
 export async function getCriteriaFiles(projectId: string): Promise<File[]> {
   return (await db.criteria.get(projectId))?.files ?? [];
+}
+
+/** Puts a deck on a day of the calendar; "2027-01" or undefined takes it off its day. */
+export async function setTalkDay(projectId: string, when: Month | undefined, time?: string): Promise<void> {
+  await db.projects.update(projectId, { when, time });
+}
+
+export async function saveEvent(event: Omit<CalendarEvent, "id" | "createdAt"> & { id?: string }): Promise<void> {
+  if (event.id) await db.events.update(event.id, { name: event.name, day: event.day, time: event.time });
+  else await db.events.add({ ...event, id: newId(), createdAt: Date.now() });
+}
+
+export async function deleteEvent(id: string): Promise<void> {
+  await db.events.delete(id);
 }
 
 /** Opening a deck puts it first in 최근. */

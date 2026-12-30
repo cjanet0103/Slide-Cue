@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStar } from "@/components/brand/LoadingStar";
 import { useEffect, useRef, useState } from "react";
 import { CheckIcon, FileIcon, UploadIcon } from "@/components/ui/Icons";
 import styles from "./PdfDrop.module.css";
@@ -106,9 +107,14 @@ function PickedRow({ pick }: { pick: PdfPick }) {
         <span className={styles.bar}>
           <i ref={bar} />
         </span>
-        <span className={styles.pages}>
-          <span>{pick.pageCount}장 · 눌러서 다른 파일 선택</span>
-        </span>
+        {filled ? (
+          <span className={styles.sub}>{pick.pageCount}장 · 눌러서 다른 파일 선택</span>
+        ) : (
+          <span className={styles.loading} aria-hidden="true">
+            <LoadingStar />
+            PDF를 불러오는 중이에요
+          </span>
+        )}
       </span>
       <span className={styles.status}>
         <span ref={pct} className={styles.pct} aria-hidden="true">

@@ -1,0 +1,442 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { deleteEvent, saveEvent, setTalkDay, type CalendarEvent, type Project } from "@/lib/db";
+import {
+  dayLabel,
+  dayOf,
+  daysLeft,
+  dDay,
+  isDay,
+  itemsByDay,
+  monthOfDay,
+  shiftMonth,
+  weeksOf,
+  type CalendarItem,
+  type Day,
+} from "@/lib/calendar";
+import { byRecent, monthLabel, type Month } from "@/lib/library";
+import { Button } from "@/components/ui/Button";
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, FileIcon, PlusIcon, UploadIcon } from "@/components/ui/Icons";
+import styles from "./CalendarPage.module.css";
+
+interface Props {
+  projects: Project[];
+  events: CalendarEvent[];
+  /** Where it opens: a day, or a month ("2027-01"). */
+  at: string;
+  onOpenDeck: (id: string) => void;
+  /** Uploads a new PDF for a talk on this day. */
+  onNewDeck: (day: Day) => void;
+}
+
+/** What the small card is about: a new item for a day, or one that exists. */
+interface Card {
+  item?: CalendarItem;
+  day: Day | "";
+  /** A talk whose month is known but not its day. */
+  deck?: Project;
+  /** The box on the screen it stands beside. */
+  box: DOMRect;
+}
+
+/** Shown in one day; the rest are behind 외 n개. */
+const SHOWN = 3;
+/** A press that moves less than this is a click. */
+const DRAG_PX = 5;
+
+const isTalk = (i: CalendarItem) => !!i.deck;
+
+export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Props) {
+  const [today] = useState(() => dayOf(new Date()));
+  const [month, setMonth] = useState<Month>(at.slice(0, 7));
+  const [card, setCard] = useState<Card | null>(null);
+  const [wide, setWide] = useState<Day | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [drag, setDrag] = useState<{ id: string; name: string; x: number; y: number; over: Day | null } | null>(null);
+  const dragged = useRef(false);
+
+  const days = itemsByDay(projects, events);
+  const weeks = weeksOf(month);
+  const dayless = projects.filter((p) => p.when === month);
+
+  const keep = (work: Promise<void>) => {
+    setFailed(false);
+    work.catch(() => setFailed(true));
+  };
+  const move = (item: { id: string; name: string; time?: string; deck?: Project }, day: Day) =>
+    keep(
+      item.deck
+        ? setTalkDay(item.id, day, item.time)
+        : saveEvent({ id: item.id, name: item.name, day, time: item.time }),
+    );
+
+  /** Mouse, pen and finger alike: press, pull onto another day, let go. */
+  const press = (
+    e: React.PointerEvent,
+    item: { id: string; name: string; time?: string; deck?: Project },
+    from: Day | null,
+  ) => {
+    if (e.button !== 0) return;
+    const { clientX, clientY, pointerId } = e;
+    dragged.current = false;
+    const dayUnder = (ev: PointerEvent) =>
+      document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-day]")?.dataset.day ?? null;
+    const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      if (!dragged.current && Math.hypot(ev.clientX - clientX, ev.clientY - clientY) < DRAG_PX) return;
+      dragged.current = true;
+      setDrag({ id: item.id, name: item.name, x: ev.clientX, y: ev.clientY, over: dayUnder(ev) });
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", stop);
+      window.removeEventListener("keydown", onKey);
+      setDrag(null);
+    };
+    const onUp = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      const day = dragged.current ? dayUnder(ev) : null;
+      stop();
+      if (day && day !== from) move(item, day);
+    };
+    const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && stop();
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", stop);
+    window.addEventListener("keydown", onKey);
+  };
+  /** The click that ends a drag opens nothing. */
+  const open = (e: React.MouseEvent<HTMLElement>, next: Omit<Card, "box">) => {
+    e.stopPropagation();
+    if (dragged.current) {
+      dragged.current = false;
+      return;
+    }
+    const cell = e.currentTarget.closest("[data-day]") ?? e.currentTarget;
+    setCard({ ...next, box: cell.getBoundingClientRect() });
+  };
+
+  const go = (to: Month) => {
+    setMonth(to);
+    setWide(null);
+  };
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.top}>
+        <h1 className={styles.title}>{monthLabel(month)}</h1>
+        <div className={styles.steps}>
+          <button type="button" onClick={() => go(shiftMonth(month, -1))} aria-label="이전 달">
+            <ChevronLeftIcon width={18} height={18} />
+          </button>
+          <button type="button" onClick={() => go(monthOfDay(today))}>
+            오늘
+          </button>
+          <button type="button" onClick={() => go(shiftMonth(month, 1))} aria-label="다음 달">
+            <ChevronRightIcon width={18} height={18} />
+          </button>
+        </div>
+        <Button
+          variant="soft"
+          className={styles.add}
+          onClick={(e) => open(e, { day: monthOfDay(today) === month ? today : `${month}-01` })}
+        >
+          <PlusIcon width={16} height={16} />
+          일정 추가
+        </Button>
+      </header>
+
+      {failed && (
+        <p className={styles.failed} role="alert">
+          저장하지 못했어요. 다시 시도해 주세요.
+        </p>
+      )}
+
+      {dayless.length > 0 && (
+        <div className={styles.dayless}>
+          <span>날짜를 정하지 않은 발표</span>
+          {dayless.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={`${styles.item} ${styles.talk}`}
+              onPointerDown={(e) => press(e, { id: p.id, name: p.name, deck: p }, null)}
+              onClick={(e) => open(e, { day: "", deck: p })}
+            >
+              <span>{p.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className={styles.weekdays} aria-hidden>
+        {["일", "월", "화", "수", "목", "금", "토"].map((d) => (
+          <span key={d}>{d}</span>
+        ))}
+      </div>
+      <div className={styles.grid} style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
+        {weeks.flat().map((day) => {
+          const items = days.get(day) ?? [];
+          const all = wide === day || items.length <= SHOWN;
+          return (
+            <div
+              key={day}
+              data-day={day}
+              className={`${styles.cell} ${monthOfDay(day) === month ? "" : styles.other} ${day === today ? styles.today : ""} ${
+                drag?.over === day ? styles.over : ""
+              } ${card?.day === day ? styles.picked : ""}`}
+              onClick={(e) => open(e, { day })}
+            >
+              <button type="button" className={styles.date} aria-label={`${dayLabel(day)}, 일정 추가`}>
+                <span>{Number(day.slice(8)) === 1 ? `${Number(day.slice(5, 7))}월 1일` : Number(day.slice(8))}</span>
+                <PlusIcon width={16} height={16} />
+              </button>
+              <div className={`${styles.items} ${wide === day ? styles.scroll : ""}`}>
+                {(all ? items : items.slice(0, SHOWN - 1)).map((i) => (
+                  <button
+                    key={i.id}
+                    type="button"
+                    className={`${styles.item} ${isTalk(i) ? styles.talk : ""} ${drag?.id === i.id ? styles.lifted : ""}`}
+                    onPointerDown={(e) => press(e, i, day)}
+                    onClick={(e) => open(e, { item: i, day })}
+                    title={i.name}
+                  >
+                    <span>{i.name}</span>
+                    {i.time && <small>{i.time}</small>}
+                  </button>
+                ))}
+                {!all && (
+                  <button
+                    type="button"
+                    className={styles.rest}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setWide(day);
+                    }}
+                  >
+                    외 {items.length - SHOWN + 1}개
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {drag && (
+        <span className={styles.ghost} style={{ left: drag.x, top: drag.y }} aria-hidden>
+          {drag.name}
+        </span>
+      )}
+
+      {card && (
+        <ItemCard
+          key={card.item?.id ?? card.deck?.id ?? card.day}
+          card={card}
+          today={today}
+          projects={projects}
+          onClose={() => setCard(null)}
+          onOpenDeck={onOpenDeck}
+          onNewDeck={onNewDeck}
+          onKeep={(work, day) => {
+            keep(work);
+            setCard(null);
+            if (day && monthOfDay(day) !== month) go(monthOfDay(day));
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+const CARD_W = 320;
+const GAP = 8;
+
+function ItemCard({
+  card,
+  today,
+  projects,
+  onClose,
+  onOpenDeck,
+  onNewDeck,
+  onKeep,
+}: {
+  card: Card;
+  today: Day;
+  projects: Project[];
+  onClose: () => void;
+  onOpenDeck: (id: string) => void;
+  onNewDeck: (day: Day) => void;
+  onKeep: (work: Promise<void>, day?: Day) => void;
+}) {
+  const known = card.item?.deck ?? card.deck;
+  const [kind, setKind] = useState<"talk" | "event">(card.item && !known ? "event" : "talk");
+  const [deckId, setDeckId] = useState(known?.id ?? "");
+  const [name, setName] = useState(known ? "" : (card.item?.name ?? ""));
+  const [day, setDay] = useState<string>(card.day);
+  const [time, setTime] = useState(card.item?.time ?? "");
+  const box = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null;
+    if (!box.current?.contains(back)) box.current?.focus(); // a name to type takes it itself
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      back?.focus?.();
+    };
+  }, [onClose]);
+
+  const isNew = !card.item && !card.deck;
+  const deck = projects.find((p) => p.id === deckId);
+  /** Talks still without a day first, then the rest, last opened first. */
+  const choices = [...projects].sort((a, b) => Number(isDay(a.when)) - Number(isDay(b.when)) || byRecent(a, b));
+  const ready = isDay(day) && (kind === "talk" ? !!deck : name.trim() !== "");
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ready) return;
+    onKeep(
+      kind === "talk"
+        ? setTalkDay(deckId, day, time || undefined)
+        : saveEvent({ id: card.item?.id, name: name.trim(), day, time: time || undefined }),
+      day,
+    );
+  };
+
+  // Level with its day, but never past the foot of the window. 발표 and 다른 일정 differ in height.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (el) el.style.top = `${Math.max(GAP, Math.min(card.box.top, window.innerHeight - el.offsetHeight - GAP))}px`;
+  }, [card.box, kind]);
+
+  const right = card.box.right + GAP;
+  const left = right + CARD_W + GAP <= window.innerWidth ? right : Math.max(GAP, card.box.left - CARD_W - GAP);
+
+  return (
+    <div className={styles.behind} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form
+        ref={box}
+        tabIndex={-1}
+        className={styles.card}
+        style={{ left, width: CARD_W }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={isNew ? "일정 추가" : (known?.name ?? name)}
+        onSubmit={submit}
+      >
+        <header className={styles.cardTop}>
+          {isNew ? (
+            <div className={styles.kinds} role="radiogroup" aria-label="무엇을 넣을까요">
+              {(["talk", "event"] as const).map((k) => (
+                <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}>
+                  {k === "talk" ? "발표" : "다른 일정"}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <strong className={styles.left}>
+              {kind === "event" ? "다른 일정" : isDay(card.day) ? dDay(daysLeft(card.day, today)) : "날짜 정하기"}
+            </strong>
+          )}
+          <button type="button" className={styles.close} onClick={onClose} aria-label="닫기">
+            <CloseIcon width={18} height={18} />
+          </button>
+        </header>
+
+        {kind === "event" ? (
+          <input
+            key="name"
+            className={styles.input}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="예: 리허설, 자료 마감"
+            aria-label="일정 이름"
+            maxLength={60}
+            autoFocus
+          />
+        ) : known ? (
+          <div className={styles.deck}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {known.thumbnail ? <img src={known.thumbnail} alt="" /> : null}
+            <strong>{known.name}</strong>
+          </div>
+        ) : (
+          <>
+            <div className={styles.decks} role="radiogroup" aria-label="발표 고르기">
+              {choices.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={p.id === deckId}
+                  onClick={() => setDeckId(p.id)}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {p.thumbnail ? <img src={p.thumbnail} alt="" /> : <FileIcon width={18} height={18} />}
+                  <span>{p.name}</span>
+                  {isDay(p.when) && <small>{`${Number(p.when.slice(5, 7))}.${Number(p.when.slice(8))}`}</small>}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className={styles.upload}
+              onClick={() => {
+                onClose();
+                onNewDeck(isDay(day) ? day : today);
+              }}
+            >
+              <UploadIcon width={18} height={18} />
+              <span>새 PDF 올리기</span>
+            </button>
+          </>
+        )}
+
+        <div className={styles.when}>
+          <input
+            type="date"
+            className={styles.input}
+            value={day}
+            onChange={(e) => setDay(e.target.value)}
+            aria-label="날짜"
+            required
+          />
+          <input
+            type="time"
+            className={styles.input}
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+            aria-label="시간 (선택)"
+          />
+        </div>
+
+        <footer className={styles.actions}>
+          {card.item && (
+            <button
+              type="button"
+              className={styles.off}
+              // Off the calendar only: the talk itself stays, with its month.
+              onClick={() =>
+                onKeep(known ? setTalkDay(known.id, monthOfDay(card.item!.day)) : deleteEvent(card.item!.id))
+              }
+            >
+              {known ? "날짜 빼기" : "삭제"}
+            </button>
+          )}
+          {known && (
+            <Button variant="soft" onClick={() => onOpenDeck(known.id)}>
+              발표 열기
+            </Button>
+          )}
+          <Button variant="primary" type="submit" disabled={!ready}>
+            {isNew ? "추가" : "저장"}
+          </Button>
+        </footer>
+      </form>
+    </div>
+  );
+}

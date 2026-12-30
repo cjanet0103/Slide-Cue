@@ -1,6 +1,6 @@
 /** Small rules of the 내 발표 list (PRD 3단계): recent order, months, search. */
 
-/** Month of the talk, "2027-01". */
+/** Month of the talk, "2027-01"; with the day once it is known, "2027-01-12". */
 export type Month = string;
 
 interface Dated {
@@ -19,8 +19,8 @@ export const starred = <T extends { starredAt?: number }>(items: T[]) =>
   items.filter((i) => i.starredAt).sort((a, b) => a.starredAt! - b.starredAt!);
 
 export function monthLabel(month: Month): string {
-  const [y, m] = month.split("-").map(Number);
-  return `${y}년 ${m}월`;
+  const [y, m, d] = month.split("-").map(Number);
+  return `${y}년 ${m}월${d ? ` ${d}일` : ""}`;
 }
 
 export const monthOf = (year: number, monthIndex: number): Month => {

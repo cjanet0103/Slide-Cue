@@ -1,0 +1,50 @@
+.star {
+  display: block;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.star line {
+  stroke-dasharray: 100 300;
+  animation:
+    draw 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite backwards,
+    dot 2.4s linear infinite backwards;
+}
+
+/* From the middle outwards, a rest as the whole logo, then away from the middle outwards */
+@keyframes draw {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  18%,
+  50% {
+    stroke-dashoffset: 0;
+  }
+  68%,
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+
+/* A round end is a dot even on a line of no length, so it grows in and shrinks away */
+@keyframes dot {
+  0%,
+  68%,
+  100% {
+    stroke-width: 0;
+  }
+  4%,
+  64% {
+    stroke-width: 4;
+  }
+}
+
+/* The whole logo, standing still */
+@media (prefers-reduced-motion: reduce) {
+  .star line {
+    animation: none;
+  }
+}

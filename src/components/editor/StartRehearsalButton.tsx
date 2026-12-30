@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStar } from "@/components/brand/LoadingStar";
 import { useEffect, useRef, useState } from "react";
 import type { Lang } from "@/lib/matching";
 import { checkOnDevice, installOnDevice, usesLocal, type OnDeviceSupport } from "@/lib/speech";
@@ -193,6 +194,7 @@ export function StartRehearsalButton({
                 <span className={styles.itemTitle}>대본 따라가기</span>
                 <span className={styles.itemSub} aria-live="polite">
                   {justInstalled && trackingUsable && "설치를 마쳤어요"}
+                  {(support === "checking" || support === "installing") && <LoadingStar size={14} className={styles.waitStar} />}
                   {SUPPORT_TEXT[support]}
                   {support === "installing" && installPct > 0 && ` ${installPct}%`}
                 </span>

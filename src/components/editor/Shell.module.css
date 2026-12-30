@@ -4,6 +4,7 @@
   inset: 0;
   display: grid;
   grid-template-columns: var(--menu-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr); /* never taller than the window: the lists scroll instead */
   background: var(--canvas);
   overflow: hidden;
 }
@@ -214,6 +215,44 @@
   overflow-y: auto;
 }
 
+/* The small calendar needs a wide and tall enough menu; elsewhere an icon in the menu stands in */
+.miniCalendar {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding: var(--spacing-16) 0 var(--spacing-8);
+}
+
+/* The block parts the menu well enough: no rule under it */
+.miniCalendar + .account {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.calendarItem {
+  display: none;
+}
+
+.collapsed .calendarItem {
+  display: flex;
+}
+
+@media (max-height: 699px) {
+  .miniCalendar {
+    display: none;
+  }
+
+  .calendarItem {
+    display: flex;
+  }
+
+  .miniCalendar + .account {
+    margin-top: auto;
+    padding-top: var(--spacing-12);
+    border-top: 1px solid var(--hairline);
+  }
+}
+
 /* At the foot; its menu opens upwards */
 .account {
   margin-top: auto;
@@ -307,8 +346,19 @@
   .sidebarTop .brand,
   .sidebarTop .iconBtn,
   .eyebrow,
-  .fileList {
+  .fileList,
+  .miniCalendar {
     display: none;
+  }
+
+  .miniCalendar + .account {
+    margin-top: auto;
+    padding-top: var(--spacing-12);
+    border-top: 1px solid var(--hairline);
+  }
+
+  .calendarItem {
+    display: flex;
   }
 
   .navItem {

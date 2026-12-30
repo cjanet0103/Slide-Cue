@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStar } from "@/components/brand/LoadingStar";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { saveAllSlideScripts, saveFeedback, savePastedScript, saveScriptDraft, type Project, type ScriptDraft } from "@/lib/db";
@@ -332,11 +333,12 @@ export function DraftReview({
       {FEEDBACK_READY && (!feedback || reading) && (
         <Button
           variant="ai"
+          className={reading ? styles.waitingAi : undefined}
           aria-label={askLabel}
           onClick={() => (readAiAgreed() ? void ask() : setAsking(true))}
           disabled={reading || confirming || slides.every((s) => !s.trim())}
         >
-          <WandIcon className={reading ? styles.twinkle : undefined} />
+          {reading ? <LoadingStar size={18} /> : <WandIcon />}
           <span className={styles.long}>{askLabel}</span>
           <span className={styles.short}>{reading ? "읽는 중" : "AI 피드백"}</span>
         </Button>

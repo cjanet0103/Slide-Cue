@@ -88,6 +88,35 @@
   font-weight: 600;
 }
 
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: var(--text-caption);
+  color: var(--ink-faint);
+}
+
+.days button {
+  height: 36px;
+  font-size: var(--text-body-s);
+  color: var(--ink);
+}
+
+.days span {
+  line-height: 28px;
+}
+
+.days button[aria-pressed="true"],
+.days button[aria-pressed="true"]:hover {
+  background: var(--ink);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+.years span {
+  width: 36px;
+}
+
 .popup .clear {
   width: 100%;
   height: 36px;

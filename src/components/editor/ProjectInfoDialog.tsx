@@ -20,20 +20,22 @@ export interface PickedPdf {
 interface Props {
   /** Edit this deck's details; missing = register a new deck. */
   project?: Project;
+  /** New deck: the day picked in the calendar. */
+  initialWhen?: string;
   onClose: () => void;
   /** New deck: pdf is always set. Editing: pdf is undefined. */
   onSubmit: (info: ProjectInfo, pdf?: PickedPdf) => Promise<void>;
 }
 
 /** Register a presentation (title, situation, PDF, target time), or edit those details later. */
-export function ProjectInfoDialog({ project, onClose, onSubmit }: Props) {
+export function ProjectInfoDialog({ project, initialWhen, onClose, onSubmit }: Props) {
   const picks = useRef(0);
   const body = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(project?.name ?? "");
   const [kind, setKind] = useState<ContextKind | null>(project?.context?.kind ?? null);
   const [minutes, setMinutes] = useState(project?.targetSec ? String(project.targetSec / 60) : "");
   const [customTime, setCustomTime] = useState(minutes !== "" && !MINUTES.includes(Number(minutes)));
-  const [when, setWhen] = useState(project?.when ?? "");
+  const [when, setWhen] = useState(project?.when ?? initialWhen ?? "");
   const [audience, setAudience] = useState(project?.audience ?? []);
   const [criteriaText, setCriteriaText] = useState(project?.criteriaText ?? "");
   /** undefined = the stored ones aren't read yet, so saving leaves them alone. */

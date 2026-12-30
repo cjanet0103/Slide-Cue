@@ -7,18 +7,21 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Logo } from "@/components/brand/Logo";
 import { authClient } from "@/lib/authClient";
 import { createFolder, createProject, db, deleteFolder, deleteProject, markOpened, setStarred, type Folder, type Project } from "@/lib/db";
+import { dayOf } from "@/lib/calendar";
 import { byRecent, starred } from "@/lib/library";
 import { PASS_READY } from "@/lib/passClient";
 import { offerSample } from "@/lib/sample";
-import { FileIcon, FolderIcon, FolderOpenIcon, HomeIcon, MoreIcon, PlusIcon, SidebarIcon, StickerIcon, TrashIcon } from "@/components/ui/Icons";
+import { CalendarIcon, FileIcon, FolderIcon, FolderOpenIcon, HomeIcon, MoreIcon, PlusIcon, SidebarIcon, StickerIcon, TrashIcon } from "@/components/ui/Icons";
 import { Menu, MenuItem } from "@/components/ui/Menu";
 import { Account } from "./Account";
 import { AccountPage } from "./AccountPage";
+import { CalendarPage } from "./CalendarPage";
 import { DecorateFolder } from "./DecorateFolder";
 import { DeleteDialog } from "./DeleteDialog";
 import { FolderDialog } from "./FolderDialog";
 import { Library, StarItem } from "./Library";
 import { LoginDialog } from "./LoginDialog";
+import { MiniCalendar } from "./MiniCalendar";
 import { NewMenu } from "./NewMenu";
 import { PassPage } from "./PassPage";
 import { useTheme } from "@/lib/prefs";
@@ -28,6 +31,9 @@ import { ProjectInfoDialog } from "./ProjectInfoDialog";
 import styles from "./Shell.module.css";
 
 const libraryPath = (folderId?: string | null) => (folderId ? `/app?folder=${folderId}` : "/app");
+
+/** The address may hold anything: only a day or a month counts. */
+const readAt = (at: string | null) => (at && /^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$/.test(at) ? at : dayOf(new Date()));
 
 /** Their own PDF needs a login. If the login server can't be reached, rehearsing matters more: let them. */
 async function needsLogin(): Promise<boolean> {
@@ -44,6 +50,8 @@ export function EditorApp() {
   const params = useSearchParams();
   useTheme();
   const [creating, setCreating] = useState<"deck" | "folder" | null>(null);
+  /** The day in the calendar a new PDF is uploaded for. */
+  const [newDay, setNewDay] = useState<string>();
   const [askLogin, setAskLogin] = useState<"upload" | "only" | null>(null);
   /** Folders opened or closed by hand in the menu; the rest are open while they, or a deck in them, are on the screen. */
   const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
@@ -53,11 +61,12 @@ export function EditorApp() {
 
   const projects = useLiveQuery(() => db.projects.toArray().then((all) => all.sort(byRecent)), []);
   const folders = useLiveQuery(() => db.folders.orderBy("createdAt").toArray(), []);
+  const events = useLiveQuery(() => db.events.toArray().then((all) => all.sort((a, b) => a.createdAt - b.createdAt)), []);
   const requested = params.get("project");
   const deckId = projects && requested && projects.some((p) => p.id === requested) ? requested : null;
-  /** 설정, 내 계정, 구독 and 폴더 꾸미기 lie over the deck or folder in the address, which 뒤로 goes back to. */
+  /** 설정, 내 계정, 구독, 캘린더 and 폴더 꾸미기 lie over the deck or folder in the address, which 뒤로 goes back to. */
   const decorated = folders?.find((f) => f.id === params.get("decorate"));
-  const over = params.has("settings") ? "settings" : params.has("account") ? "account" : PASS_READY && params.has("pass") ? "pass" : decorated ? "decorate" : null;
+  const over = params.has("settings") ? "settings" : params.has("calendar") ? "calendar" : params.has("account") ? "account" : PASS_READY && params.has("pass") ? "pass" : decorated ? "decorate" : null;
   const openId = over ? null : deckId;
 
   const folder = openId === null && !over ? folders?.find((f) => f.id === params.get("folder")) : undefined;
@@ -80,11 +89,12 @@ export function EditorApp() {
     setCollapsedByUser(null);
     router.push(`/app?project=${id}`);
   };
-  const openOver = (page: "settings" | "account" | "pass" | "decorate", value = "1") => {
+  const openOver = (page: "settings" | "calendar" | "account" | "pass" | "decorate", value = "1") => {
     setCollapsedByUser(null);
     const behind = deckId ? `/app?project=${deckId}` : libraryPath(params.get("folder"));
     router.push(`${behind}${behind.includes("?") ? "&" : "?"}${page}=${value}`);
   };
+  const openCalendar = (at: string) => openOver("calendar", at);
   /** 내 발표, or one folder in it. */
   const goLibrary = (folderId?: string) => {
     setCollapsedByUser(null);
@@ -184,7 +194,10 @@ export function EditorApp() {
   /** Last opened first */
   const recentDecks = (projects ?? []).filter((p) => !p.starredAt && !folders?.some((f) => f.id === p.folderId));
 
-  const newDeck = () => void needsLogin().then((ask) => (ask ? setAskLogin("upload") : setCreating("deck")));
+  const newDeck = (day?: string) => {
+    setNewDay(day);
+    void needsLogin().then((ask) => (ask ? setAskLogin("upload") : setCreating("deck")));
+  };
 
   // Back from Google: go on with the upload.
   const here = libraryPath(params.get("folder"));
@@ -230,7 +243,7 @@ export function EditorApp() {
                 <span className={styles.label}>새로 만들기</span>
               </>
             }
-            onNewDeck={newDeck}
+            onNewDeck={() => newDeck()}
             onNewFolder={newFolder}
           />
           <button
@@ -241,6 +254,16 @@ export function EditorApp() {
           >
             <HomeIcon />
             <span className={styles.label}>내 발표</span>
+          </button>
+          {/* Stands in where there is no room for the small calendar */}
+          <button
+            type="button"
+            className={`${styles.navItem} ${styles.calendarItem} ${over === "calendar" ? styles.navItemActive : ""}`}
+            onClick={() => openCalendar(dayOf(new Date()))}
+            title="캘린더"
+          >
+            <CalendarIcon />
+            <span className={styles.label}>캘린더</span>
           </button>
         </nav>
 
@@ -269,6 +292,11 @@ export function EditorApp() {
             )}
           </div>
         )}
+        {!collapsed && projects && (
+          <div className={styles.miniCalendar}>
+            <MiniCalendar projects={projects} onOpen={openCalendar} />
+          </div>
+        )}
         <Account
           onLogin={() => setAskLogin("only")}
           onSettings={() => openOver("settings")}
@@ -285,6 +313,17 @@ export function EditorApp() {
         )}
         {projects === undefined || folders === undefined ? null : over === "settings" ? (
           <Settings onBack={goBehind} />
+        ) : over === "calendar" ? (
+          events && (
+            <CalendarPage
+              key={params.get("calendar")}
+              projects={projects}
+              events={events}
+              at={readAt(params.get("calendar"))}
+              onOpenDeck={openProject}
+              onNewDeck={newDeck}
+            />
+          )
         ) : over === "account" ? (
           <AccountPage onBack={goBehind} onLogin={() => setAskLogin("only")} onPass={() => openOver("pass")} />
         ) : over === "pass" ? (
@@ -299,7 +338,7 @@ export function EditorApp() {
             projects={projects}
             folders={folders}
             folder={folder}
-            onNewDeck={newDeck}
+            onNewDeck={() => newDeck()}
             onNewFolder={newFolder}
             onOpen={openProject}
             onOpenFolder={goLibrary}
@@ -324,6 +363,7 @@ export function EditorApp() {
       )}
       {creating === "deck" && (
         <ProjectInfoDialog
+          initialWhen={newDay}
           onClose={() => setCreating(null)}
           onSubmit={async (info, pdf) => {
             if (!pdf) return;

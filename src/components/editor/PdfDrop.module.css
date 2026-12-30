@@ -64,8 +64,7 @@
   translate: 0 -3px;
 }
 
-.sub,
-.pages {
+.sub {
   font-size: var(--text-caption);
   color: var(--ink-faint);
 }
@@ -150,30 +149,25 @@
   scale: 0 1;
 }
 
-/* Done: the bar folds away and the number of slides takes its place. */
+/* Done: the bar folds away and the number of slides takes the place of the sentence. */
 .done .bar {
   height: 0;
   margin-top: 0;
   opacity: 0;
 }
 
-.pages {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows 200ms var(--ease),
-    opacity 200ms ease;
+/* The same height as the line that takes its place */
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+  margin-top: var(--spacing-8);
 }
 
-.pages > span {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.done .pages {
-  grid-template-rows: 1fr;
-  opacity: 1;
+.meta .sub {
+  animation: fadeIn 200ms ease;
 }
 
 .status {
@@ -217,7 +211,6 @@
   .zone,
   .icon,
   .bar,
-  .pages,
   .status > * {
     transition-property: opacity, border-color, background-color;
   }
