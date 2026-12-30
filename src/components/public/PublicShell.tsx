@@ -9,7 +9,7 @@ export function PublicShell({ children, wide = false }: { children: React.ReactN
       <header className={styles.header}>
         <div className={`${styles.wrap} ${styles.headerInner}`}>
           <Link href="/" className={styles.logo}>
-            <Logo height={26} />
+            <Logo height={20} />
           </Link>
           <nav className={styles.nav} aria-label="사이트">
             <Link href="/guides/presentation-rehearsal" className={styles.navLink}>
@@ -25,7 +25,7 @@ export function PublicShell({ children, wide = false }: { children: React.ReactN
       <footer className={styles.footer}>
         <div className={`${styles.wrap} ${styles.footerInner}`}>
           <span className={styles.footerName}>
-            <Logo />
+            <Logo height={18} />
           </span>
           <span>발표 PDF와 말소리는 이 브라우저 밖으로 나가지 않아요.</span>
           <span className={styles.footerLinks}>

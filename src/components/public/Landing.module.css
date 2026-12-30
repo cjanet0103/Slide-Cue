@@ -5,7 +5,7 @@
  */
 .landing {
   --side: clamp(20px, 5vw, 80px);
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.6;
 }
 
@@ -33,23 +33,23 @@
 }
 
 .landing h1 {
-  font-size: clamp(44px, 7.4vw, 116px);
+  font-size: clamp(36px, 4.5vw, 72px);
 }
 
 .landing h2 {
-  font-size: clamp(34px, 5vw, 76px);
+  font-size: clamp(28px, 3vw, 48px);
 }
 
 .wrap {
   width: 100%;
-  max-width: 1440px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 0 var(--side);
 }
 
 .lead {
   max-width: 30em;
-  font-size: clamp(17px, 1.5vw, 22px);
+  font-size: clamp(16px, 1.2vw, 18px);
   color: var(--color-secondary);
 }
 
@@ -57,14 +57,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 28px;
+  gap: 16px 24px;
 }
 
 .button {
   display: inline-flex;
   align-items: center;
-  height: 56px;
-  padding: 0 28px;
+  height: 48px;
+  padding: 0 22px;
   border-radius: var(--radius-sm);
   background: var(--color-on-surface);
   color: var(--color-inverse);
@@ -108,7 +108,7 @@
   align-items: center;
   height: calc(100vh - 64px);
   height: calc(100svh - 64px);
-  min-height: 560px;
+  min-height: 480px;
 }
 
 .hero .wrap {
@@ -122,21 +122,21 @@
 
 .hero .lead {
   max-width: 25em;
-  margin: 28px 0 36px;
+  margin: 20px 0 28px;
 }
 
 /* where the star hangs; holds a flat one when nothing can move it */
 .spot {
   position: absolute;
   top: 50%;
-  right: calc(var(--side) + 14vw);
+  right: calc(var(--side) + clamp(150px, 14vw, 210px));
   width: 0;
   height: 0;
 }
 
 .spot svg {
   display: none;
-  width: min(36vw, 480px);
+  width: min(26vw, 380px);
   transform: translate(-50%, -50%);
 }
 
@@ -187,15 +187,15 @@
 /* ---- the script being followed, as in the app ---- */
 .read .wrap {
   display: grid;
-  gap: clamp(24px, 4.5vh, 48px);
+  gap: clamp(20px, 4vh, 36px);
 }
 
 .read h2 {
-  font-size: clamp(32px, 4.4vw, 64px);
+  font-size: clamp(28px, 2.8vw, 44px);
 }
 
 .desk {
-  padding: clamp(12px, 3vw, 44px) clamp(12px, 3.4vw, 52px);
+  padding: clamp(12px, 2.4vw, 36px) clamp(12px, 2.8vw, 40px);
   border-radius: var(--radius-lg);
   background: var(--color-raised);
 }
@@ -210,8 +210,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 56px;
-  padding: 0 clamp(18px, 2.2vw, 32px);
+  height: 48px;
+  padding: 0 clamp(18px, 2vw, 28px);
   border-bottom: 1px solid var(--color-border);
   font-size: var(--text-body-s);
   color: var(--color-secondary);
@@ -239,13 +239,13 @@
 
 .script {
   position: relative;
-  font-size: clamp(17px, 1.65vw, 24px);
+  font-size: clamp(16px, 1.25vw, 20px);
   line-height: 2.05;
   letter-spacing: -0.02em;
 }
 
 .window .script {
-  padding: clamp(14px, 2.4vh, 24px) clamp(20px, 3.4vw, 52px) clamp(20px, 3.4vh, 34px);
+  padding: clamp(14px, 2.4vh, 24px) clamp(18px, 2.8vw, 40px) clamp(20px, 3.4vh, 34px);
 }
 
 .script p {
@@ -285,7 +285,7 @@
 }
 
 .line {
-  border-bottom: 0.19em solid var(--color-primary);
+  border-bottom: 0.22em solid var(--color-primary);
 }
 
 /* ---- results ---- */
@@ -297,13 +297,13 @@
 }
 
 .result h2 {
-  font-size: clamp(34px, 4.2vw, 64px);
+  font-size: clamp(28px, 2.8vw, 44px);
 }
 
 .rows li {
   display: grid;
-  grid-template-columns: clamp(48px, 6vw, 84px) minmax(0, 1fr);
-  padding: clamp(18px, 3.2vh, 34px) 0;
+  grid-template-columns: clamp(40px, 4vw, 60px) minmax(0, 1fr);
+  padding: clamp(16px, 2.6vh, 26px) 0;
   border-top: 1px solid var(--color-border);
   color: var(--color-secondary);
   transition: color 0.3s;
@@ -314,13 +314,13 @@
 }
 
 .rows [data-slot] {
-  width: clamp(28px, 2.8vw, 42px);
-  height: clamp(28px, 2.8vw, 42px);
+  width: clamp(24px, 2vw, 30px);
+  height: clamp(24px, 2vw, 30px);
 }
 
 .rows b {
   display: block;
-  font-size: clamp(20px, 2vw, 30px);
+  font-size: clamp(18px, 1.4vw, 22px);
   line-height: 1.4;
   letter-spacing: -0.02em;
   color: var(--color-on-surface);
@@ -330,7 +330,7 @@
 .rows span {
   display: block;
   margin-top: 4px;
-  font-size: clamp(16px, 1.25vw, 19px);
+  font-size: clamp(15px, 1.05vw, 16px);
 }
 
 .rows mark {
@@ -363,7 +363,7 @@
 
 .stage .wrap {
   display: grid;
-  gap: clamp(28px, 5vh, 56px);
+  gap: clamp(24px, 4.5vh, 44px);
 }
 
 .stage .lead,
@@ -373,20 +373,20 @@
 
 .screens {
   display: grid;
-  grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: clamp(20px, 3vw, 48px);
   align-items: end;
 }
 
 .stage figcaption {
-  margin-top: 14px;
-  font-size: 16px;
+  margin-top: 12px;
+  font-size: 14px;
 }
 
 .slide {
   position: relative;
   width: 100%;
-  max-height: 50vh;
+  max-height: 44vh;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 4px;
@@ -406,13 +406,13 @@
 }
 
 .slide strong {
-  font-size: clamp(24px, 3.5vw, 54px);
+  font-size: clamp(22px, 2.4vw, 38px);
   line-height: 1.2;
   letter-spacing: -0.03em;
 }
 
 .slide em {
-  font-size: clamp(14px, 1.3vw, 20px);
+  font-size: clamp(13px, 1.05vw, 16px);
   font-style: normal;
   color: var(--gray-600);
 }
@@ -430,14 +430,14 @@
 }
 
 .note {
-  padding: clamp(18px, 2vw, 32px);
+  padding: clamp(16px, 1.7vw, 26px);
   border-bottom: 10px solid var(--gray-600);
   border-radius: 12px 12px 0 0;
   background: var(--gray-700);
 }
 
 .note .script {
-  font-size: clamp(16px, 1.35vw, 21px);
+  font-size: clamp(15px, 1.1vw, 17px);
 }
 
 .note .script p {
@@ -459,11 +459,11 @@
 
 /* ---- who it is for ---- */
 .uses {
-  padding: clamp(110px, 20vh, 220px) 0;
+  padding: clamp(88px, 15vh, 150px) 0;
 }
 
 .uses ul {
-  margin-top: clamp(36px, 6vh, 72px);
+  margin-top: clamp(28px, 5vh, 48px);
 }
 
 .uses li {
@@ -471,18 +471,18 @@
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 8px 32px;
   align-items: baseline;
-  padding: clamp(20px, 3.4vh, 36px) 0;
+  padding: clamp(18px, 2.6vh, 26px) 0;
   border-top: 1px solid var(--color-border);
 }
 
 .uses b {
-  font-size: clamp(26px, 3vw, 46px);
+  font-size: clamp(20px, 1.7vw, 26px);
   line-height: 1.25;
   letter-spacing: -0.03em;
 }
 
 .uses span {
-  font-size: clamp(17px, 1.4vw, 21px);
+  font-size: clamp(16px, 1.1vw, 17px);
   color: var(--color-secondary);
 }
 
@@ -495,17 +495,17 @@
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 40px 32px;
-  padding-top: clamp(90px, 15vh, 170px);
-  padding-bottom: clamp(90px, 15vh, 170px);
+  padding-top: clamp(80px, 12vh, 130px);
+  padding-bottom: clamp(80px, 12vh, 130px);
 }
 
 .faq dl {
   display: grid;
-  gap: 36px;
+  gap: 28px;
 }
 
 .faq dt {
-  font-size: clamp(19px, 1.5vw, 23px);
+  font-size: clamp(17px, 1.2vw, 18px);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -521,19 +521,19 @@
   position: relative;
   height: 100vh;
   height: 100svh;
-  min-height: 680px;
+  min-height: 560px;
   overflow: clip;
 }
 
 .end .wrap {
   position: relative;
   z-index: 2;
-  padding-top: clamp(64px, 11vh, 130px);
+  padding-top: clamp(56px, 10vh, 110px);
   pointer-events: none;
 }
 
 .end .button {
-  margin-top: 36px;
+  margin-top: 28px;
   pointer-events: auto;
 }
 

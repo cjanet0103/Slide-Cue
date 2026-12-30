@@ -197,15 +197,13 @@ const SPIN_EASE = 6; // per second; higher = quicker start/stop
 /** Star size. */
 const STAR = 16;
 /** Progress line: the bottom edge of the box around the phrase, so it bends up round its corners. */
-const LINE = 5;
+const LINE = 4;
 /** Gap between the end of the line and the star ahead of it. */
 const STAR_GAP = 3;
 /** Box around the phrase: left and right, above the text, and between the text and the line. */
 const TINT = 12;
 const TINT_TOP = 9;
 const TINT_BOTTOM = 6;
-/** Where a phrase goes on to the next screen line the box is open: square, and close to the text. */
-const TINT_BREAK = 4;
 /** Gap between the tint and the star waiting on its left. */
 const WAIT_GAP = 5;
 
@@ -339,29 +337,30 @@ function SpokenPhrase({
       }
       star.style.transform = `translate(${x}px, ${y}px)`;
 
-      // The box, a piece per screen line, and on its bottom edge the line up to the star.
-      while (back.children.length < a.rows.length * 2) back.appendChild(document.createElement("span"));
-      while (back.children.length > a.rows.length * 2) back.lastElementChild?.remove();
+      // One box around the whole phrase, however many screen lines it takes, and a line per screen
+      // line: only the one being read shows. Each starts at the box's left edge, bending round the corner.
+      while (back.children.length < a.rows.length + 1) back.appendChild(document.createElement("span"));
+      while (back.children.length > a.rows.length + 1) back.lastElementChild?.remove();
+      const left = Math.min(...a.rows.map((row) => row.left)) - TINT;
+      const right = Math.max(...a.rows.map((row) => row.right)) + TINT;
+      const top = a.rows[0].top - TINT_TOP;
+      const bottom = a.rows[a.rows.length - 1].bottom + TINT_BOTTOM + LINE;
+      const lineEnd = a.pos <= 0 ? left : x - STAR_GAP;
+      const place = (node: Element, name: string, l: number, t: number, w: number, h: number) => {
+        const el = node as HTMLSpanElement;
+        el.className = name;
+        el.style.left = `${l}px`;
+        el.style.top = `${t}px`;
+        el.style.width = `${w}px`;
+        el.style.height = `${h}px`;
+        return el;
+      };
+      place(back.children[0], styles.tint, left, top, right - left, bottom - top);
       a.rows.forEach((row, k) => {
-        const first = k === 0;
-        const last = k === a.rows.length - 1;
-        const left = row.left - (first ? TINT : TINT_BREAK);
-        const right = row.right + (last ? TINT : TINT_BREAK);
-        // Clear of the line above.
-        const top = row.top - (first ? TINT_TOP : Math.min(TINT_TOP, row.top - a.rows[k - 1].bottom - TINT_BOTTOM - LINE - 2));
-        const lineEnd = k < r ? right : k > r || a.pos <= 0 ? left : x - STAR_GAP;
-        const round = "var(--rounded-md)";
-        // All boxes first, then all lines, so no box covers the line above it.
-        [back.children[k], back.children[a.rows.length + k]].forEach((node, edge) => {
-          const el = node as HTMLSpanElement;
-          el.className = edge ? styles.line : styles.tint;
-          el.style.left = `${left}px`;
-          el.style.top = `${top}px`;
-          el.style.width = `${right - left}px`;
-          el.style.height = `${row.bottom + TINT_BOTTOM + LINE - top}px`;
-          el.style.borderRadius = `${first ? round : 0} ${last ? round : 0} ${last ? round : 0} ${first ? round : 0}`;
-          el.style.clipPath = edge ? `inset(0 ${Math.max(0, right - Math.max(left, lineEnd))}px 0 0)` : "";
-        });
+        const el = place(back.children[k + 1], k === r ? styles.line : `${styles.line} ${styles.away}`, left, top, right - left, row.bottom + TINT_BOTTOM + LINE - top);
+        // Up to the star on the line being read, all of an earlier one, nothing of a later one.
+        const end = k < r ? row.right : k > r ? left : Math.max(left, lineEnd);
+        el.style.clipPath = `inset(0 ${Math.max(0, right - end)}px 0 0)`;
       });
       spin.style.transform = `rotate(${a.angle}deg)`;
     };

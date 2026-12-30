@@ -199,7 +199,7 @@ export function EditorApp() {
         <div className={styles.sidebarTop}>
           {!collapsed && (
             <Link href="/" className={styles.brand}>
-              <Logo height={20} />
+              <Logo height={16} />
             </Link>
           )}
           <button

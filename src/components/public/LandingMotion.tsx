@@ -115,31 +115,27 @@ export function LandingMotion() {
           } else parts.push({ t: r.top, b: r.bottom, l: r.left, r: r.right, to: j });
         });
         const me = now.w.getBoundingClientRect();
-        const line = 0.19 * fs;
+        const line = 0.22 * fs;
         const size = 0.95 * fs;
         const mid = 0.92 * fs;
         const x = me.left + me.width * f;
-        const here = parts.findIndex((r) => k <= r.to);
 
         // The app's look: a grey box whose bottom edge fills with the key colour.
-        let boxes = "";
-        let fills = "";
-        parts.forEach((r, i) => {
-          const first = i === 0;
-          const last = i === parts.length - 1;
-          const cy = (r.t + r.b) / 2;
-          const left = r.l - (first ? 0.6 : 0.2) * fs - P.left;
-          const right = r.r + (last ? 0.6 : 0.2) * fs - P.left;
-          const top = cy - (first ? 0.88 : 0.74) * fs - P.top;
-          const height = cy + mid + line / 2 - P.top - top;
-          const [a, b] = [first ? 8 : 0, last ? 8 : 0];
-          const box = `left:${left}px;top:${top}px;width:${right - left}px;height:${height}px;border-radius:${a}px ${b}px ${b}px ${a}px`;
-          const until = i < here ? right : i > here || said <= 0 ? left : x - P.left;
-          boxes += `<i class="${styles.box}" style="${box}"></i>`;
-          fills += `<i class="${styles.line}" style="${box};clip-path:inset(0 ${Math.max(0, right - Math.max(left, until))}px 0 0)"></i>`;
-        });
+        // One box however many screen lines the sentence takes; only the line being read is marked.
+        const here = parts[Math.max(0, parts.findIndex((r) => k <= r.to))];
+        const last = parts[parts.length - 1];
+        const cyOf = (r: { t: number; b: number }) => (r.t + r.b) / 2;
+        const left = Math.min(...parts.map((r) => r.l)) - 0.6 * fs - P.left;
+        const right = Math.max(...parts.map((r) => r.r)) + 0.6 * fs - P.left;
+        const top = cyOf(parts[0]) - 0.88 * fs - P.top;
+        const height = cyOf(last) + mid + line / 2 - P.top - top;
+        const place = (h: number) => `left:${left}px;top:${top}px;width:${right - left}px;height:${h}px;border-radius:8px`;
+        const until = said <= 0 ? left : x - P.left;
+        const box = place(height);
+        const fill = `<i class="${styles.line}" style="${place(cyOf(here) + mid + line / 2 - P.top - top)};clip-path:inset(0 ${Math.max(0, right - Math.max(left, until))}px 0 0)"></i>`;
+        const drawing = `<i class="${styles.box}" style="${box}"></i>${fill}`;
         backs.forEach((b, i) => {
-          const html = i === now.line ? boxes + fills : "";
+          const html = i === now.line ? drawing : "";
           if (drawn[i] !== html) b.innerHTML = drawn[i] = html;
         });
         return { x: x + size * 0.62, y: (me.top + me.bottom) / 2 + mid, s: size };
@@ -182,7 +178,7 @@ export function LandingMotion() {
       const r = el.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width };
     };
-    const heroSize = () => (W > 820 ? Math.min(W * 0.36, H * 0.72, 600) : Math.min(W * 0.62, H * 0.33));
+    const heroSize = () => (W > 820 ? Math.min(W * 0.25, H * 0.5, 400) : Math.min(W * 0.46, H * 0.26));
 
     const drop = (A: Spot, B: Spot, u: number, swell: number): Pose => {
       const turn = TAU * 2;
@@ -279,8 +275,8 @@ export function LandingMotion() {
       ph = r.height;
       pile.width = pw * D;
       pile.height = ph * D;
-      const k = clamp(pw / 1440, 0.5, 1.15);
-      const sizes = [150, 118, 92, 70, 50, 36];
+      const k = clamp(pw / 1440, 0.5, 1.1);
+      const sizes = [112, 92, 74, 58, 44, 32];
       balls = [];
       let area = pw * ph * 0.25;
       for (let i = 0; area > 0 && i < 90; i++) {

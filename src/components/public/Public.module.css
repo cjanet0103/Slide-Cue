@@ -41,7 +41,7 @@
 
 .wide .headerInner,
 .wide .footerInner {
-  max-width: 1440px;
+  max-width: 1240px;
   padding-left: var(--side);
   padding-right: var(--side);
 }

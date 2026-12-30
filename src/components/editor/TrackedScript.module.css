@@ -105,6 +105,7 @@
 .line {
   position: absolute;
   box-sizing: border-box;
+  border-radius: var(--rounded-md);
 }
 
 .tint {
@@ -114,7 +115,16 @@
 /* The box's own bottom border, so its ends bend up round the corners. Uncovered from the left by
    script every frame, so no CSS transitions. */
 .line {
-  border-bottom: 5px solid var(--color-primary);
+  border-bottom: 4px solid var(--color-primary);
+}
+
+/* In a sentence of several screen lines, a line fades once the reading has moved down. */
+.line {
+  transition: opacity 160ms linear;
+}
+
+.away {
+  opacity: 0;
 }
 
 /* Block, so the overlay below is positioned against this phrase's box. */
