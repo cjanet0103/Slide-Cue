@@ -8,6 +8,9 @@ import { analyse } from "@/lib/feedbackServer";
 /** Two tries of up to 80 s each. */
 export const maxDuration = 180;
 
+/** One free feedback per person. Off while only the team uses it (the user, 2026-12-31); must be on again before the launch. */
+const ONE_FREE: boolean = false;
+
 const STATUS: Record<FeedbackProblem, number> = { login: 401, used: 402, busy: 409, files: 413, long: 413, failed: 502 };
 const refuse = (problem: FeedbackProblem) => Response.json({ problem }, { status: STATUS[problem] });
 
@@ -46,7 +49,7 @@ export async function POST(request: Request) {
   if (files.some((f) => !FILE_TYPES.includes(f.type)) || files.reduce((sum, f) => sum + f.size, 0) > MAX_FILE_BYTES) return refuse("files");
 
   // On the developer's own computer it can be tried again and again.
-  const counted = process.env.NODE_ENV === "production";
+  const counted = ONE_FREE && process.env.NODE_ENV === "production";
   const { id } = session.user;
   try {
     if (counted) {
