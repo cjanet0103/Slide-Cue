@@ -15,6 +15,7 @@ import { useRehearsal } from "@/hooks/useRehearsal";
 import { useAudienceLink } from "@/hooks/useAudienceLink";
 import { useScriptTracking } from "@/hooks/useScriptTracking";
 import { detectLang } from "@/lib/matching";
+import { useHowToSeen, writeHowToSeen } from "@/lib/prefs";
 import { usePdfDocument } from "@/hooks/usePdfDocument";
 import { useSlideTitles } from "@/hooks/useSlideTitles";
 import { Button } from "@/components/ui/Button";
@@ -25,6 +26,7 @@ import {
   EyeIcon,
   EyeOffIcon,
   FileIcon,
+  InfoIcon,
   PanelRightIcon,
   PencilIcon,
   ProjectorIcon,
@@ -38,6 +40,7 @@ import { WholeScriptPanel } from "./WholeScriptPanel";
 import { PaneDivider } from "./PaneDivider";
 import { StartRehearsalButton, type StartOptions } from "./StartRehearsalButton";
 import { RunsPanel } from "./RunsPanel";
+import { HowTo, type HowToStep } from "./HowTo";
 import { ProjectInfoDialog } from "./ProjectInfoDialog";
 import { TimeSettingsDialog } from "./TimeSettingsDialog";
 import styles from "./Workspace.module.css";
@@ -119,6 +122,10 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   const [selectedRunId, setSelectedRunId] = useState<string | null>(initialRunId);
   const [editingInfo, setEditingInfo] = useState(false);
   const [editingTime, setEditingTime] = useState(false);
+  /** 사용 방법: null = not asked for or closed here, so it opens by itself if never seen. */
+  const [howTo, setHowTo] = useState<boolean | null>(null);
+  const howToSeen = useHowToSeen();
+  const scriptCol = useRef<HTMLElement>(null);
   // Text in the paste box; null = untouched here, so the one kept on this device counts.
   const [typedScript, setTypedScript] = useState<string | null>(null);
   /** Where the draft's editing bar goes while there are no tabs. */
@@ -372,6 +379,24 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
         ]
       : [];
 
+  // It points at the mic, the script and the 연습 기록 tab, so there has to be a confirmed script.
+  const showHowTo = settled && !rehearsing && editing === null && !editingInfo && !editingTime && (howTo ?? (!howToSeen && !!doc && mode === "slides"));
+  const howToStep = (step: HowToStep) => {
+    setHowTo(true);
+    if (scriptsClosed) toggleScripts();
+    setMode(step === "runs" ? "runs" : "slides");
+  };
+  const closeHowTo = () => {
+    writeHowToSeen();
+    setHowTo(false);
+    setMode("slides");
+  };
+  const findForHowTo = (step: HowToStep) => {
+    if (step === "mic") return endingRef.current?.querySelector('[aria-label="연습 시작"]');
+    if (step === "script") return cardRefs.current[current];
+    return runCount > 0 ? scriptCol.current : scriptCol.current?.querySelector('[role="tablist"]');
+  };
+
   const overTarget = !!project.targetSec && rehearsal.totalMs > project.targetSec * 1000;
 
   return (
@@ -461,6 +486,19 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
             </button>
           </div>
         )}
+        {settled && !rehearsing && (
+          <button
+            type="button"
+            className={`${styles.infoBtn} ${styles.howToBtn}`}
+            onClick={() => howToStep("mic")}
+            aria-haspopup="dialog"
+          >
+            <span className={styles.infoItem}>
+              <InfoIcon width={16} height={16} />
+              사용 방법
+            </span>
+          </button>
+        )}
         {/* 연습 시작 / 일시정지 · 종료 live in the round buttons at the bottom right;
             only a failed save is reported up here. */}
         {/* On the projector: shows the link, and brings the slide window back if it was closed */}
@@ -523,7 +561,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
           containerRef={splitRef}
         />
 
-        <section className={styles.scriptCol} aria-label="대본" hidden={scriptsClosed}>
+        <section ref={scriptCol} className={styles.scriptCol} aria-label="대본" hidden={scriptsClosed}>
           <div className={styles.tabsRow}>
             <button
               type="button"
@@ -726,6 +764,8 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
           </div>
         )}
       </div>
+
+      {showHowTo && <HowTo find={findForHowTo} onStep={howToStep} onClose={closeHowTo} />}
 
       {editingTime && (
         <TimeSettingsDialog

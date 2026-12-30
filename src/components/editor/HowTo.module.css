@@ -1,0 +1,183 @@
+.layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+}
+
+.layer::backdrop {
+  background: transparent; /* the shade is the hole's own shadow */
+}
+
+.hole {
+  position: absolute;
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 200vmax var(--scrim);
+  cursor: pointer;
+  transition: left 320ms ease, top 320ms ease, width 320ms ease, height 320ms ease;
+}
+
+.round {
+  border-radius: 999px;
+}
+
+.bubble {
+  position: absolute;
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 32px));
+  padding: var(--spacing-24);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  word-break: keep-all;
+  transition: left 320ms ease, top 320ms ease;
+}
+
+.title {
+  margin: 0;
+  padding-right: var(--spacing-32);
+  font-size: var(--text-heading-xs);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+.text,
+.list {
+  margin: var(--spacing-8) 0 0;
+  font-size: var(--text-body-m);
+  line-height: 1.6;
+  color: var(--color-secondary);
+}
+
+.list {
+  padding-left: var(--spacing-20);
+}
+
+.list li + li {
+  margin-top: var(--spacing-4);
+}
+
+.close {
+  position: absolute;
+  top: var(--spacing-20);
+  right: var(--spacing-16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-secondary);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--color-raised);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  margin-top: var(--spacing-20);
+}
+
+.count {
+  margin-right: auto;
+  font-size: var(--text-body-s);
+  color: var(--color-secondary);
+}
+
+.demo {
+  position: relative;
+  z-index: 0;
+  margin: var(--spacing-16) 0 var(--spacing-20);
+  padding-left: 10px;
+  font-size: var(--text-body-m);
+  line-height: 1.5;
+}
+
+/* As in TrackedScript: a grey box, its bottom edge the line, the star at the head */
+.phrase {
+  position: relative;
+  display: inline-block;
+  padding: 7px 0 9px;
+  white-space: nowrap;
+}
+
+.phrase::before {
+  content: "";
+  position: absolute;
+  inset: 0 -10px;
+  z-index: -1;
+  border-radius: 8px;
+  background: var(--highlight-bg);
+}
+
+.said {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  background: var(--highlight-bg); /* hides the black letters underneath */
+  color: var(--color-script-said);
+  clip-path: inset(0 40% 0 0);
+  animation: said 5s linear infinite;
+}
+
+.line {
+  position: absolute;
+  left: -6px;
+  bottom: 0;
+  width: calc(60% + 6px);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-primary);
+  animation: line 5s linear infinite;
+}
+
+.star {
+  position: absolute;
+  left: calc(60% + 3px);
+  bottom: -6px;
+  color: var(--color-primary);
+  animation: star 5s linear infinite;
+}
+
+@keyframes said {
+  0%, 8% { clip-path: inset(0 100% 0 0); }
+  80%, 100% { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes line {
+  0%, 8% { width: 6px; }
+  80%, 100% { width: calc(100% + 6px); }
+}
+
+@keyframes star {
+  0%, 8% { left: 3px; transform: rotate(0); }
+  80%, 100% { left: calc(100% + 3px); transform: rotate(420deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hole,
+  .bubble {
+    transition: none;
+  }
+
+  .said,
+  .line,
+  .star {
+    animation: none;
+  }
+}

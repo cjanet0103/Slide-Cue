@@ -170,8 +170,10 @@ const ART: Record<ShapeKind, ReactNode> = {
   realFinal: label(136, 48, KEY, word("진짜 최종", 24, BLACK, 8.5)),
 };
 
-/** One sticker, lying around 0,0. */
-export const StickerArt = ({ kind }: { kind: StickerKind }) => <g className={styles.sticker}>{isLetter(kind) ? letter(kind) : ART[kind]}</g>;
+/** One sticker, lying around 0,0; `flat` without its shadow, as on the folders in 내 발표 (SEEUN: cleaner there). */
+export const StickerArt = ({ kind, flat = false }: { kind: StickerKind; flat?: boolean }) => (
+  <g className={flat ? undefined : styles.sticker}>{isLetter(kind) ? letter(kind) : ART[kind]}</g>
+);
 
 /** Where a sticker lies on the folder. */
 export const stickerPlace = ({ x, y, size, turn }: Sticker) => `translate(${x} ${y}) rotate(${turn}) scale(${size})`;

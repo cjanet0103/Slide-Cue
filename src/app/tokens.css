@@ -98,6 +98,7 @@
   /* 6. Shadows */
   --shadow-sm: 0 1px 2px rgba(17, 17, 17, 0.08); /* 살짝 떠 있는 카드 */
   --shadow-md: 0 8px 24px rgba(17, 17, 17, 0.12); /* 메뉴, 대화 상자 */
+  --shadow-slide: 0 0 1px rgba(17, 17, 17, 0.16), 0 3px 14px rgba(17, 17, 17, 0.08); /* 연습 화면의 슬라이드: 바탕과 같은 색이어도 경계가 보인다 */
 
   /* 7. Controls */
   --control-height: 44px;
@@ -160,5 +161,6 @@
   /* 검은 바탕에서는 그림자가 보이지 않아 얇은 선으로 띄운다 */
   --shadow-sm: 0 0 0 1px var(--gray-700);
   --shadow-md: 0 0 0 1px var(--gray-600), 0 8px 24px rgba(0, 0, 0, 0.6);
+  --shadow-slide: 0 0 0 1px var(--gray-600);
   --scrim: rgba(0, 0, 0, 0.6);
 }

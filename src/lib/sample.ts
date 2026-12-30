@@ -77,7 +77,7 @@ export async function offerSample(empty: boolean): Promise<void> {
       if (await db.projects.count()) return;
       await db.projects.add({
         id: SAMPLE_ID,
-        name: "SlideCue 소개",
+        name: "여러분, 반가워요!",
         createdAt: now,
         updatedAt: now,
         pageCount: SAMPLE_SCRIPT.length,

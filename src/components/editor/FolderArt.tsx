@@ -18,7 +18,7 @@ export function FolderArt({ stickers = [] }: { stickers?: Sticker[] }) {
         <path className={styles.front} d="M0 39Q0 10 29 10H299C312 10 310 30 323 30H451Q480 30 480 59V270H0Z" />
         {stickers.map((s) => (
           <g key={s.id} transform={stickerPlace(s)}>
-            <StickerArt kind={s.kind} />
+            <StickerArt kind={s.kind} flat />
           </g>
         ))}
       </svg>

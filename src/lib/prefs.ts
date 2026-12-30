@@ -11,6 +11,7 @@ const KEYS = {
 const LANG_KEY = "slidecue.lang";
 const VIEW_KEY = "slidecue.libraryView";
 const AI_KEY = "slidecue.aiAgreed";
+const HOWTO_KEY = "slidecue.howToSeen";
 
 export type SwitchPref = keyof typeof KEYS;
 /** "auto" = the language the script is written in. */
@@ -61,6 +62,10 @@ export const writeLang = (lang: LangPref) => write(LANG_KEY, lang);
 /** Agreed once, in this browser, that the script goes to the AI (PRD 4.6). */
 export const readAiAgreed = () => read(AI_KEY) === "1";
 export const writeAiAgreed = () => write(AI_KEY, "1");
+
+/** 사용 방법 comes up by itself once in this browser. */
+export const writeHowToSeen = () => write(HOWTO_KEY, "1");
+export const useHowToSeen = () => useSyncExternalStore(subscribe, () => read(HOWTO_KEY) === "1", () => true);
 
 export function readView(): LibraryView {
   const stored = read(VIEW_KEY);

@@ -127,7 +127,11 @@
 .stage {
   grid-column: 2;
   grid-row: 1;
+  /* Room for the slide's shadow inside the cut-off edge; the slide's own space stays the same */
+  box-sizing: content-box;
   height: 100%;
+  margin: -16px;
+  padding: 16px;
   min-height: 0;
   display: flex;
   align-items: center;
@@ -135,11 +139,11 @@
   overflow: hidden;
 }
 
-/* The slide itself: square corners, no shadow, exactly as the PDF looks */
+/* The slide itself: square corners, exactly as the PDF looks; a faint shadow parts a grey slide from the grey around it (SEEUN) */
 .slideCanvas {
   display: block;
   border-radius: 0;
-  box-shadow: none;
+  box-shadow: var(--shadow-slide);
   background: var(--surface);
 }
 
@@ -149,6 +153,8 @@
 }
 
 .navArrow {
+  position: relative; /* above the stage, which reaches under it for the shadow */
+  z-index: 1;
   grid-row: 1;
   justify-self: center;
   width: 52px;
@@ -444,6 +450,10 @@
 }
 
 /* Top bar actions: target time + start */
+.howToBtn {
+  margin-left: auto;
+}
+
 .topActions {
   margin-left: auto;
   display: flex;
