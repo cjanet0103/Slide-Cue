@@ -24,6 +24,11 @@
     no-repeat right 14px center;
 }
 
+/* Nothing picked yet: like a placeholder */
+.select[data-blank] {
+  color: var(--color-secondary);
+}
+
 .message {
   min-height: 128px;
   padding: var(--spacing-12) 16px;

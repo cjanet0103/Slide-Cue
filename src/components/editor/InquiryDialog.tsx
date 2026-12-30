@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Project } from "@/lib/db";
-import { INQUIRY_TYPES, MAX_INQUIRY_FILES, MAX_INQUIRY_LETTERS, type InquiryProblem } from "@/lib/inquiry";
+import { INQUIRY_KINDS, INQUIRY_TYPES, MAX_INQUIRY_FILES, MAX_INQUIRY_LETTERS, type InquiryProblem } from "@/lib/inquiry";
 import { sendInquiry } from "@/lib/inquiryClient";
-import { byRecent } from "@/lib/library";
 import { LoadingStar } from "@/components/brand/LoadingStar";
 import { Button } from "@/components/ui/Button";
 import { CloseIcon, UploadIcon } from "@/components/ui/Icons";
@@ -21,9 +19,9 @@ const PROBLEMS: Record<InquiryProblem, string> = {
 };
 
 /** 피드백 남기기 (SEEUN, 2026-12-31, after UnivAI): the presenter writes to us. Only from the account menu, so signed in. */
-export function InquiryDialog({ projects, email, onClose }: { projects: Project[]; email?: string; onClose: () => void }) {
+export function InquiryDialog({ email, onClose }: { email?: string; onClose: () => void }) {
   const input = useRef<HTMLInputElement>(null);
-  const [talk, setTalk] = useState("");
+  const [kind, setKind] = useState("");
   const [message, setMessage] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [over, setOver] = useState(false);
@@ -52,10 +50,10 @@ export function InquiryDialog({ projects, email, onClose }: { projects: Project[
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!message.trim() || state !== "writing") return;
+    if (!kind || !message.trim() || state !== "writing") return;
     setState("sending");
     setProblem(null);
-    const failed = await sendInquiry(message, projects.find((p) => p.id === talk)?.name ?? "", files);
+    const failed = await sendInquiry(message, kind, files);
     setState(failed ? "writing" : "sent");
     if (failed) setProblem(PROBLEMS[failed]);
   };
@@ -109,18 +107,22 @@ export function InquiryDialog({ projects, email, onClose }: { projects: Project[
           <p className={styles.lead}>불편한 점이나 바라는 점을 편하게 적어 주세요.</p>
 
           <label className={dialog.field}>
-            <span className={dialog.label}>
-              관련 발표 <small>(선택)</small>
-            </span>
-            <select className={`${dialog.input} ${styles.select}`} value={talk} onChange={(e) => setTalk(e.target.value)}>
-              <option value="">선택 안 함</option>
-              {[...projects].sort(byRecent).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
+            <span className={dialog.label}>문의 유형</span>
+            <select
+              className={`${dialog.input} ${styles.select}`}
+              value={kind}
+              onChange={(e) => setKind(e.target.value)}
+              data-blank={!kind || undefined}
+              required
+              autoFocus
+            >
+              <option value="" disabled hidden>
+                선택해 주세요
+              </option>
+              {INQUIRY_KINDS.map((k) => (
+                <option key={k}>{k}</option>
               ))}
             </select>
-            {talk && <span className={styles.note}>발표 이름만 보내요. PDF와 대본은 보내지 않아요.</span>}
           </label>
 
           <label className={dialog.field}>
@@ -132,7 +134,6 @@ export function InquiryDialog({ projects, email, onClose }: { projects: Project[
               placeholder="예: 연습을 끝냈는데 결과가 보이지 않아요"
               maxLength={MAX_INQUIRY_LETTERS}
               required
-              autoFocus
             />
           </label>
 
@@ -204,7 +205,7 @@ export function InquiryDialog({ projects, email, onClose }: { projects: Project[
           <Button variant="ghost" onClick={onClose}>
             취소
           </Button>
-          <Button variant="primary" type="submit" disabled={!message.trim() || state === "sending"}>
+          <Button variant="primary" type="submit" disabled={!kind || !message.trim() || state === "sending"}>
             {state === "sending" ? (
               <span className={styles.sending}>
                 <LoadingStar />

@@ -262,8 +262,6 @@
 
 /* What one does oneself on the left, what the AI does on the right */
 .top {
-  position: relative;
-  z-index: 1; /* the waiting card hangs over the script */
   container-type: inline-size;
   display: flex;
   align-items: center;
@@ -275,14 +273,6 @@
   display: none;
 }
 
-/* The card of the percentage, where the AI button was */
-.waiting {
-  position: absolute;
-  top: calc(-1 * var(--spacing-8)); /* it is higher than the bar: up, so that it reads as the same row */
-  right: 0;
-  pointer-events: none;
-}
-
 @container (max-width: 430px) {
   .long {
     display: none;
@@ -290,11 +280,6 @@
 
   .short {
     display: inline;
-  }
-
-  /* No room for both: the card keeps the row to itself for these seconds */
-  .top:has(.waiting) .bar {
-    visibility: hidden;
   }
 }
 
@@ -359,22 +344,6 @@
   }
 
   .barLine {
-    margin: 0 var(--spacing-4);
-  }
-}
-
-/* Smaller tools also where the waiting card would touch them */
-@container (max-width: 480px) {
-  .top:has(.waiting) .bar {
-    gap: 2px;
-    padding: 0 var(--spacing-8);
-  }
-
-  .top:has(.waiting) .bar button {
-    width: 30px;
-  }
-
-  .top:has(.waiting) .barLine {
     margin: 0 var(--spacing-4);
   }
 }

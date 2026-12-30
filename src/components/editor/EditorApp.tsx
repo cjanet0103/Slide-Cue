@@ -356,7 +356,7 @@ export function EditorApp() {
         <DeleteDialog item={deleting} onConfirm={() => void remove(deleting)} onCancel={() => setDeleting(null)} />
       )}
       {writing && (
-        <InquiryDialog projects={projects ?? []} email={session.data?.user.email} onClose={closeInquiry} />
+        <InquiryDialog email={session.data?.user.email} onClose={closeInquiry} />
       )}
       {(askLogin || loginFailed) && (
         <LoginDialog

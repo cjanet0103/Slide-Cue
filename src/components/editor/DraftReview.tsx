@@ -348,11 +348,7 @@ export function DraftReview({
           <span className={styles.short}>AI 피드백</span>
         </Button>
       )}
-      {reading && (
-        <div className={styles.waiting}>
-          <LoadingPercent label="AI가 대본을 읽고 있어요" usualMs={USUAL_MS} done={answered} />
-        </div>
-      )}
+      {reading && <LoadingPercent label="AI가 대본을 읽고 있어요" usualMs={USUAL_MS} done={answered} />}
     </div>
   );
 

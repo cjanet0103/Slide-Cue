@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   if (!session) return refuse("login");
 
   const form = await request.formData().catch(() => null);
-  const inquiry = readInquiry(form?.get("message"), form?.get("talk"));
+  const inquiry = readInquiry(form?.get("message"), form?.get("kind"));
   if (!form || !inquiry) return refuse("failed");
   const files = form.getAll("file").filter((f) => f instanceof File);
   if (

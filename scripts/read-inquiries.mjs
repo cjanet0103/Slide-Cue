@@ -6,11 +6,12 @@ import { Pool } from "pg";
 if (!process.env.DATABASE_URL) throw new Error(".env.local의 DATABASE_URL이 비어 있어요.");
 const database = new Pool({ connectionString: process.env.DATABASE_URL });
 const { rows } = await database.query(
-  `select i.id, i.message, i.talk, i.created_at, u.name, u.email from inquiry i join "user" u on u.id = i.user_id order by i.id desc limit 50`,
+  `select i.*, u.name, u.email from inquiry i join "user" u on u.id = i.user_id order by i.id desc limit 50`,
 );
 if (!rows.length) console.log("아직 받은 피드백이 없어요.");
 for (const r of rows) {
   console.log(`\n#${r.id}  ${r.created_at.toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}  ${r.name} <${r.email}>`);
+  if (r.kind) console.log(`문의 유형: ${r.kind}`);
   if (r.talk) console.log(`관련 발표: ${r.talk}`);
   console.log(r.message);
   const files = await database.query("select place, type, data from inquiry_file where inquiry_id = $1 order by place", [r.id]);

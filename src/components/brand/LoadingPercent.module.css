@@ -1,44 +1,42 @@
+/* As high as a button, so that it can stand in one's place (SEEUN, 2026-12-31: the bigger card stuck out of its row) */
 .card {
   display: flex;
   align-items: center;
-  gap: var(--spacing-16);
-  padding: var(--spacing-16) var(--spacing-24) var(--spacing-16) var(--spacing-20);
-  border-radius: var(--radius-lg);
+  gap: var(--spacing-8);
+  height: 39px;
+  padding: 0 var(--spacing-16) 0 var(--spacing-12);
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
-  box-shadow: var(--shadow-md);
-  color: var(--color-on-surface);
+  box-shadow: var(--shadow-slide);
+  font-size: var(--text-body-s);
+  white-space: nowrap;
+  color: var(--color-secondary);
   animation: rise 240ms ease-out;
 }
 
-.words {
-  display: flex;
-  flex-direction: column;
-  font-size: var(--text-body-s);
-  line-height: 1.4;
-  white-space: nowrap;
-  color: var(--color-secondary);
-}
-
-.words b {
-  min-width: 4ch; /* the card keeps its width from 0 to 100 */
-  font-size: 28px;
+.card b {
+  min-width: 4.2ch; /* the card keeps its width from 0 to 100 */
+  font-size: 16px;
   font-weight: 700;
-  line-height: 1.2;
   font-variant-numeric: tabular-nums;
   color: var(--color-on-surface);
 }
 
-.words i {
-  margin-left: 2px;
-  font-size: 18px;
-  font-style: normal;
-  font-weight: 600;
+.card svg {
+  color: var(--color-on-surface);
+}
+
+/* In a narrow row the star and the number are enough */
+@container (max-width: 490px) {
+  .label {
+    display: none;
+  }
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(4px);
   }
 }
 

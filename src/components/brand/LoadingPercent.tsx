@@ -23,14 +23,9 @@ export function LoadingPercent({ label, share, usualMs, done }: { label: string;
   const percent = done ? 100 : Math.floor((share ?? estimate) * 100);
   return (
     <div className={styles.card} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-      <LoadingStar size={44} still={percent === 100} />
-      <span className={styles.words}>
-        <b>
-          {percent}
-          <i>%</i>
-        </b>
-        {label}
-      </span>
+      <LoadingStar size={22} still={percent === 100} />
+      <b>{percent}%</b>
+      <span className={styles.label}>{label}</span>
     </div>
   );
 }

@@ -10,9 +10,10 @@ export const INQUIRY_TABLES = `create table if not exists inquiry (
   id bigint generated always as identity primary key,
   user_id text not null references "user"(id) on delete cascade,
   message text not null,
-  talk text,
+  kind text,
   created_at timestamptz not null default now()
 );
+alter table inquiry add column if not exists kind text;
 create table if not exists inquiry_file (
   inquiry_id bigint not null references inquiry(id) on delete cascade,
   place int not null,
@@ -26,17 +27,17 @@ export interface InquiryFile {
   data: Buffer;
 }
 
-async function insert(db: PoolClient, userId: string, { message, talk }: Inquiry, files: InquiryFile[]): Promise<"ok" | "many"> {
+async function insert(db: PoolClient, userId: string, { message, kind }: Inquiry, files: InquiryFile[]): Promise<"ok" | "many"> {
   await db.query("begin");
   try {
     // One at a time per person, so many at once can't slip past the count.
     await db.query(`select 1 from "user" where id = $1 for update`, [userId]);
     const { rows } = await db.query(
-      `insert into inquiry (user_id, message, talk)
+      `insert into inquiry (user_id, message, kind)
        select $1, $2, $3
        where (select count(*) from inquiry where user_id = $1 and created_at > now() - interval '1 day') < ${PER_DAY}
        returning id`,
-      [userId, message, talk],
+      [userId, message, kind],
     );
     for (const [place, f] of rows.length ? files.entries() : [])
       await db.query("insert into inquiry_file (inquiry_id, place, type, data) values ($1, $2, $3, $4)", [
@@ -58,8 +59,8 @@ export async function keepInquiry(pool: Pool, userId: string, inquiry: Inquiry, 
   const db = await pool.connect();
   try {
     return await insert(db, userId, inquiry, files).catch(async (e) => {
-      // The very first one, on a database made before this existed (42P01: no such table).
-      if ((e as { code?: string }).code !== "42P01") throw e;
+      // The first one on a database made before this existed (42P01: no such table), or before the kinds (42703: no such column).
+      if (!["42P01", "42703"].includes((e as { code?: string }).code ?? "")) throw e;
       await db.query(INQUIRY_TABLES);
       return insert(db, userId, inquiry, files);
     });
