@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, memo, useEffect, useMemo, useRef, useState } from "react";
 import { SYMBOL_PATH } from "@/components/brand/Logo";
 import { sliceMarks, stylesAt, type Mark } from "@/lib/marks";
 import { segmentStarts, splitScript } from "@/lib/scriptSegments";
@@ -62,22 +62,12 @@ const PlainPhrase = memo(function PlainPhrase({ text, marks }: { text: string; m
 const NO_MARKS: Mark[] = [];
 
 /** The script when not following: the same layout, so starting a rehearsal moves nothing. */
-export function ScriptLines({
-  text,
-  marks,
-  after,
-}: {
-  text: string;
-  marks: Mark[];
-  /** Something small right after a sentence (the suggestion dot). */
-  after?: (sentence: string) => ReactNode;
-}) {
+export function ScriptLines({ text, marks }: { text: string; marks: Mark[] }) {
   return (
     <div className={styles.list}>
       {splitMarked(text, marks).map(({ seg, marks: own, space }, i) => (
         <div key={i} className={`${styles.phrase} ${styles.still}`} style={space}>
           <PlainPhrase text={seg} marks={own} />
-          {after?.(seg)}
         </div>
       ))}
     </div>

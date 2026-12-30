@@ -6,7 +6,6 @@ import { type Mark } from "@/lib/marks";
 import { sentencePerLine } from "@/lib/scriptSegments";
 import { ScriptField } from "./ScriptField";
 import { ScriptLines, TrackedScript, WaitingScript } from "./TrackedScript";
-import type { WordingSuggestion } from "@/lib/refine";
 import { EyeIcon, EyeOffIcon, PencilIcon } from "@/components/ui/Icons";
 import { Menu, MenuItem } from "@/components/ui/Menu";
 import tracked from "./TrackedScript.module.css";
@@ -44,10 +43,6 @@ interface Props {
   onSelectSegment?: (index: number) => void;
   /** Last spoken character in the tracked phrase (-1 = not started). */
   trackChar?: number;
-  /** Settled wordings for this slide (PRD F2): a mint dot after each sentence; none while rehearsing. */
-  suggestions?: WordingSuggestion[];
-  onAdopt?: (s: WordingSuggestion) => Promise<void>;
-  onDismiss?: (s: WordingSuggestion) => Promise<void>;
 }
 
 const SAVE_DELAY_MS = 500;
@@ -74,9 +69,6 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
     waiting = null,
     onSelectSegment,
     trackChar = -1,
-    suggestions = [],
-    onAdopt,
-    onDismiss,
   },
   ref,
 ) {
@@ -147,7 +139,6 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
 
   const [editingTitle, setEditingTitle] = useState(false);
   // Enter/Escape end editing; the blur that follows must not save again.
-  const [openSuggestion, setOpenSuggestion] = useState<number | null>(null);
   const titleDone = useRef(false);
 
   const startTitle = () => {
@@ -269,16 +260,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
                 }}
               >
                 {text.trim() ? (
-                  <ScriptLines
-                    text={text}
-                    marks={marks}
-                    after={(sentence) => {
-                      const i = readOnly || covered ? -1 : suggestions.findIndex((sg) => sg.sentence === sentence);
-                      if (i < 0) return null;
-                      const open = openSuggestion === i;
-                      return <SuggestionDot open={open} onToggle={() => setOpenSuggestion(open ? null : i)} />;
-                    }}
-                  />
+                  <ScriptLines text={text} marks={marks} />
                 ) : (
                   <span className={styles.scriptPlaceholder}>
                     {readOnly ? "" : "두 번 클릭해 대본을 입력해 주세요"}
@@ -287,19 +269,6 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
               </div>
             )}
           </div>
-        )}
-        {!editing && trackedIndex === null && !readOnly && !covered && openSuggestion !== null && suggestions[openSuggestion] && (
-          <SuggestionCard
-            suggestion={suggestions[openSuggestion]}
-            onAdopt={async () => {
-              await onAdopt?.(suggestions[openSuggestion]);
-              setOpenSuggestion(null);
-            }}
-            onDismiss={async () => {
-              await onDismiss?.(suggestions[openSuggestion]);
-              setOpenSuggestion(null);
-            }}
-          />
         )}
       </div>
     </li>
@@ -333,59 +302,5 @@ function ScriptMenu({
         {covered ? "대본 보이기" : "대본 가리기"}
       </MenuItem>
     </Menu>
-  );
-}
-
-/** A small mint dot right after a sentence that has a settled wording. */
-function SuggestionDot({ open, onToggle }: { open: boolean; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      className={`${styles.suggestDot} ${open ? styles.suggestDotOpen : ""}`}
-      onClick={(e) => {
-        e.stopPropagation();
-        onToggle();
-      }}
-      onDoubleClick={(e) => e.stopPropagation()}
-      aria-label="이 문장을 다르게 말한 표현 보기"
-      aria-expanded={open}
-    />
-  );
-}
-
-/** Under the paragraph: how it was said, and keep it or not. */
-function SuggestionCard({
-  suggestion,
-  onAdopt,
-  onDismiss,
-}: {
-  suggestion: WordingSuggestion;
-  onAdopt: () => Promise<void>;
-  onDismiss: () => Promise<void>;
-}) {
-  const [busy, setBusy] = useState(false);
-  const run = (fn: () => Promise<void>) => async () => {
-    setBusy(true);
-    try {
-      await fn();
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className={styles.suggestCard} role="group" aria-label="자리 잡은 말투">
-      <p className={styles.suggestHead}>
-        최근 {suggestion.outOf}번 중 {suggestion.count}번 이렇게 말했어요
-      </p>
-      <p className={styles.suggestWording}>{suggestion.wording}</p>
-      <div className={styles.suggestActions}>
-        <button type="button" className={styles.suggestKeep} onClick={run(onDismiss)} disabled={busy}>
-          그대로 둘게요
-        </button>
-        <button type="button" className={styles.suggestApply} onClick={run(onAdopt)} disabled={busy}>
-          대본에 반영
-        </button>
-      </div>
-    </div>
   );
 }

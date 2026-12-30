@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from "dexie";
 import { replaceInMarks, type Mark } from "./marks";
 import type { Month } from "./library";
-import { replaceSentence, type DismissedWording } from "./refine";
+import { replaceSentence } from "./refine";
 import type { Feedback } from "./feedback";
 
 /**
@@ -36,8 +36,6 @@ export interface Project {
   openedAt?: number;
   /** When it was made a favourite (즐겨찾기); missing = it is not one. Not indexed. */
   starredAt?: number;
-  /** Settled-wording suggestions the presenter answered with 그대로 둘게요 (PRD F2). Not indexed. */
-  dismissedWordings?: DismissedWording[];
   /** Pasted script divided over the slides, not confirmed yet (PRD 6단계). Not indexed. */
   scriptDraft?: ScriptDraft;
   /** The whole script as pasted, until it is confirmed. Not indexed. */
@@ -429,15 +427,6 @@ export async function adoptSpokenSentence(
     result = "applied";
   });
   return result;
-}
-
-/** 그대로 둘게요: keep the script; this wording is not suggested again. */
-export async function dismissWording(projectId: string, d: DismissedWording): Promise<void> {
-  await db.transaction("rw", db.projects, async () => {
-    const project = await db.projects.get(projectId);
-    if (!project) throw new Error("project not found");
-    await db.projects.update(projectId, { dismissedWordings: [...(project.dismissedWordings ?? []), d] });
-  });
 }
 
 /** `edit` returns false to leave the script untouched (no new version). */

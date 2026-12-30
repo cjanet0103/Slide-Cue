@@ -1,19 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
-  adoptSpokenSentence,
   contextLabel,
   db,
-  dismissWording,
-  listRuns,
   saveSlideTitle,
   updateProjectInfo,
   updateProjectTiming,
   type ScriptVersion,
 } from "@/lib/db";
-import { settledWordings, type WordingSuggestion } from "@/lib/refine";
 import { formatClock, formatDuration } from "@/lib/timing";
 import { useRehearsal } from "@/hooks/useRehearsal";
 import { useAudienceLink } from "@/hooks/useAudienceLink";
@@ -117,8 +113,6 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   const { doc, error } = usePdfDocument(projectId);
   // Runs so far (with no script yet, the run history tab still shows if there are any).
   const runCount = useLiveQuery(() => db.runs.where("projectId").equals(projectId).count(), [projectId]) ?? 0;
-  // Newest first; used for settled-wording suggestions (PRD F2).
-  const runs = useLiveQuery(() => listRuns(projectId), [projectId]);
 
   const [current, setCurrent] = useState(0);
   const [mode, setMode] = useState<ScriptMode>(initialRunId ? "runs" : "slides");
@@ -355,28 +349,6 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
       });
     }
   }, [current, mode]);
-
-  // Sentences said alike (but not as written) in 2 of the last 3 runs: suggested in the script tab.
-  // Kept between renders: this screen draws again on every word heard.
-  const dismissed = project?.dismissedWordings;
-  const suggestions = useMemo<WordingSuggestion[]>(
-    () => (script && runs ? settledWordings(script.slides, runs, dismissed) : []),
-    [script, runs, dismissed],
-  );
-
-  const adoptSuggestion = async (sg: WordingSuggestion) => {
-    if (!project) return;
-    await adoptSpokenSentence(project.id, sg.slide, sg.sentence, sg.wording);
-    // script cards keep their own text: reload them from the new version
-    const fresh = await db.projects.get(project.id);
-    const v = fresh && (await db.scriptVersions.get(fresh.currentScriptVersionId));
-    if (v) applyScript(v);
-  };
-
-  const dismissSuggestion = async (sg: WordingSuggestion) => {
-    if (!project) return;
-    await dismissWording(project.id, { slide: sg.slide, sentence: sg.sentence, wording: sg.wording });
-  };
 
   if (project === undefined || (versionId && version === undefined)) {
     return <div className={styles.workspace} />;
@@ -653,9 +625,6 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                         }
                         onSelectSegment={tracking.selectSegment}
                         trackChar={tracking.charIndex}
-                        suggestions={rehearsing ? [] : suggestions.filter((sg) => sg.slide === i)}
-                        onAdopt={adoptSuggestion}
-                        onDismiss={dismissSuggestion}
                         onRename={(index, title) => {
                           saveSlideTitle(project.id, index, title).catch(() => {});
                         }}
