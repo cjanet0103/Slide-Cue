@@ -33,8 +33,15 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  position: relative;
   min-height: 520px;
-  padding: var(--spacing-40);
+  padding: var(--spacing-40) var(--spacing-40) calc(var(--spacing-40) + var(--control-height));
+}
+
+.done {
+  position: absolute;
+  right: var(--spacing-24);
+  bottom: var(--spacing-24);
 }
 
 .folder {
@@ -107,14 +114,50 @@
   stroke-linejoin: round;
 }
 
+/* The name is typed in where it stands; the pencil says so */
 .name {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-8);
   max-width: 100%;
-  margin: var(--spacing-24) 0 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin-top: var(--spacing-16);
+  padding: var(--spacing-8) var(--spacing-12);
+  border-radius: var(--radius-sm);
   font-size: var(--text-body-l);
   font-weight: 600;
+  line-height: 1.5;
+  cursor: text;
+}
+
+.name:hover,
+.name:focus-within {
+  background: var(--color-raised);
+}
+
+.name svg {
+  flex-shrink: 0;
+  color: var(--ink-faint);
+}
+
+.nameText {
+  min-width: 2em;
+  overflow: hidden;
+  white-space: pre;
+  visibility: hidden;
+}
+
+.name input {
+  position: absolute;
+  inset: 0 calc(var(--spacing-12) + 16px + var(--spacing-8)) 0 var(--spacing-12);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none; /* the grey box shows it is being typed in */
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
 }
 
 .hint {

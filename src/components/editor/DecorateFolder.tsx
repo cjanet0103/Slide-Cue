@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { newId, saveStickers, type Folder } from "@/lib/db";
+import { newId, renameFolder, saveStickers, type Folder } from "@/lib/db";
 import {
   MAX_STICKERS,
   onFolder,
@@ -14,7 +14,7 @@ import {
   type StickerKind,
 } from "@/lib/stickers";
 import { Button } from "@/components/ui/Button";
-import { ArrowLeftIcon, UndoIcon } from "@/components/ui/Icons";
+import { ArrowLeftIcon, PencilIcon, UndoIcon } from "@/components/ui/Icons";
 import { FOLDER_VIEW, FolderArt } from "./FolderArt";
 import { StickerArt, stickerPlace } from "./StickerArt";
 import page from "./Settings.module.css";
@@ -41,7 +41,8 @@ const SPOTS: Point[] = [
 
 /**
  * 폴더 꾸미기, a page of its own (SEEUN, 2026-12-30). A sticker is dragged or tapped onto the folder, then moved,
- * pulled by its corner to resize and turn, and comes off with ✕ or when dropped outside. Kept at once.
+ * pulled by its corner to resize and turn, and comes off with ✕ or when dropped outside. The name is typed in where
+ * it stands. Everything is kept at once: 완료 only goes back.
  */
 export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () => void }) {
   const [stickers, setStickers] = useState<Sticker[]>(folder.stickers ?? []);
@@ -49,18 +50,33 @@ export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () 
   const [picked, setPicked] = useState<string | null>(null);
   /** The sticker in the hand, as it looks right now. */
   const [held, setHeld] = useState<Sticker | null>(null);
+  const [name, setName] = useState(folder.name);
   const [failed, setFailed] = useState(false);
   const drag = useRef<Drag | null>(null);
   const stage = useRef<SVGSVGElement>(null);
 
   const full = stickers.length >= MAX_STICKERS;
 
+  const keep = (saving: Promise<void>) =>
+    saving.then(
+      () => {
+        setFailed(false);
+        return true;
+      },
+      () => {
+        setFailed(true);
+        return false;
+      },
+    );
   const store = (next: Sticker[]) => {
     setStickers(next);
-    saveStickers(folder.id, next).then(
-      () => setFailed(false),
-      () => setFailed(true),
-    );
+    void keep(saveStickers(folder.id, next));
+  };
+  /** An empty name goes back to the old one. */
+  const keepName = async () => {
+    const next = name.trim();
+    setName(next || folder.name);
+    return !next || next === folder.name || keep(renameFolder(folder.id, next));
   };
   const change = (next: Sticker[]) => {
     setPast([...past, stickers]);
@@ -187,7 +203,7 @@ export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () 
 
       {failed && (
         <p className={`${styles.failed} ${styles.wide}`} role="alert">
-          저장하지 못했어요. 스티커를 한 번 더 움직여 보세요.
+          저장하지 못했어요. 한 번 더 고쳐 보세요.
         </p>
       )}
 
@@ -240,7 +256,24 @@ export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () 
               )}
             </svg>
           </div>
-          <p className={styles.name}>{folder.name}</p>
+          <label className={styles.name} onPointerDown={(e) => e.stopPropagation()}>
+            {/* The same letters, unseen, make the box as wide as the name */}
+            <span className={styles.nameText} aria-hidden="true">
+              {name || "폴더 이름"}
+            </span>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onFocus={() => setPicked(null)}
+              onBlur={() => void keepName()}
+              // Enter that only finishes a Korean letter must not end the typing.
+              onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && e.currentTarget.blur()}
+              placeholder="폴더 이름"
+              aria-label="폴더 이름"
+              maxLength={60}
+            />
+            <PencilIcon width={16} height={16} />
+          </label>
           <p className={styles.hint}>
             {leaving
               ? "여기서 놓으면 떼어져요"
@@ -248,6 +281,9 @@ export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () 
                 ? "스티커를 끌어다 붙여 보세요"
                 : "모서리를 끌면 크기와 각도가 바뀌어요"}
           </p>
+          <Button variant="primary" className={styles.done} onClick={() => void keepName().then((kept) => kept && onBack())}>
+            완료
+          </Button>
         </section>
 
         <section className={styles.sheet} aria-labelledby="sticker-sheet">
