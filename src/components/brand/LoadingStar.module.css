@@ -42,6 +42,10 @@
   }
 }
 
+.still line {
+  animation: none;
+}
+
 /* The whole logo, standing still */
 @media (prefers-reduced-motion: reduce) {
   .star line {

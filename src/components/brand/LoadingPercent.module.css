@@ -1,0 +1,49 @@
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-16);
+  padding: var(--spacing-16) var(--spacing-24) var(--spacing-16) var(--spacing-20);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  color: var(--color-on-surface);
+  animation: rise 240ms ease-out;
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-body-s);
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--color-secondary);
+}
+
+.words b {
+  min-width: 4ch; /* the card keeps its width from 0 to 100 */
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-on-surface);
+}
+
+.words i {
+  margin-left: 2px;
+  font-size: 18px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}

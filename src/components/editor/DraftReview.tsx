@@ -1,6 +1,6 @@
 "use client";
 
-import { LoadingStar } from "@/components/brand/LoadingStar";
+import { FULL_MS, LoadingPercent } from "@/components/brand/LoadingPercent";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { saveAllSlideScripts, saveFeedback, savePastedScript, saveScriptDraft, type Project, type ScriptDraft } from "@/lib/db";
@@ -34,6 +34,8 @@ const TYPING_PAUSE_MS = 1000;
 const UNDO_STEPS = 100;
 /** How long the AI is shown at one sentence while its answer is awaited. */
 const READ_MS = 1800;
+/** How long the feedback usually takes; its answer comes in one piece, so the percentage goes by time. */
+const USUAL_MS = 20_000;
 /** The sentence being read is scrolled up before it gets this near to the bottom. */
 const SCROLL_EDGE = 72;
 
@@ -101,6 +103,7 @@ export function DraftReview({
   /** Consent is asked only the first time. */
   const [asking, setAsking] = useState(false);
   const [reading, setReading] = useState(false);
+  const [answered, setAnswered] = useState(false);
   const [problem, setProblem] = useState<FeedbackProblem | null>(null);
   /** The sentence shown as being read. */
   const [readAt, setReadAt] = useState<{ slide: number; sentence: number; top: number; height: number; width: number } | null>(null);
@@ -275,9 +278,13 @@ export function DraftReview({
   const ask = async () => {
     setAsking(false);
     setReading(true);
+    setAnswered(false);
     setProblem(null);
     try {
-      await saveFeedback(projectId, await requestFeedback(project, slides));
+      const answer = await requestFeedback(project, slides);
+      setAnswered(true);
+      await new Promise((r) => setTimeout(r, FULL_MS));
+      await saveFeedback(projectId, answer);
       scrollRef.current?.scrollTo({ top: 0 });
     } catch (e) {
       setProblem(e instanceof FeedbackError ? e.problem : "failed");
@@ -325,23 +332,26 @@ export function DraftReview({
     }
   };
 
-  const askLabel = reading ? "대본을 읽는 중" : "AI 피드백 받기";
   const bar = (
     <div className={styles.top}>
       <DraftBar onUndo={past.length ? undo : undefined} onRedo={future.length ? redo : undefined} />
-      {/* Asked for once: gone when the feedback is here */}
-      {FEEDBACK_READY && (!feedback || reading) && (
+      {/* Asked for once: the percentage stands in its place while it is awaited, and nothing once it is here */}
+      {FEEDBACK_READY && !feedback && !reading && (
         <Button
           variant="ai"
-          className={reading ? styles.waitingAi : undefined}
-          aria-label={askLabel}
+          aria-label="AI 피드백 받기"
           onClick={() => (readAiAgreed() ? void ask() : setAsking(true))}
-          disabled={reading || confirming || slides.every((s) => !s.trim())}
+          disabled={confirming || slides.every((s) => !s.trim())}
         >
-          {reading ? <LoadingStar size={18} /> : <WandIcon />}
-          <span className={styles.long}>{askLabel}</span>
-          <span className={styles.short}>{reading ? "읽는 중" : "AI 피드백"}</span>
+          <WandIcon />
+          <span className={styles.long}>AI 피드백 받기</span>
+          <span className={styles.short}>AI 피드백</span>
         </Button>
+      )}
+      {reading && (
+        <div className={styles.waiting}>
+          <LoadingPercent label="AI가 대본을 읽고 있어요" usualMs={USUAL_MS} done={answered} />
+        </div>
       )}
     </div>
   );
