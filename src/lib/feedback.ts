@@ -64,8 +64,8 @@ export const FILE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif",
 export const FEEDBACK_PROBLEMS = ["login", "used", "busy", "files", "long", "failed"] as const;
 export type FeedbackProblem = (typeof FEEDBACK_PROBLEMS)[number];
 
-/** Not on the live site until the key is there and the user has seen real answers. */
-export const FEEDBACK_READY: boolean = process.env.NODE_ENV === "development";
+/** The switch: false takes AI feedback off the site, its part of /privacy too. */
+export const FEEDBACK_READY: boolean = true;
 
 /** Looked at when the presenter gave no judging criteria. */
 export const DEFAULT_CRITERIA: Record<ContextKind, string[]> = {
