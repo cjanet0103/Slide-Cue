@@ -18,8 +18,6 @@ interface Props {
   charIndex: number;
   /** Click a phrase to correct the position. */
   onSelect?: (index: number) => void;
-  /** Tooltip of each phrase. */
-  hint?: string;
   /** Start with the line already at charIndex instead of growing to it (the landing page's still frame). */
   drawn?: boolean;
 }
@@ -115,7 +113,7 @@ export const WaitingScript = memo(function WaitingScript({
  * line in the key colour grows along the box's bottom edge under the words said so
  * far, with the star at its end. What was said is pale grey, this phrase black, the next ones grey.
  */
-export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSelect, hint = "이 구절부터 따라가기", drawn }: Props) {
+export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSelect, drawn }: Props) {
   const segments = useMemo(() => splitMarked(text, marks), [text, marks]);
   const [listRef, breaks] = useLineBreaks<HTMLOListElement>(segments);
   const currentRef = useRef<HTMLButtonElement>(null);
@@ -164,7 +162,6 @@ export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSe
             className={`${styles.phrase} ${i === shown ? styles.now : i < shown ? styles.past : ""}`}
             aria-current={i === shown ? "true" : undefined}
             onClick={() => onSelect?.(i)}
-            title={hint}
           >
             {i === shown ? (
               <SpokenPhrase

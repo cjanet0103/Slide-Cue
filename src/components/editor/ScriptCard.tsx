@@ -153,7 +153,9 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
     if (value.trim() !== title) onRename(index, value);
   };
 
-  const editHint = readOnly ? undefined : "두 번 클릭하면 대본을 고칠 수 있어요";
+  // Nothing pops up over the script while it is being followed.
+  const quiet = readOnly || trackedIndex !== null || !!waiting;
+  const editHint = quiet ? undefined : "두 번 클릭하면 대본을 고칠 수 있어요";
 
   return (
     <li ref={ref} className={`${styles.section} ${active ? styles.sectionActive : ""}`}>
@@ -188,7 +190,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
               className={styles.sectionTitle}
               onClick={() => onFocusSlide(index)}
               onDoubleClick={readOnly ? undefined : startTitle}
-              title="두 번 클릭하면 제목을 바꿀 수 있어요"
+              title={quiet ? undefined : "두 번 클릭하면 제목을 바꿀 수 있어요"}
             >
               {title ||
                 (titlePending ? (
@@ -239,7 +241,6 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
                 current={trackedIndex}
                 charIndex={trackChar}
                 onSelect={onSelectSegment}
-                hint={editHint}
               />
             ) : waiting ? (
               <div onClick={() => onFocusSlide(index)}>

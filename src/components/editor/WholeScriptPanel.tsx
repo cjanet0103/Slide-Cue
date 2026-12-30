@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { savePastedScript, saveScriptDraft, type ScriptDraft } from "@/lib/db";
 import { getPageTexts, type PDFDocumentProxy } from "@/lib/pdf";
-import { composeWholeScript, splitWholeScript } from "@/lib/scriptAlign";
+import { findExtraLines, splitWithout, type ExtraLine } from "@/lib/extraLines";
+import { composeWholeScript } from "@/lib/scriptAlign";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ChevronDownIcon } from "@/components/ui/Icons";
 import { DraftReview, type DraftReviewProps } from "./DraftReview";
 import styles from "./WholeScriptPanel.module.css";
@@ -35,8 +37,10 @@ export function WholeScriptPanel(props: Props) {
   // undefined = untouched here, so the saved one counts; null = back to the paste box.
   const [edited, setEdited] = useState<ScriptDraft | null | undefined>(undefined);
   const draft = edited === undefined ? saved : edited;
-  /** Text to divide once the PDF is open. */
-  const [waiting, setWaiting] = useState<string | null>(null);
+  /** Text to divide once the PDF is open, without the lines in `out`; missing = not looked for yet. */
+  const [waiting, setWaiting] = useState<{ text: string; out?: number[] } | null>(null);
+  /** Lines that don't look like script, to ask about before dividing. */
+  const [extras, setExtras] = useState<ExtraLine[] | null>(null);
   const pageCount = slides.length;
   /** Slides to divide over, first and last; null = all of them, not asked yet. */
   const [range, setRange] = useState<[number, number] | null>(null);
@@ -64,7 +68,13 @@ export function WholeScriptPanel(props: Props) {
     void (doc ? getPageTexts(doc) : Promise.resolve([])).then((texts) => {
       if (stale) return;
       const pages = Array.from({ length: pageCount }, (_, i) => texts[i] ?? "");
-      const { slides: parts, method } = splitWholeScript(waiting, pages, first, last);
+      const extra = waiting.out ? [] : findExtraLines(waiting.text, pages, first, last);
+      if (extra.length > 0) {
+        setExtras(extra);
+        setWaiting(null);
+        return;
+      }
+      const { slides: parts, method } = splitWithout(waiting.text, waiting.out ?? [], pages, first, last);
       divided.current({ slides: parts, byOrder: method === "order" });
       setWaiting(null);
     });
@@ -127,7 +137,7 @@ export function WholeScriptPanel(props: Props) {
                   아니요
                 </Button>
               )}
-              <Button variant="primary" onClick={() => setWaiting(text)} disabled={waiting !== null}>
+              <Button variant="primary" onClick={() => setWaiting({ text })} disabled={waiting !== null}>
                 {waiting !== null ? "나누는 중…" : "나누기"}
               </Button>
             </div>
@@ -138,7 +148,58 @@ export function WholeScriptPanel(props: Props) {
           </Button>
         )}
       </footer>
+      {extras && (
+        <ExtraLines
+          lines={extras}
+          onCancel={() => setExtras(null)}
+          onDivide={(out) => {
+            setExtras(null);
+            setWaiting({ text, out });
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** Shows what would be left out; nothing goes without the presenter's yes, and the pasted text stays as it was. */
+function ExtraLines({ lines, onDivide, onCancel }: { lines: ExtraLine[]; onDivide: (out: number[]) => void; onCancel: () => void }) {
+  const [out, setOut] = useState<ReadonlySet<number>>(new Set(lines.map((l) => l.at)));
+  const toggle = (at: number) => {
+    const next = new Set(out);
+    if (!next.delete(at)) next.add(at);
+    setOut(next);
+  };
+  const all = out.size === lines.length;
+  return (
+    <ConfirmDialog
+      title={`대본이 아닌 줄 ${lines.length}개를 뺄까요?`}
+      confirmLabel={out.size > 0 ? `${out.size}줄 빼고 나누기` : "그대로 나누기"}
+      onConfirm={() => onDivide([...out])}
+      onCancel={onCancel}
+    >
+      <label className={styles.extraAll}>
+        <input
+          type="checkbox"
+          checked={all}
+          ref={(el) => {
+            if (el) el.indeterminate = !all && out.size > 0;
+          }}
+          onChange={() => setOut(new Set(all ? [] : lines.map((l) => l.at)))}
+        />
+        전체 선택
+      </label>
+      <ul className={styles.extras}>
+        {lines.map((line) => (
+          <li key={line.at}>
+            <label>
+              <input type="checkbox" checked={out.has(line.at)} onChange={() => toggle(line.at)} />
+              <span>{line.text}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </ConfirmDialog>
   );
 }
 

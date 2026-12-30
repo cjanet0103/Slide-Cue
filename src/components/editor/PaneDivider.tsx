@@ -12,10 +12,12 @@ interface Props {
   onReset: () => void;
   /** The element whose width the ratio refers to. */
   containerRef: React.RefObject<HTMLElement | null>;
+  /** No tooltip: it would cover the script while speaking. */
+  quiet?: boolean;
 }
 
 /** Vertical bar between two panes; drag (or arrow keys) to resize, double-click to reset. */
-export function PaneDivider({ ratio, min, max, onChange, onReset, containerRef }: Props) {
+export function PaneDivider({ ratio, min, max, onChange, onReset, containerRef, quiet }: Props) {
   const dragging = useRef(false);
   const clamp = (r: number) => Math.min(max, Math.max(min, r));
 
@@ -55,7 +57,7 @@ export function PaneDivider({ ratio, min, max, onChange, onReset, containerRef }
       aria-valuemax={Math.round(max * 100)}
       aria-valuenow={Math.round(ratio * 100)}
       tabIndex={0}
-      title="끌어서 너비 조절 · 두 번 클릭하면 원래대로"
+      title={quiet ? undefined : "끌어서 너비 조절 · 두 번 클릭하면 원래대로"}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={stop}

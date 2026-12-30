@@ -465,12 +465,6 @@
   margin-right: 2px;
 }
 
-.hint {
-  color: var(--ink-muted);
-  font-size: var(--text-body-s);
-  margin-top: var(--space-lg);
-}
-
 .large {
   /* Three in a row, in the same way */
   grid-template-columns: repeat(auto-fill, minmax(clamp(240px, 33.33% - 26.8px, 480px), 1fr));

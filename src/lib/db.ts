@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from "dexie";
-import { replaceInMarks, type Mark } from "./marks";
+import { replaceInMarks, sliceMarks, type Mark } from "./marks";
 import type { Month } from "./library";
-import { replaceSentence } from "./refine";
+import { cutSentence, placeOfCut, replaceSentence, type CutSentence } from "./refine";
 import type { Feedback } from "./feedback";
 import type { Sticker } from "./stickers";
 
@@ -464,6 +464,45 @@ export async function adoptSpokenSentence(
     result = "applied";
   });
   return result;
+}
+
+/** What dropSentence took out, for putSentenceBack. */
+export interface DroppedSentence extends CutSentence {
+  marks: Mark[];
+}
+
+/** 대본에서 빼기: takes one sentence out of the CURRENT script; past runs keep theirs. Null (nothing saved) when it is gone. */
+export async function dropSentence(projectId: string, slide: number, sentence: string): Promise<DroppedSentence | null> {
+  let dropped: DroppedSentence | null = null;
+  await updateScripts(projectId, (slides, marks) => {
+    const c = cutSentence(slides[slide] ?? "", sentence);
+    if (!c) return false;
+    const at = c.before.length;
+    dropped = { ...c, marks: sliceMarks(marks[slide], at, at + c.cut.length) };
+    marks[slide] = replaceInMarks(marks[slide], at, c.cut.length, 0);
+    slides[slide] = c.before + c.after;
+  });
+  return dropped;
+}
+
+/** Undoes dropSentence; `order`: the slide's sentences in the script of that run. False (nothing saved) when the script around it has changed. */
+export async function putSentenceBack(projectId: string, slide: number, dropped: DroppedSentence, order: string[]): Promise<boolean> {
+  let done = false;
+  await updateScripts(projectId, (slides, marks) => {
+    const text = slides[slide] ?? "";
+    const place = placeOfCut(text, dropped, order);
+    if (!place) return false;
+    const { at, insert } = place;
+    const gap = (t: string) => t.length - t.trimStart().length;
+    const shift = at + gap(insert) - gap(dropped.cut);
+    marks[slide] = [
+      ...replaceInMarks(marks[slide], at, 0, insert.length),
+      ...dropped.marks.map((m) => ({ ...m, from: m.from + shift, to: m.to + shift })),
+    ];
+    slides[slide] = text.slice(0, at) + insert + text.slice(at);
+    done = true;
+  });
+  return done;
 }
 
 /** `edit` returns false to leave the script untouched (no new version). */

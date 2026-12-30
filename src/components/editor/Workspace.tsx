@@ -27,6 +27,8 @@ import {
   EyeOffIcon,
   FileIcon,
   InfoIcon,
+  FullscreenIcon,
+  FullscreenExitIcon,
   PanelRightIcon,
   PencilIcon,
   ProjectorIcon,
@@ -222,6 +224,23 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     setCovered(next);
   };
 
+  // Full screen: this same screen laid out anew (CSS only), so the place in the script and the clock go on.
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState(false);
+  const fullView = full && rehearsing;
+  /** With slides on the projector it only fills this window: the browser leaves full screen when another window opens. */
+  const showFull = (on: boolean, projector: boolean) => {
+    setFull(on);
+    if (on && !projector) void workspaceRef.current?.requestFullscreen?.().catch(() => {}); // refused: it fills the window
+    if (!on && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  };
+  useEffect(() => {
+    // Esc, or the iPad's own ✕
+    const onChange = () => !document.fullscreenElement && setFull(false);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
   const changeSlide = (index: number) => {
     setCurrent(index);
     rehearsal.goTo(index);
@@ -281,6 +300,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
 
   const finishRehearsal = () => {
     setEnding(null);
+    showFull(false, presenting);
     const transcripts = tracking.stop();
     if (presenting) {
       rehearsal.discard();
@@ -297,6 +317,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     setMode("slides");
     setPresenting(options.audience);
     setFollowed(null);
+    showFull(options.fullscreen, options.audience);
     // Open it first, while the click still counts for opening windows.
     if (options.audience) void audience.open();
     if (options.tracking)
@@ -316,9 +337,10 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   useEffect(() => setTrackingPaused.current(rehearsal.paused), [rehearsal.paused]);
 
   // While rehearsing, arrow keys / presentation clicker move slides and P pauses.
-  const keys = useRef({ changeSlide, current, pageCount, togglePause });
+  const keys = useRef({ changeSlide, current, pageCount, togglePause, leaveFull: () => {} });
   useEffect(() => {
-    keys.current = { changeSlide, current, pageCount, togglePause };
+    // An open 종료 question takes Escape first.
+    keys.current = { changeSlide, current, pageCount, togglePause, leaveFull: () => !ending && setFull(false) };
   });
   useEffect(() => {
     if (!rehearsing) return;
@@ -333,6 +355,8 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
         if (k.current > 0) k.changeSlide(k.current - 1);
       } else if (e.key === "p" || e.key === "P") {
         k.togglePause();
+      } else if (e.key === "Escape") {
+        k.leaveFull();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -400,7 +424,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   const overTarget = !!project.targetSec && rehearsal.totalMs > project.targetSec * 1000;
 
   return (
-    <div className={styles.workspace}>
+    <div ref={workspaceRef} className={`${styles.workspace} ${fullView ? styles.full : ""}`}>
       <header className={styles.topbar}>
         <button
           type="button"
@@ -445,6 +469,15 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
               title={clocksHidden ? "시간 보이기" : "시간 숨기기"}
             >
               {clocksHidden ? <EyeOffIcon width={18} height={18} /> : <EyeIcon width={18} height={18} />}
+            </button>
+            <button
+              type="button"
+              className={styles.eyeBtn}
+              onClick={() => showFull(!full, presenting)}
+              aria-label={full ? "전체 화면 끄기" : "전체 화면 켜기"}
+              title={full ? "전체 화면 끄기" : "전체 화면 켜기"}
+            >
+              {full ? <FullscreenExitIcon width={18} height={18} /> : <FullscreenIcon width={18} height={18} />}
             </button>
             {/* Following is seen in the script itself; only say so when it stopped. */}
             <span className={styles.trackStopped} role="status">
@@ -499,6 +532,11 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
             </span>
           </button>
         )}
+        {fullView && (
+          <div className={styles.fullPageNo}>
+            <strong>{current + 1}</strong> / {pageCount}
+          </div>
+        )}
         {/* 연습 시작 / 일시정지 · 종료 live in the round buttons at the bottom right;
             only a failed save is reported up here. */}
         {/* On the projector: shows the link, and brings the slide window back if it was closed */}
@@ -538,7 +576,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
       >
         <section className={styles.slidesCol} aria-label="슬라이드">
           {error && <p className={styles.errorBox}>PDF를 열지 못했어요. 대본은 그대로 편집할 수 있어요.</p>}
-          <SlideViewer doc={doc} index={current} pageCount={pageCount} onChange={changeSlide} keyboard={!rehearsing} />
+          <SlideViewer doc={doc} index={current} pageCount={pageCount} onChange={changeSlide} keyboard={!rehearsing} full={fullView} />
           {scriptsClosed && (
             <button
               type="button"
@@ -559,9 +597,10 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
           onChange={setSplitRatio}
           onReset={() => setSplitRatio(DEFAULT_SPLIT)}
           containerRef={splitRef}
+          quiet={rehearsing}
         />
 
-        <section ref={scriptCol} className={styles.scriptCol} aria-label="대본" hidden={scriptsClosed}>
+        <section ref={scriptCol} className={styles.scriptCol} aria-label="대본" hidden={scriptsClosed && !fullView}>
           <div className={styles.tabsRow}>
             <button
               type="button"
@@ -722,7 +761,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
                       setEnding(null); // stays paused
-                      if (scriptsClosed) toggleScripts();
+                      if (scriptsClosed && !fullView) toggleScripts();
                       startEditing(current);
                     }}
                     aria-label="대본 고치기"

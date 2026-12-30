@@ -189,3 +189,49 @@ export function replaceSentence(slideText: string, sentence: string, replacement
   if (end && !/[.!?。？！]$/.test(next)) next += end;
   return slideText.slice(0, at) + next + slideText.slice(at + sentence.length);
 }
+
+/** A sentence taken out of a slide's script, with what stood around it, so it can be put back. */
+export interface CutSentence {
+  before: string;
+  /** The sentence and the gap that went with it. */
+  cut: string;
+  after: string;
+}
+
+/** Takes one sentence out, with the smaller of the gaps beside it. Null when it isn't in the script any more. */
+export function cutSentence(slideText: string, sentence: string): CutSentence | null {
+  let from = slideText.indexOf(sentence);
+  if (from < 0) return null;
+  let to = from + sentence.length;
+  const left = slideText.slice(0, from).match(/\s*$/)![0].length;
+  const right = slideText.slice(to).match(/^\s*/)![0].length;
+  const first = from === left;
+  const last = to + right === slideText.length;
+  if (first || last) {
+    if (first) to += right;
+    if (last) from -= left;
+  } else if (right <= left) to += right;
+  else from -= left;
+  return { before: slideText.slice(0, from), cut: slideText.slice(from, to), after: slideText.slice(to) };
+}
+
+/**
+ * Where a cut sentence goes back and with which gap: where it was, or, when others were taken out or put
+ * back meanwhile, beside its nearest neighbour in `order` (the script it came from) that is still there.
+ * Null when none of them is.
+ */
+export function placeOfCut(slideText: string, { before, cut, after }: CutSentence, order: string[]): { at: number; insert: string } | null {
+  if (slideText === before + after) return { at: before.length, insert: cut };
+  const sentence = cut.trim();
+  if (!slideText.trim()) return { at: 0, insert: sentence };
+  const k = order.indexOf(sentence);
+  for (let i = k - 1; i >= 0; i--) {
+    const at = slideText.indexOf(order[i]);
+    if (at >= 0) return { at: at + order[i].length, insert: "\n" + sentence };
+  }
+  for (let i = k + 1; k >= 0 && i < order.length; i++) {
+    const at = slideText.indexOf(order[i]);
+    if (at >= 0) return { at, insert: sentence + "\n" };
+  }
+  return null;
+}

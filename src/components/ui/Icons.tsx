@@ -186,6 +186,18 @@ export const EyeOffIcon = (p: P) => (
   </svg>
 );
 
+export const FullscreenIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+  </svg>
+);
+
+export const FullscreenExitIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />
+  </svg>
+);
+
 export const PencilIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" />

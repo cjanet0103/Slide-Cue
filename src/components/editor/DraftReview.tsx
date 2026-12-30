@@ -127,11 +127,12 @@ export function DraftReview({
     return () => void CSS.highlights.delete("feedback-note");
   });
 
-  const latestSlides = useRef(slides);
+  const latest = useRef({ slides, current, onFocusSlide });
   useEffect(() => {
-    latestSlides.current = slides;
+    latest.current = { slides, current, onFocusSlide };
   });
-  // The script is read sentence by sentence, from the top, over again until the answer is here.
+  // The script is read sentence by sentence, from the top, over again until the answer is here,
+  // with the slide being read beside it.
   useEffect(() => {
     const pane = scrollRef.current;
     if (!reading || !pane || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -139,15 +140,18 @@ export function DraftReview({
     let k = 0;
     // The page follows only until the presenter scrolls or clicks somewhere.
     let follow = true;
+    let shownSlide = -1;
     const leave = () => (follow = false);
     const next = () => {
-      const all = latestSlides.current.flatMap((s, slide) => splitScript(s).map((_, sentence) => ({ slide, sentence })));
+      const all = latest.current.slides.flatMap((s, slide) => splitScript(s).map((_, sentence) => ({ slide, sentence })));
       const at = all[k++ % all.length];
       const field = at && fields.current[at.slide];
       const rows = field ? sentenceRows(field, readField(field).text)[at.sentence] : undefined;
       if (!field || !rows?.length) return;
       const [top, bottom] = [rows[0].top, rows[rows.length - 1].bottom];
       setReadAt({ ...at, top: top - 5, height: bottom - top + 10, width: Math.max(...rows.map((r) => r.right)) + 16 });
+      if (shownSlide >= 0 && latest.current.current !== shownSlide) leave(); // another slide was chosen
+      if (follow && at.slide !== shownSlide) latest.current.onFocusSlide((shownSlide = at.slide));
       const y = field.getBoundingClientRect().top + bottom;
       const box = pane.getBoundingClientRect();
       if (follow && (y > box.bottom - SCROLL_EDGE || y < box.top)) pane.scrollBy({ top: y - box.top - box.height / 3, behavior: "smooth" });
@@ -285,6 +289,8 @@ export function DraftReview({
       setAnswered(true);
       await new Promise((r) => setTimeout(r, FULL_MS));
       await saveFeedback(projectId, answer);
+      flushSync(() => setReading(false)); // stops the reading first, or its last tick turns the slide again
+      latest.current.onFocusSlide(0);
       scrollRef.current?.scrollTo({ top: 0 });
     } catch (e) {
       setProblem(e instanceof FeedbackError ? e.problem : "failed");

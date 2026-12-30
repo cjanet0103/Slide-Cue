@@ -939,3 +939,142 @@
 .audienceOn {
   color: var(--brand-deep);
 }
+
+/* 전체 화면: the slide above, and below it one strip with the time, the script and the round buttons.
+   Only the layout changes; everything in it is the normal rehearsal screen. */
+.full {
+  --strip: max(180px, 20vh);
+  --side: 80px;
+  --text-script: 24px; /* read from further away */
+  --highlight-bg: var(--color-raised-hover);
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--strip);
+  background: var(--color-raised);
+}
+
+.full .split {
+  display: contents;
+}
+
+.full .divider,
+.full .paneToggle,
+.full .tabsRow,
+.full .pageNo,
+.full .docTab,
+.full .topbar > .iconBtn,
+.full .clockLabel,
+.full .clockDivider,
+.full .clockSlide,
+.full .sectionNo,
+.full .sectionHead,
+.full .section:not(.sectionActive) {
+  display: none;
+}
+
+.full .slidesCol {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  border: 0;
+}
+
+.full .viewer {
+  grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
+  grid-template-rows: minmax(0, 1fr);
+  padding: 0;
+}
+
+.full .topbar {
+  grid-column: 1;
+  grid-row: 2;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--spacing-8);
+  height: auto;
+  padding: 0 0 0 var(--side);
+  border: 0;
+}
+
+.full .clocks {
+  flex-wrap: wrap;
+  padding: 0;
+}
+
+.full .trackStopped:not(:empty) {
+  flex-basis: 100%;
+}
+
+.full .topActions {
+  margin: 0;
+}
+
+.full .infoBtn {
+  padding: 0;
+}
+
+.fullPageNo {
+  font-size: var(--text-body-s);
+  color: var(--color-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.fullPageNo strong {
+  color: var(--color-on-surface);
+  font-weight: 600;
+}
+
+.full .scriptCol {
+  grid-column: 2;
+  grid-row: 2;
+  justify-content: center;
+  margin-right: calc(var(--side) + 3 * var(--round-button) + 3 * var(--space-sm)); /* the round buttons */
+  background: transparent;
+}
+
+/* Three whole lines: the one being said between the one before and the next */
+.full .scriptScroll {
+  flex: none;
+  height: calc(3 * (2.1 * var(--text-script) + 4px));
+  padding: 0 10px 0 44px; /* the star waits on the left */
+  scrollbar-width: none;
+}
+
+.full .scriptScrollFabRoom {
+  padding-bottom: 110px;
+}
+
+.full .section {
+  display: block;
+  padding: 4px 0; /* the first phrase's box is not cut off */
+  border: 0;
+}
+
+.full .fab {
+  right: var(--side);
+  bottom: calc((var(--strip) - var(--round-button)) / 2);
+}
+
+/* iPad portrait: the time above the script */
+@media (max-width: 900px) {
+  .full {
+    --strip: 300px;
+    --side: 56px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 100px 200px;
+  }
+
+  .full .scriptCol {
+    grid-column: 1;
+    grid-row: 3;
+    justify-content: flex-start;
+    margin-right: 0;
+  }
+
+  .full .fab {
+    bottom: calc(200px + (100px - var(--round-button)) / 2);
+  }
+}

@@ -12,6 +12,8 @@ interface Props {
   onChange: (index: number) => void;
   /** Off when the page handles arrow keys globally (presenter screen). */
   keyboard?: boolean;
+  /** Laid out for full screen. */
+  full?: boolean;
 }
 
 // One wheel "gesture" moves one slide; trackpads fire many small events.
@@ -19,7 +21,7 @@ const WHEEL_THRESHOLD = 40;
 const WHEEL_COOLDOWN_MS = 450;
 
 /** Shows one slide at a time with side arrows; wheel and arrow keys move by one. */
-export function SlideViewer({ doc, index, pageCount, onChange, keyboard = true }: Props) {
+export function SlideViewer({ doc, index, pageCount, onChange, keyboard = true, full = false }: Props) {
   const viewerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -38,10 +40,13 @@ export function SlideViewer({ doc, index, pageCount, onChange, keyboard = true }
     if (!el) return;
     const measure = (w: number, h: number) =>
       setBox({ width: Math.floor(w / 10) * 10, height: Math.floor(h / 10) * 10 });
+    // At once too: when the projector window opened in the same moment, the observer never told of the new size.
+    const inner = getComputedStyle(el); // without the padding for the slide's shadow
+    measure(parseFloat(inner.width) || 0, parseFloat(inner.height) || 0);
     const ro = new ResizeObserver(([entry]) => measure(entry.contentRect.width, entry.contentRect.height));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [full]);
 
   useEffect(() => {
     const el = stageRef.current;

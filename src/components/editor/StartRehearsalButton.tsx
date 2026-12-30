@@ -19,6 +19,8 @@ export interface StartOptions {
   autoAdvance: boolean;
   /** Show the slides on the projector (only offered when one is connected). Such talks aren't saved. */
   audience: boolean;
+  /** The slide nearly fills the screen, the script stands below it. */
+  fullscreen: boolean;
 }
 
 interface Props {
@@ -63,6 +65,7 @@ export function StartRehearsalButton({
   const audienceOn = secondScreen && audiencePref;
   const trackingPref = useSwitchPref("tracking");
   const autoAdvancePref = useSwitchPref("autoAdvance");
+  const fullscreenPref = useSwitchPref("fullscreen");
   const langPref = useLangPref();
   /** Picked here: for this deck, until it is closed. */
   const [pickedLang, setPickedLang] = useState<Lang | null>(null);
@@ -158,7 +161,13 @@ export function StartRehearsalButton({
 
   const start = (from: number) => {
     setOpen(false);
-    onStart(from, { tracking: trackingOn, lang, autoAdvance: trackingOn && autoAdvancePref, audience: audienceOn });
+    onStart(from, {
+      tracking: trackingOn,
+      lang,
+      autoAdvance: trackingOn && autoAdvancePref,
+      audience: audienceOn,
+      fullscreen: fullscreenPref,
+    });
   };
 
   return (
@@ -256,6 +265,20 @@ export function StartRehearsalButton({
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className={styles.trackRow}>
+              <span className={styles.itemTitle}>전체 화면</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={fullscreenPref}
+                aria-label="전체 화면"
+                className={`${styles.switch} ${fullscreenPref ? styles.switchOn : ""}`}
+                onClick={() => writeSwitch("fullscreen", !fullscreenPref)}
+              >
+                <span className={styles.knob} />
+              </button>
             </div>
 
             {/* Only with a projector connected: slides there, script here (PowerPoint-style presenter view) */}

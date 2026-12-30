@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareSpoken, replaceSentence, spokenOnSlide } from "./refine";
+import { compareSpoken, cutSentence, placeOfCut, replaceSentence, spokenOnSlide } from "./refine";
 
 describe("refine: pairing script sentences with what was said", () => {
   it("pairs each sentence with its spoken wording, in order", () => {
@@ -73,5 +73,45 @@ describe("refine: adopting one sentence", () => {
 
   it("returns null when the sentence was already changed", () => {
     expect(replaceSentence("새 문장입니다.", "옛 문장입니다.", "x")).toBeNull();
+  });
+});
+
+describe("refine: taking a sentence out of the script", () => {
+  const left = (text: string, sentence: string) => {
+    const c = cutSentence(text, sentence)!;
+    return c.before + c.after;
+  };
+
+  it("leaves no empty line or double space behind", () => {
+    expect(left("하나.\n둘.\n셋.", "둘.")).toBe("하나.\n셋.");
+    expect(left("하나. 둘. 셋.", "하나.")).toBe("둘. 셋.");
+    expect(left("하나.\n둘.\n\n셋.", "둘.")).toBe("하나.\n\n셋.");
+    expect(left("하나.\n둘.", "둘.")).toBe("하나.");
+    expect(left("하나.", "하나.")).toBe("");
+  });
+
+  it("puts sentences back in their order, whichever comes back first", () => {
+    const order = ["하나.", "둘.", "셋.", "넷."];
+    const text = order.join("\n");
+    const orders = [[0, 1, 2], [2, 1, 0], [1, 0, 2], [1, 2, 3], [3, 0, 1], [0, 1, 2, 3], [2, 0, 3, 1]];
+    for (const out of orders)
+      for (const back of [out, [...out].reverse()]) {
+        let now = text;
+        const cuts = new Map(out.map((i) => {
+          const c = cutSentence(now, order[i])!;
+          now = c.before + c.after;
+          return [i, c] as const;
+        }));
+        for (const i of back) {
+          const { at, insert } = placeOfCut(now, cuts.get(i)!, order)!;
+          now = now.slice(0, at) + insert + now.slice(at);
+        }
+        expect(now).toBe(text);
+      }
+    expect(placeOfCut("전혀 다른 대본", cutSentence(text, "둘.")!, order)).toBeNull();
+  });
+
+  it("returns null when the sentence is gone", () => {
+    expect(cutSentence("새 문장입니다.", "옛 문장입니다.")).toBeNull();
   });
 });

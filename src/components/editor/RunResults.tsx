@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { adoptSpokenSentence, db, type Run } from "@/lib/db";
+import { adoptSpokenSentence, db, dropSentence, putSentenceBack, type DroppedSentence, type Run } from "@/lib/db";
 import { runResults, type Finding, type Part, type SlideResult } from "@/lib/results";
 import { splitScript } from "@/lib/scriptSegments";
 import { CheckIcon, CloseIcon, PencilIcon, ScriptIcon, SpeechIcon } from "@/components/ui/Icons";
@@ -40,7 +40,14 @@ export function RunResults({ run, titles, onFocusSlide }: Props) {
     <section aria-label="연습 결과">
       <PaceChart slides={results.slides} titles={titles} onFocusSlide={onFocusSlide} />
       {results.tracked && (
-        <Sentences slides={results.slides} titles={titles} onFocusSlide={onFocusSlide} projectId={run.projectId} current={current?.slides} />
+        <Sentences
+          slides={results.slides}
+          titles={titles}
+          onFocusSlide={onFocusSlide}
+          projectId={run.projectId}
+          scripts={used?.slides ?? []}
+          current={current?.slides}
+        />
       )}
     </section>
   );
@@ -51,11 +58,13 @@ interface SentencesProps {
   titles: string[];
   onFocusSlide: (index: number) => void;
   projectId: string;
+  /** As they were in this run. */
+  scripts: string[];
   /** The current script; undefined while it loads. */
   current: string[] | undefined;
 }
 
-function Sentences({ slides, titles, onFocusSlide, projectId, current }: SentencesProps) {
+function Sentences({ slides, titles, onFocusSlide, projectId, scripts, current }: SentencesProps) {
   const [open, setOpen] = useState(0);
   const groups = GROUPS.map((g) => {
     const found = slides.map((s) => ({ slide: s.slide, findings: s.findings.filter((f) => g.kinds.includes(f.kind)) })).filter((s) => s.findings.length > 0);
@@ -90,6 +99,7 @@ function Sentences({ slides, titles, onFocusSlide, projectId, current }: Sentenc
                   tagged={open === 0}
                   projectId={projectId}
                   slide={s.slide}
+                  script={scripts[s.slide] ?? ""}
                   inScript={!!current && splitScript(current[s.slide] ?? "").includes(finding.sentence)}
                 />
               ))}
@@ -109,12 +119,14 @@ interface RowProps {
   tagged: boolean;
   projectId: string;
   slide: number;
+  /** Of that slide, as it was in this run. */
+  script: string;
   /** Still a sentence of the current script: only then can it be replaced. */
   inScript: boolean;
 }
 
 /** One sentence to fix; what was said can go into the script (F2), after fixing a misheard word. */
-function Row({ finding, tagged, projectId, slide, inScript }: RowProps) {
+function Row({ finding, tagged, projectId, slide, script, inScript }: RowProps) {
   const spoken = "spoken" in finding ? finding.spoken : null;
   const [draft, setDraft] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "saving" | "applied" | "failed">("idle");
@@ -128,6 +140,22 @@ function Row({ finding, tagged, projectId, slide, inScript }: RowProps) {
     } catch {
       setState("failed");
     }
+  };
+
+  // A sentence left out on purpose goes out of the script too.
+  const [dropped, setDropped] = useState<DroppedSentence | null>(null);
+  const drop = async () => {
+    setState("saving");
+    const out = await dropSentence(projectId, slide, finding.sentence).catch(() => null);
+    setDropped(out);
+    setState(out ? "idle" : "failed");
+  };
+  const putBack = async () => {
+    if (!dropped) return;
+    setState("saving");
+    const done = await putSentenceBack(projectId, slide, dropped, splitScript(script)).catch(() => false);
+    if (done) setDropped(null);
+    setState(done ? "idle" : "failed");
   };
 
   const editing = draft !== null && state !== "applied";
@@ -186,7 +214,7 @@ function Row({ finding, tagged, projectId, slide, inScript }: RowProps) {
         )}
         {state === "failed" && (
           <p className={styles.fail} role="alert">
-            대본에 넣지 못했어요. 대본에서 직접 고쳐 주세요.
+            {finding.kind === "missed" && !dropped ? "대본에서 빼지 못했어요." : "대본에 넣지 못했어요."} 대본에서 직접 고쳐 주세요.
           </p>
         )}
         {state === "applied" ? (
@@ -201,6 +229,22 @@ function Row({ finding, tagged, projectId, slide, inScript }: RowProps) {
             </button>
           )
         )}
+        {finding.kind === "missed" &&
+          (dropped ? (
+            <p className={styles.note}>
+              대본에서 뺐어요{" "}
+              <button type="button" className={`${styles.open} ${styles.back}`} onClick={putBack} disabled={state === "saving"}>
+                되돌리기
+              </button>
+            </p>
+          ) : (
+            inScript && (
+              <button type="button" className={styles.open} onClick={drop} disabled={state === "saving"}>
+                <CloseIcon width={16} height={16} />
+                대본에서 빼기
+              </button>
+            )
+          ))}
       </div>
       {tagged && <span className={styles.tag}>{tagOf(finding.kind)}</span>}
     </li>

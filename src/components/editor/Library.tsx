@@ -256,51 +256,49 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
         ) : (
           <h1 className={styles.heading}>내 발표</h1>
         )}
-        {(hasOwn || folders.length > 0) && (
-          <div className={styles.tools}>
-            <label className={styles.search}>
-              <SearchIcon width={17} height={17} />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="발표 이름 검색"
-                aria-label="발표 이름 검색"
-              />
-              {query && (
-                // Keep the focus in the field.
-                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setQuery("")} aria-label="검색어 지우기">
-                  <CloseIcon width={17} height={17} />
-                </button>
-              )}
-            </label>
-            <button
-              type="button"
-              className={styles.tool}
-              aria-label="선택"
-              title="선택"
-              aria-pressed={selecting}
-              onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
-            >
-              <SelectIcon width={22} height={22} />
-            </button>
-            <Menu label="정렬" buttonClassName={styles.tool} button={<SortIcon width={22} height={22} />}>
-              <SortMenu sort={sort} onChange={(s) => store(SORT_KEY, writeSort(s))} />
-            </Menu>
-            <Menu label="보기 방식" buttonClassName={styles.tool} button={<ViewIcon width={22} height={22} />}>
-              {VIEWS.map((v) => (
-                <MenuItem
-                  key={v.view}
-                  icon={<v.Icon width={16} height={16} />}
-                  checked={v.view === view}
-                  onClick={() => writeView(v.view)}
-                >
-                  {v.label}
-                </MenuItem>
-              ))}
-            </Menu>
-          </div>
-        )}
+        <div className={styles.tools}>
+          <label className={styles.search}>
+            <SearchIcon width={17} height={17} />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="발표 이름 검색"
+              aria-label="발표 이름 검색"
+            />
+            {query && (
+              // Keep the focus in the field.
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setQuery("")} aria-label="검색어 지우기">
+                <CloseIcon width={17} height={17} />
+              </button>
+            )}
+          </label>
+          <button
+            type="button"
+            className={styles.tool}
+            aria-label="선택"
+            title="선택"
+            aria-pressed={selecting}
+            onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+          >
+            <SelectIcon width={22} height={22} />
+          </button>
+          <Menu label="정렬" buttonClassName={styles.tool} button={<SortIcon width={22} height={22} />}>
+            <SortMenu sort={sort} onChange={(s) => store(SORT_KEY, writeSort(s))} />
+          </Menu>
+          <Menu label="보기 방식" buttonClassName={styles.tool} button={<ViewIcon width={22} height={22} />}>
+            {VIEWS.map((v) => (
+              <MenuItem
+                key={v.view}
+                icon={<v.Icon width={16} height={16} />}
+                checked={v.view === view}
+                onClick={() => writeView(v.view)}
+              >
+                {v.label}
+              </MenuItem>
+            ))}
+          </Menu>
+        </div>
       </header>
 
       <div className={styles.body}>
@@ -435,11 +433,6 @@ export function Library({ projects, folders, folder, onNewDeck, onNewFolder, onO
         {searching && decks.length === 0 && shownFolders.length === 0 && (
           <p className={styles.noResult} role="status">
             <SearchIcon width={28} height={28} />‘{query.trim()}’ 검색 결과가 없어요
-          </p>
-        )}
-        {!hasOwn && !searching && (
-          <p className={styles.hint}>
-            발표 PDF를 올려 시작해 주세요. PowerPoint 파일은 PDF로 저장한 뒤 올릴 수 있어요.
           </p>
         )}
       </div>
