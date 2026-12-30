@@ -164,7 +164,8 @@ export function LandingMotion() {
     let scenes = { a: { t: 0, L: 0 }, b: { t: 0, L: 0 }, c: { t: 0, L: 0 } };
     const measure = () => {
       D = Math.min(2, window.devicePixelRatio || 1);
-      W = window.innerWidth;
+      // Without the scrollbar, which takes room on Windows: the canvas would be squeezed and the star touch its line.
+      W = document.documentElement.clientWidth;
       H = window.innerHeight;
       sky.width = W * D;
       sky.height = H * D;
