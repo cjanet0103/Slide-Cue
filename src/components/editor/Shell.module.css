@@ -237,7 +237,7 @@
   display: flex;
 }
 
-@media (max-height: 699px) {
+@media (max-height: 559px) {
   .miniCalendar {
     display: none;
   }

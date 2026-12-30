@@ -41,7 +41,9 @@ interface Card {
 }
 
 /** Shown in one day; the rest are behind 외 n개. */
-const SHOWN = 3;
+const SHOWN = 2;
+/** Height of a week; less only in a low window. */
+const WEEK_PX = 96;
 /** A press that moves less than this is a click. */
 const DRAG_PX = 5;
 
@@ -176,7 +178,7 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
           <span key={d}>{d}</span>
         ))}
       </div>
-      <div className={styles.grid} style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
+      <div className={styles.grid} style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(0, 1fr))`, flexBasis: weeks.length * WEEK_PX }}>
         {weeks.flat().map((day) => {
           const items = days.get(day) ?? [];
           const all = wide === day || items.length <= SHOWN;

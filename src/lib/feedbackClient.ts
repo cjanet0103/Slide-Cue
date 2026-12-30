@@ -11,7 +11,7 @@ export class FeedbackError extends Error {
 const MAX_SIDE = 2000;
 
 /** Screenshots of large screens would not fit into one request. */
-async function shrink(file: File): Promise<Blob> {
+export async function shrink(file: File): Promise<Blob> {
   if (!file.type.startsWith("image/") || file.size < 300_000) return file;
   const picture = await createImageBitmap(file);
   const scale = Math.min(1, MAX_SIDE / Math.max(picture.width, picture.height));

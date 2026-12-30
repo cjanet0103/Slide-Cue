@@ -6,6 +6,13 @@
   background: var(--canvas);
 }
 
+/* A column in the middle with room all round, not the whole window (SEEUN, 2026-12-31) */
+.page > :not(.behind, .ghost) {
+  width: 100%;
+  max-width: 840px;
+  margin-inline: auto;
+}
+
 .page button {
   font: inherit;
 }
@@ -14,8 +21,8 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-16);
+  margin: clamp(0px, 5vh, 48px) 0 var(--spacing-20);
   min-height: 68px;
-  padding-top: var(--spacing-4); /* level with the logo, as in 내 발표 */
 }
 
 .title {
@@ -98,16 +105,12 @@
   padding-left: var(--spacing-12);
 }
 
+/* Only thin lines between the weeks */
 .grid {
-  flex: 1;
+  flex: 0 1 auto; /* its height comes from the number of weeks */
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  background: var(--hairline);
 }
 
 .cell {
@@ -116,7 +119,7 @@
   min-width: 0;
   min-height: 0;
   padding: var(--spacing-4);
-  background: var(--surface);
+  border-top: 1px solid var(--hairline);
   cursor: pointer;
 }
 

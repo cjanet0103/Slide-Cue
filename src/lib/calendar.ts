@@ -18,11 +18,11 @@ export function shiftMonth(month: Month, by: number): Month {
   return monthOf(y, m - 1 + by);
 }
 
-/** Whole weeks, Sunday first, that hold the month; `rows` pads them so a small calendar keeps its height. */
-export function weeksOf(month: Month, rows = 0): Day[][] {
+/** Whole weeks, Sunday first, that hold the month. */
+export function weeksOf(month: Month): Day[][] {
   const [y, m] = parts(month);
   const first = new Date(y, m - 1, 1).getDay();
-  const count = Math.max(rows, Math.ceil((first + new Date(y, m, 0).getDate()) / 7));
+  const count = Math.ceil((first + new Date(y, m, 0).getDate()) / 7);
   return Array.from({ length: count }, (_, w) =>
     Array.from({ length: 7 }, (_, d) => dayOf(new Date(y, m - 1, 1 - first + w * 7 + d))),
   );
@@ -65,4 +65,11 @@ export function itemsByDay(projects: Project[], events: CalendarEvent[]): Map<Da
   const days = new Map<Day, CalendarItem[]>();
   for (const item of all) days.set(item.day, [...(days.get(item.day) ?? []), item]);
   return days;
+}
+
+/** The next talk from today on. */
+export function nextTalk(projects: Project[], today: Day): Project | undefined {
+  return projects
+    .filter((p) => isDay(p.when) && p.when >= today)
+    .sort((a, b) => a.when!.localeCompare(b.when!) || (a.time ?? "").localeCompare(b.time ?? ""))[0];
 }

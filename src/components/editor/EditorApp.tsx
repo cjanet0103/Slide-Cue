@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Logo } from "@/components/brand/Logo";
@@ -19,6 +19,7 @@ import { CalendarPage } from "./CalendarPage";
 import { DecorateFolder } from "./DecorateFolder";
 import { DeleteDialog } from "./DeleteDialog";
 import { FolderDialog } from "./FolderDialog";
+import { InquiryDialog } from "./InquiryDialog";
 import { Library, StarItem } from "./Library";
 import { LoginDialog } from "./LoginDialog";
 import { MiniCalendar } from "./MiniCalendar";
@@ -52,6 +53,8 @@ export function EditorApp() {
   const [creating, setCreating] = useState<"deck" | "folder" | null>(null);
   /** The day in the calendar a new PDF is uploaded for. */
   const [newDay, setNewDay] = useState<string>();
+  const [writing, setWriting] = useState(false);
+  const session = authClient.useSession();
   const [askLogin, setAskLogin] = useState<"upload" | "only" | null>(null);
   /** Folders opened or closed by hand in the menu; the rest are open while they, or a deck in them, are on the screen. */
   const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
@@ -210,6 +213,7 @@ export function EditorApp() {
     void needsLogin().then((ask) => (ask ? setAskLogin("upload") : setCreating("deck")));
   }, [backFromLogin, here]);
 
+  const closeInquiry = useCallback(() => setWriting(false), []);
   const newFolder = () => setCreating("folder");
 
   const goBehind = () => (deckId ? openProject(deckId) : goLibrary(params.get("folder") ?? undefined));
@@ -301,6 +305,7 @@ export function EditorApp() {
           onLogin={() => setAskLogin("only")}
           onSettings={() => openOver("settings")}
           onAccount={() => openOver("account")}
+          onInquiry={() => setWriting(true)}
           onPass={() => openOver("pass")}
         />
       </aside>
@@ -349,6 +354,9 @@ export function EditorApp() {
 
       {deleting && (
         <DeleteDialog item={deleting} onConfirm={() => void remove(deleting)} onCancel={() => setDeleting(null)} />
+      )}
+      {writing && (
+        <InquiryDialog projects={projects ?? []} email={session.data?.user.email} onClose={closeInquiry} />
       )}
       {(askLogin || loginFailed) && (
         <LoginDialog

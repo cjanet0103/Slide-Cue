@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, dayOf, daysLeft, dDay, itemsByDay, shiftMonth, weeksOf } from "./calendar";
+import { dayLabel, dayOf, daysLeft, dDay, itemsByDay, nextTalk, shiftMonth, weeksOf } from "./calendar";
 import type { Project } from "./db";
 import { monthLabel } from "./library";
 
@@ -11,7 +11,6 @@ describe("calendar", () => {
     expect(jan[0]).toEqual(["2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]);
     expect(jan).toHaveLength(6);
     expect(weeksOf("2026-02")).toHaveLength(4); // exactly four weeks
-    expect(weeksOf("2026-02", 6)).toHaveLength(6);
   });
 
   it("goes over the turn of the year", () => {
@@ -33,6 +32,12 @@ describe("calendar", () => {
     );
     expect([...days.keys()]).toEqual(["2027-01-12"]);
     expect(days.get("2027-01-12")!.map((i) => i.name)).toEqual(["talk", "리허설", "late"]);
+  });
+
+  it("finds the next talk, today included", () => {
+    const decks = [deck("past", "2026-12-30"), deck("far", "2027-02-01"), deck("today", "2026-12-31"), deck("month", "2027-01")];
+    expect(nextTalk(decks, "2026-12-31")?.id).toBe("today");
+    expect(nextTalk(decks, "2027-02-02")).toBeUndefined();
   });
 
   it("names a month or a day", () => {

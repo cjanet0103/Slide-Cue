@@ -2,7 +2,7 @@
 
 import { authClient } from "@/lib/authClient";
 import { PASS_READY } from "@/lib/passClient";
-import { LogoutIcon, PassIcon, SettingsIcon, UserIcon } from "@/components/ui/Icons";
+import { ChatIcon, LogoutIcon, PassIcon, SettingsIcon, UserIcon } from "@/components/ui/Icons";
 import { Menu, MenuItem } from "@/components/ui/Menu";
 import styles from "./Shell.module.css";
 
@@ -14,11 +14,13 @@ export function Account({
   onLogin,
   onSettings,
   onAccount,
+  onInquiry,
   onPass,
 }: {
   onLogin: () => void;
   onSettings: () => void;
   onAccount: () => void;
+  onInquiry: () => void;
   onPass: () => void;
 }) {
   const { data, isPending } = authClient.useSession();
@@ -60,6 +62,9 @@ export function Account({
         </MenuItem>
         <MenuItem icon={<UserIcon />} onClick={onAccount}>
           내 계정
+        </MenuItem>
+        <MenuItem icon={<ChatIcon />} onClick={onInquiry}>
+          피드백 남기기
         </MenuItem>
         {PASS_READY && (
           <MenuItem icon={<PassIcon />} onClick={onPass}>

@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "gen:fixture": "node scripts/gen-fixture.mjs",
-    "db:migrate": "node --env-file=.env.local scripts/migrate-auth.mjs"
+    "db:migrate": "node --env-file=.env.local scripts/migrate-auth.mjs",
+    "inquiries": "node --env-file=.env.local scripts/read-inquiries.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",

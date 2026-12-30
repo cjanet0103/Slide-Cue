@@ -135,7 +135,8 @@ export function CriteriaField({ files, onFiles, text, onText }: Props) {
   );
 }
 
-function Preview({ file }: { file: File }) {
+/** A picture itself, or a PDF's name; also in 피드백 남기기. */
+export function Preview({ file }: { file: File }) {
   const image = useRef<HTMLImageElement>(null);
   const isImage = file.type.startsWith("image/");
   useEffect(() => {

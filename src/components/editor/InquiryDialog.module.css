@@ -1,0 +1,82 @@
+.lead,
+.note {
+  margin: 0;
+  word-break: keep-all;
+  color: var(--color-secondary);
+}
+
+.lead {
+  font-size: var(--text-body-m);
+}
+
+.note {
+  font-size: var(--text-caption);
+}
+
+.select {
+  padding-right: 44px;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  appearance: none;
+  cursor: pointer;
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23858585' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+}
+
+.message {
+  min-height: 128px;
+  padding: var(--spacing-12) 16px;
+  line-height: 1.6;
+  color: var(--ink);
+  resize: vertical;
+}
+
+/* As the PDF zone of 새 발표, only lower */
+.zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-8);
+  width: 100%;
+  height: 64px;
+  border: 1.5px dashed var(--color-outline);
+  border-radius: var(--rounded-lg);
+  background: var(--canvas-soft);
+  font: inherit;
+  font-size: var(--text-body-s);
+  color: var(--color-secondary);
+  cursor: pointer;
+}
+
+.zone:hover {
+  border-color: var(--ink-faint);
+}
+
+.over {
+  border-color: var(--ink);
+  background: var(--color-raised-hover);
+}
+
+/* So the file is only ever over the zone, not over its icon */
+.zone > * {
+  pointer-events: none;
+}
+
+.sending {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sent {
+  width: min(400px, 100%);
+  align-items: flex-start;
+  gap: var(--spacing-12);
+  padding: var(--spacing-32);
+}
+
+.sent button {
+  align-self: flex-end;
+  margin-top: var(--spacing-12);
+}
