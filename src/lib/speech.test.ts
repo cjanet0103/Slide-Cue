@@ -45,7 +45,7 @@ describe("startRecognition", () => {
     const handle = startRecognition({
       lang: "en",
       onResult: (finals, interim) => calls.text.push(`${finals}|${interim}`),
-      onStop: (r) => calls.stops.push(r),
+      onReady: () => {}, onStop: (r) => calls.stops.push(r),
     })!;
     return { ...calls, handle };
   };

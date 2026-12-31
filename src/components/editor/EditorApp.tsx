@@ -11,7 +11,7 @@ import { dayOf } from "@/lib/calendar";
 import { byRecent, starred } from "@/lib/library";
 import { PASS_READY } from "@/lib/passClient";
 import { offerSample } from "@/lib/sample";
-import { CalendarIcon, FileIcon, FolderIcon, FolderOpenIcon, HomeIcon, MoreIcon, PlusIcon, SidebarIcon, StickerIcon, TrashIcon } from "@/components/ui/Icons";
+import { FileIcon, FolderIcon, FolderOpenIcon, HomeIcon, MoreIcon, PlusIcon, SidebarIcon, StickerIcon, TrashIcon } from "@/components/ui/Icons";
 import { Menu, MenuItem } from "@/components/ui/Menu";
 import { Account } from "./Account";
 import { AccountPage } from "./AccountPage";
@@ -259,16 +259,7 @@ export function EditorApp() {
             <HomeIcon />
             <span className={styles.label}>내 발표</span>
           </button>
-          {/* Stands in where there is no room for the small calendar */}
-          <button
-            type="button"
-            className={`${styles.navItem} ${styles.calendarItem} ${over === "calendar" ? styles.navItemActive : ""}`}
-            onClick={() => openCalendar(dayOf(new Date()))}
-            title="캘린더"
-          >
-            <CalendarIcon />
-            <span className={styles.label}>캘린더</span>
-          </button>
+          <MiniCalendar projects={projects ?? []} active={over === "calendar"} onOpen={openCalendar} />
         </nav>
 
         {!collapsed && projects && folders && projects.length + folders.length > 0 && (
@@ -294,11 +285,6 @@ export function EditorApp() {
                 </ul>
               </section>
             )}
-          </div>
-        )}
-        {!collapsed && projects && (
-          <div className={styles.miniCalendar}>
-            <MiniCalendar projects={projects} onOpen={openCalendar} />
           </div>
         )}
         <Account

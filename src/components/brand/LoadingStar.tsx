@@ -1,7 +1,7 @@
 import styles from "./LoadingStar.module.css";
 
 /** Where the logo's eight bars end; they all start at 6.5 (see Logo.tsx). */
-const ENDS = [16, 11, 14, 11, 16, 11, 14, 11];
+export const ENDS = [16, 11, 14, 11, 16, 11, 14, 11];
 
 /**
  * The logo star while something is being waited for (SEEUN, 2026-12-30: 차례로 그리기, beside the sentence):

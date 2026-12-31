@@ -1,0 +1,24 @@
+.star {
+  display: block;
+  flex-shrink: 0;
+  stroke: var(--color-outline);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.lit {
+  stroke: var(--brand);
+}
+
+/* On the day it is whole, and turns once into place */
+@media (prefers-reduced-motion: no-preference) {
+  .whole {
+    animation: turn 0.9s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+}
+
+@keyframes turn {
+  from {
+    transform: rotate(-180deg);
+  }
+}

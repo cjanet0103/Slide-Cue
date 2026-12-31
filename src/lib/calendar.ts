@@ -46,6 +46,9 @@ export function daysLeft(day: Day, today: Day): number {
 
 export const dDay = (left: number) => (left === 0 ? "D-DAY" : left > 0 ? `D-${left}` : `D+${-left}`);
 
+/** Bars of the logo's star lit for a talk: one more each day from 7 days before, all eight on the day (SEEUN, 2026-12-31). */
+export const litBars = (left: number) => Math.min(8, Math.max(0, 8 - left));
+
 export interface CalendarItem {
   id: string;
   name: string;

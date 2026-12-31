@@ -58,6 +58,8 @@ export interface TrackingOptions {
   lang: Lang;
   /** Move to the next slide when its opening is said (PRD 자동 넘김). */
   autoAdvance: boolean;
+  /** Called once: the microphone question is answered (allowed or not) and the rehearsal can begin. */
+  onSettled: (slide: number) => void;
 }
 
 /**
@@ -233,7 +235,13 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
   };
 
   /** Begin tracking at `slide`. Call from the 연습 시작 click. */
-  const start = (slide: number, { lang: language, autoAdvance: advance }: TrackingOptions) => {
+  const start = (slide: number, { lang: language, autoAdvance: advance, onSettled }: TrackingOptions) => {
+    let settled = false;
+    const settle = () => {
+      if (settled) return;
+      settled = true;
+      onSettled(slideRef.current);
+    };
     handle.current?.stop();
     lang.current = language;
     autoAdvance.current = advance;
@@ -249,10 +257,12 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
     const h = startRecognition({
       lang: language,
       onResult: onSpeech,
+      onReady: settle,
       onStop: (reason) => {
         handle.current = null;
         setManualReason(reason);
         setStatus("manual");
+        settle();
       },
     });
     handle.current = h;
@@ -261,6 +271,7 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
     } else {
       setStatus("manual");
       setManualReason("error");
+      settle();
     }
   };
 

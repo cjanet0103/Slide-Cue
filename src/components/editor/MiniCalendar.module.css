@@ -1,47 +1,29 @@
-/* One soft grey block, no lines, one week high: a whole month took too much of the menu (SEEUN, 2026-12-31) */
-.mini {
-  padding: var(--spacing-8) var(--spacing-8) var(--spacing-4);
-  border-radius: var(--radius-md);
-  background: var(--color-raised);
-}
-
-.mini button {
-  padding: 0;
+/* The next talk, under 캘린더 (SEEUN, 2026-12-31) */
+.next {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm); /* star and name stand right under the icon and the word 캘린더 */
+  width: 100%;
+  height: 36px;
+  margin-top: 2px;
+  padding: 0 var(--space-sm);
   border: 0;
+  border-radius: var(--rounded-md);
   background: transparent;
   font: inherit;
-  color: inherit;
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+  text-align: left;
   cursor: pointer;
 }
 
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 2px;
-  padding: 0 6px;
-  font-size: var(--text-caption);
-}
-
-.top button {
-  height: 24px;
-  font-weight: 600;
-}
-
-/* The next talk, under a line (SEEUN, 2026-12-31) */
-.mini .next {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-8);
-  width: calc(100% - 12px);
-  height: 36px;
-  margin: var(--spacing-4) 6px 0;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); /* the hairline vanishes on this grey in the dark theme */
-  font-size: var(--text-caption);
+.next:hover {
+  background: var(--color-raised);
 }
 
 .next span {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -50,60 +32,5 @@
 .next strong {
   flex: none;
   font-weight: 600;
-}
-
-.top button:hover,
-.next:hover span {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.week {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-}
-
-.week button {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  height: 50px;
-}
-
-.week small {
-  font-size: 11px;
-  line-height: 16px;
-  color: var(--ink-faint);
-}
-
-.week span {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--rounded-full);
-  font-size: 12px;
-  line-height: 24px;
-  text-align: center;
-}
-
-.week button:hover span {
-  background: var(--color-raised-hover);
-}
-
-.week .today span,
-.week .today:hover span {
-  background: var(--color-on-surface);
-  color: var(--color-inverse);
-  font-weight: 600;
-}
-
-/* The dot under the number */
-.talk::after {
-  content: "";
-  position: absolute;
-  bottom: 3px;
-  width: 5px;
-  height: 5px;
-  border-radius: var(--rounded-full);
-  background: var(--color-primary);
+  color: var(--ink);
 }

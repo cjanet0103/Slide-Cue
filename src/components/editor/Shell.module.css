@@ -215,42 +215,9 @@
   overflow-y: auto;
 }
 
-/* The small calendar needs a wide and tall enough menu; elsewhere an icon in the menu stands in */
-.miniCalendar {
-  flex-shrink: 0;
-  margin-top: auto;
-  padding: var(--spacing-16) 0 var(--spacing-8);
-}
-
-/* The block parts the menu well enough: no rule under it */
-.miniCalendar + .account {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
-}
-
-.calendarItem {
+/* Folded to icons there is no room for the next talk */
+.collapsed .nextTalk {
   display: none;
-}
-
-.collapsed .calendarItem {
-  display: flex;
-}
-
-@media (max-height: 559px) {
-  .miniCalendar {
-    display: none;
-  }
-
-  .calendarItem {
-    display: flex;
-  }
-
-  .miniCalendar + .account {
-    margin-top: auto;
-    padding-top: var(--spacing-12);
-    border-top: 1px solid var(--hairline);
-  }
 }
 
 /* At the foot; its menu opens upwards */
@@ -347,18 +314,8 @@
   .sidebarTop .iconBtn,
   .eyebrow,
   .fileList,
-  .miniCalendar {
+  .nav .nextTalk {
     display: none;
-  }
-
-  .miniCalendar + .account {
-    margin-top: auto;
-    padding-top: var(--spacing-12);
-    border-top: 1px solid var(--hairline);
-  }
-
-  .calendarItem {
-    display: flex;
   }
 
   .navItem {

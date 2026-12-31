@@ -58,10 +58,95 @@
   margin-bottom: var(--spacing-20);
 }
 
+/* The month is the biggest thing on the page, and a press on it goes to another one (SEEUN, 2026-12-31) */
 .month {
-  margin: 0;
-  font-size: var(--text-body-l);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  height: 48px;
+  margin-left: calc(-1 * var(--spacing-8)); /* the letters stand level with the weeks */
+  padding: 0 var(--spacing-8);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.page .month {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.month svg {
+  color: var(--ink-muted);
+}
+
+.month:hover,
+.month[aria-expanded="true"] {
+  background: var(--color-raised);
+}
+
+.monthMenu > [role="menu"] {
+  width: 288px;
+  max-height: none;
+}
+
+.picker {
+  padding: var(--spacing-8);
+}
+
+.year {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-8);
+}
+
+.year button,
+.months button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: var(--text-body-s);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.year button {
+  width: 40px;
+  color: var(--ink-muted);
+}
+
+.year strong {
+  font-size: var(--text-body-m);
   font-weight: 600;
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-4);
+}
+
+.year button:hover,
+.months button:hover {
+  background: var(--color-raised);
+}
+
+.months .now {
+  font-weight: 700;
+}
+
+.months button[aria-checked="true"] {
+  background: var(--color-on-surface);
+  color: var(--color-inverse);
 }
 
 .steps {
@@ -125,6 +210,11 @@
 }
 
 .nextTop b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  font-size: var(--text-heading-xs);
   font-weight: 700;
 }
 
@@ -156,24 +246,25 @@
   -webkit-line-clamp: 2;
 }
 
+/* Name on the left, number on the right; no box in the box */
 .facts {
+  display: grid;
+  gap: var(--spacing-8);
+  margin: var(--spacing-20) 0;
+}
+
+.facts div {
   display: flex;
   justify-content: space-between;
-  gap: var(--spacing-8);
-  margin: var(--spacing-16) 0;
-  padding: var(--spacing-12) var(--spacing-16);
-  border-radius: var(--radius-sm);
-  background: var(--color-raised);
+  font-size: var(--text-body-s);
 }
 
 .facts dt {
-  font-size: var(--text-caption);
   color: var(--ink-muted);
 }
 
 .facts dd {
-  margin: 2px 0 0;
-  font-size: var(--text-body-s);
+  margin: 0;
   font-weight: 600;
 }
 
@@ -320,6 +411,10 @@
   color: var(--color-disabled);
 }
 
+.past:not(.other) .date span {
+  color: var(--ink-muted);
+}
+
 .today .date span {
   background: var(--color-on-surface);
   color: var(--color-inverse);
@@ -400,6 +495,28 @@
   height: 6px;
   border-radius: var(--rounded-full);
   background: var(--color-primary);
+}
+
+/* On a day the colour already says it is a talk; the name gets the room */
+.cell .talk::before {
+  display: none;
+}
+
+/* Alone on its day: two lines, so a name is rarely cut off */
+.alone .item {
+  height: auto;
+  min-height: 24px;
+  padding: 4px var(--spacing-8);
+}
+
+.alone .item span {
+  display: -webkit-box;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .talk:hover {

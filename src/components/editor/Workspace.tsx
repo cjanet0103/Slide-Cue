@@ -18,6 +18,7 @@ import { detectLang } from "@/lib/matching";
 import { useHowToSeen, writeHowToSeen, useSheet, writeSheet, useFullTheme } from "@/lib/prefs";
 import { usePdfDocument } from "@/hooks/usePdfDocument";
 import { useSlideTitles } from "@/hooks/useSlideTitles";
+import { LoadingStar } from "@/components/brand/LoadingStar";
 import { Button } from "@/components/ui/Button";
 import {
   ArrowLeftIcon,
@@ -236,10 +237,16 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   const [fullDark, setFullDark] = useState(true);
   useFullTheme(fullView, fullDark);
   /** With slides on the projector it only fills this window: the browser leaves full screen when another window opens. */
+  const screenRefused = useRef(false);
+  const requestScreen = () =>
+    void workspaceRef.current?.requestFullscreen?.().catch(() => {
+      screenRefused.current = true;
+    });
   const showFull = (on: boolean, projector: boolean) => {
     setFull(on);
     setFullDark(true);
-    if (on && !projector) void workspaceRef.current?.requestFullscreen?.().catch(() => {}); // refused: it fills the window
+    screenRefused.current = false;
+    if (on && !projector) requestScreen();
     if (!on && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   };
   useEffect(() => {
@@ -248,6 +255,23 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
+
+  // Browsers allow full screen only right after a click or key. If answering the microphone question took
+  // too long, it fills the window and the next click or key does the rest.
+  useEffect(() => {
+    if (!fullView) return;
+    const retry = (e: Event) => {
+      if (!screenRefused.current || (e instanceof KeyboardEvent && e.key === "Escape")) return;
+      screenRefused.current = false;
+      void workspaceRef.current?.requestFullscreen?.().catch(() => {});
+    };
+    window.addEventListener("click", retry);
+    window.addEventListener("keydown", retry);
+    return () => {
+      window.removeEventListener("click", retry);
+      window.removeEventListener("keydown", retry);
+    };
+  }, [fullView]);
 
   const changeSlide = (index: number) => {
     setCurrent(index);
@@ -319,21 +343,36 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     }
   };
 
+  /** The browser is asking for the microphone: full screen and the clock wait for the answer (SEEUN). */
+  const [askingMic, setAskingMic] = useState(false);
+  const cancelStart = () => {
+    setAskingMic(false);
+    tracking.stop();
+    if (presenting) audience.close();
+    setPresenting(false);
+  };
+
   const startRehearsal = (fromSlide: number, options: StartOptions) => {
     (document.activeElement as HTMLElement | null)?.blur?.();
     setCurrent(fromSlide);
     setMode("slides");
     setPresenting(options.audience);
     setFollowed(null);
-    showFull(options.fullscreen, options.audience);
     // Open it first, while the click still counts for opening windows.
     if (options.audience) void audience.open();
-    if (options.tracking)
-      tracking.start(fromSlide, {
-        lang: options.lang,
-        autoAdvance: options.autoAdvance,
-      });
-    rehearsal.start(fromSlide);
+    const begin = (slide: number) => {
+      setAskingMic(false);
+      showFull(options.fullscreen, options.audience);
+      rehearsal.start(slide);
+    };
+    if (!options.tracking) return begin(fromSlide);
+    setAskingMic(true);
+    tracking.start(fromSlide, {
+      lang: options.lang,
+      autoAdvance: options.autoAdvance,
+      // The slide may have been changed while the question was open.
+      onSettled: begin,
+    });
   };
 
   // Paused: stop listening too, so nothing said meanwhile is heard.
@@ -729,7 +768,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                         titlePending={!titlesReady && !error}
                         active={i === current}
                         onFocusSlide={changeSlide}
-                        readOnly={rehearsing && !rehearsal.paused}
+                        readOnly={askingMic || (rehearsing && !rehearsal.paused)}
                         editing={editing === i}
                         onEditStart={startEditing}
                         onEditEnd={endEditing}
@@ -830,6 +869,17 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                   <StopIcon width={22} height={22} />
                 </button>
               </>
+            ) : askingMic ? (
+              // Shown only if the answer takes a moment (see .micCard): once allowed, it starts at once.
+              <div className={`${styles.endCard} ${styles.micCard}`} role="status">
+                <p className={styles.endTitle}>
+                  <LoadingStar size={18} />
+                  마이크를 허용하면 시작돼요
+                </p>
+                <Button variant="soft" onClick={cancelStart}>
+                  취소
+                </Button>
+              </div>
             ) : (
               <StartRehearsalButton
                 current={current}

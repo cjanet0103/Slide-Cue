@@ -10,6 +10,7 @@ import {
   dDay,
   isDay,
   itemsByDay,
+  litBars,
   monthOfDay,
   nextTalk,
   shiftMonth,
@@ -18,10 +19,12 @@ import {
   type CalendarItem,
   type Day,
 } from "@/lib/calendar";
-import { byRecent, monthLabel, type Month } from "@/lib/library";
+import { byRecent, monthLabel, monthOf, type Month } from "@/lib/library";
 import { formatClock } from "@/lib/timing";
+import { DayStar } from "@/components/brand/DayStar";
+import { Menu } from "@/components/ui/Menu";
 import { Button } from "@/components/ui/Button";
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, FileIcon, PlusIcon, UploadIcon } from "@/components/ui/Icons";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, FileIcon, PlusIcon, UploadIcon } from "@/components/ui/Icons";
 import styles from "./CalendarPage.module.css";
 
 interface Props {
@@ -44,7 +47,7 @@ interface Card {
   box: DOMRect;
 }
 
-/** Shown in one day; the rest are behind 외 n개. */
+/** Shown in one day, a talk before anything else; the rest are behind 외 n개. */
 const SHOWN = 2;
 /** Lines in 다가오는 일정. */
 const COMING = 4;
@@ -149,7 +152,20 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
       <div className={styles.desk}>
         <section className={styles.block} aria-label={monthLabel(month)}>
           <header className={styles.top}>
-            <h2 className={styles.month}>{monthLabel(month)}</h2>
+            <Menu
+              large
+              label={`${monthLabel(month)}, 다른 달로 이동`}
+              className={styles.monthMenu}
+              buttonClassName={styles.month}
+              button={
+                <>
+                  {monthLabel(month)}
+                  <ChevronDownIcon width={20} height={20} />
+                </>
+              }
+            >
+              <MonthPicker month={month} thisMonth={thisMonth} onPick={go} />
+            </Menu>
             <div className={styles.steps}>
               <button type="button" onClick={() => go(shiftMonth(month, -1))} aria-label="이전 달">
                 <ChevronLeftIcon width={18} height={18} />
@@ -183,7 +199,7 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
                 <div
                   key={day}
                   data-day={day}
-                  className={`${styles.cell} ${monthOfDay(day) === month ? "" : styles.other} ${day === today ? styles.today : ""} ${
+                  className={`${styles.cell} ${monthOfDay(day) === month ? "" : styles.other} ${day === today ? styles.today : ""} ${day < today ? styles.past : ""} ${
                     drag?.over === day ? styles.over : ""
                   } ${card?.day === day ? styles.picked : ""}`}
                   onClick={(e) => open(e, { day })}
@@ -192,8 +208,8 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
                     <span>{Number(day.slice(8)) === 1 ? `${Number(day.slice(5, 7))}월 1일` : Number(day.slice(8))}</span>
                     <PlusIcon width={16} height={16} />
                   </button>
-                  <div className={`${styles.items} ${wide === day ? styles.scroll : ""}`}>
-                    {(all ? items : items.slice(0, SHOWN - 1)).map((i) => (
+                  <div className={`${styles.items} ${items.length === 1 ? styles.alone : ""} ${wide === day ? styles.scroll : ""}`}>
+                    {(all ? items : [...items].sort((a, b) => Number(isTalk(b)) - Number(isTalk(a))).slice(0, SHOWN - 1)).map((i) => (
                       <button
                         key={i.id}
                         type="button"
@@ -229,7 +245,12 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
           <section className={styles.block}>
             <header className={styles.nextTop}>
               <h2 className={styles.heading}>다음 발표</h2>
-              {next && isDay(next.when) && <b>{dDay(daysLeft(next.when, today))}</b>}
+              {next && isDay(next.when) && (
+                <b>
+                  <DayStar lit={litBars(daysLeft(next.when, today))} />
+                  {dDay(daysLeft(next.when, today))}
+                </b>
+              )}
             </header>
             {next && isDay(next.when) ? (
               <>
@@ -340,6 +361,42 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** The year on top, its twelve months below; a click on a month goes there and closes it. */
+function MonthPicker({ month, thisMonth, onPick }: { month: Month; thisMonth: Month; onPick: (m: Month) => void }) {
+  const [year, setYear] = useState(() => Number(month.slice(0, 4)));
+  return (
+    <div className={styles.picker}>
+      {/* Another year keeps it open */}
+      <div className={styles.year} onClick={(e) => e.stopPropagation()}>
+        <button type="button" onClick={() => setYear(year - 1)} aria-label="이전 해">
+          <ChevronLeftIcon width={18} height={18} />
+        </button>
+        <strong aria-live="polite">{year}년</strong>
+        <button type="button" onClick={() => setYear(year + 1)} aria-label="다음 해">
+          <ChevronRightIcon width={18} height={18} />
+        </button>
+      </div>
+      <div className={styles.months}>
+        {Array.from({ length: 12 }, (_, i) => {
+          const m = monthOf(year, i);
+          return (
+            <button
+              key={m}
+              type="button"
+              role="menuitemradio"
+              aria-checked={m === month}
+              className={m === thisMonth ? styles.now : ""}
+              onClick={() => onPick(m)}
+            >
+              {i + 1}월
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -108,6 +108,7 @@ const TAP = `registerProcessor("tap", class extends AudioWorkletProcessor {
 
 export function startLocal(
   onResult: (finals: string, interim: string) => void,
+  onReady: () => void,
   onStop: (reason: StopReason) => void,
 ): RecognitionHandle {
   const id = ++session;
@@ -140,6 +141,7 @@ export function startLocal(
     mic = stream;
     // Stopped while the permission question was open: let go of the microphone.
     if (stopped) return stream.getTracks().forEach((t) => t.stop());
+    onReady();
     stream.getTracks().forEach((t) => (t.onended = () => fail("error")));
     const tapUrl = URL.createObjectURL(new Blob([TAP], { type: "text/javascript" }));
     try {

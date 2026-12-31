@@ -44,6 +44,9 @@ export async function renderThumbnail(doc: PDFDocumentProxy, width = 480): Promi
   }
 }
 
+/** How much of the page's rim is left out on every side (CSS pixels). */
+const EDGE_PX = 1;
+
 /**
  * Renders one page (1-based) into a canvas, sized to cssWidth.
  * Fits the page inside the box (CSS pixels). Draws offscreen first, then copies,
@@ -62,11 +65,20 @@ export async function renderPage(
   const base = page.getViewport({ scale: 1 });
   const cssScale = Math.min(box.width / base.width, box.height / base.height);
   const dpr = window.devicePixelRatio || 1;
-  const viewport = page.getViewport({ scale: cssScale * dpr });
+  const width = Math.floor(base.width * cssScale * dpr);
+  const height = Math.floor(base.height * cssScale * dpr);
+  // Drawn a hair larger than the canvas, so the page's outermost pixel falls outside it: exported slides
+  // can have a dark sliver there, which looked like a hard outline round the slide.
+  const scale = cssScale * dpr * (1 + (2 * EDGE_PX * dpr) / Math.min(width, height));
+  const viewport = page.getViewport({
+    scale,
+    offsetX: (width - base.width * scale) / 2,
+    offsetY: (height - base.height * scale) / 2,
+  });
 
   const offscreen = document.createElement("canvas");
-  offscreen.width = Math.floor(viewport.width);
-  offscreen.height = Math.floor(viewport.height);
+  offscreen.width = width;
+  offscreen.height = height;
   const task = page.render({ canvas: offscreen, viewport });
   const onAbort = () => task.cancel();
   signal?.addEventListener("abort", onAbort, { once: true });

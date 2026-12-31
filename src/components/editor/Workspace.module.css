@@ -922,6 +922,27 @@
   gap: var(--space-xs);
 }
 
+/* Waiting for the microphone to be allowed; unseen when it already is */
+.micCard {
+  bottom: 0;
+  display: grid;
+  gap: var(--spacing-16);
+  animation: micCard 0.2s 0.5s both;
+}
+
+.micCard .endTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+@keyframes micCard {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 /* 일시정지 / 재개: white with a hairline, beside the key-colour 종료 */
 .fabBtnQuiet {
   background: var(--surface);
@@ -952,7 +973,7 @@
   --grip: 36px; /* inside the sheet, above; as much below */
   --arrow: 52px;
   /* Read from further away, so it is large and grows with the screen (SEEUN: 22px was much too small) */
-  --text-script: clamp(26px, min(2.1vw, 3.5vh), 36px);
+  --text-script: clamp(22px, min(1.7vw, 2.8vh), 29px);
   --lines: calc(3 * (1.65 * var(--text-script)));
   --closed: calc(var(--lines) + 2 * var(--grip));
   --strip: min(var(--closed) + var(--raise, 0px), 100vh - 310px);

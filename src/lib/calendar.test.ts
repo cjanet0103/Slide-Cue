@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, dayOf, daysLeft, dDay, itemsByDay, nextTalk, shiftMonth, upcoming, weeksOf } from "./calendar";
+import { dayLabel, dayOf, daysLeft, dDay, itemsByDay, litBars, nextTalk, shiftMonth, upcoming, weeksOf } from "./calendar";
 import type { Project } from "./db";
 import { monthLabel } from "./library";
 
 const deck = (id: string, when?: string, time?: string) => ({ id, name: id, when, time }) as Project;
 
 describe("calendar", () => {
+  it("lights the star one bar a day, whole on the day", () => {
+    expect([30, 8, 7, 5, 1, 0].map(litBars)).toEqual([0, 0, 1, 3, 7, 8]);
+  });
+
   it("lays a month out in whole weeks, Sunday first", () => {
     const jan = weeksOf("2027-01"); // starts on a Friday
     expect(jan[0]).toEqual(["2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]);

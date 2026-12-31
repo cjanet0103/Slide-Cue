@@ -26,6 +26,7 @@ interface Recognition {
   processLocally?: boolean;
   onresult: ((e: RecognitionEvent) => void) | null;
   onerror: ((e: RecognitionErrorEvent) => void) | null;
+  onstart: (() => void) | null;
   onend: (() => void) | null;
   start(): void;
   stop(): void;
@@ -133,6 +134,8 @@ interface StartOptions {
   lang: Lang;
   /** `finals`: all confirmed text this session (only grows). `interim`: current guess. */
   onResult: (finals: string, interim: string) => void;
+  /** The microphone is allowed and on. May come again after a silence. */
+  onReady: () => void;
   /** Recognition can't continue (permission denied or a hard error). */
   onStop: (reason: StopReason) => void;
 }
@@ -141,8 +144,8 @@ interface StartOptions {
 const MAX_RESTARTS_PER_MINUTE = 20;
 
 /** Listens until `stop()` is called. The browser ends a session after silence; we start the next one. */
-export function startRecognition({ lang, onResult, onStop }: StartOptions): RecognitionHandle | null {
-  if (usesLocal(lang)) return startLocal(onResult, onStop);
+export function startRecognition({ lang, onResult, onReady, onStop }: StartOptions): RecognitionHandle | null {
+  if (usesLocal(lang)) return startLocal(onResult, onReady, onStop);
   const Ctor = getCtor();
   if (!Ctor) return null;
 
@@ -173,6 +176,10 @@ export function startRecognition({ lang, onResult, onStop }: StartOptions): Reco
     rec.continuous = true;
     rec.interimResults = true;
     rec.processLocally = true;
+
+    rec.onstart = () => {
+      if (!stopped) onReady();
+    };
 
     rec.onresult = (e) => {
       heard = true;
