@@ -15,7 +15,7 @@ import { useRehearsal } from "@/hooks/useRehearsal";
 import { useAudienceLink } from "@/hooks/useAudienceLink";
 import { useScriptTracking } from "@/hooks/useScriptTracking";
 import { detectLang } from "@/lib/matching";
-import { useHowToSeen, writeHowToSeen } from "@/lib/prefs";
+import { useHowToSeen, writeHowToSeen, useSheet, writeSheet, useFullTheme } from "@/lib/prefs";
 import { usePdfDocument } from "@/hooks/usePdfDocument";
 import { useSlideTitles } from "@/hooks/useSlideTitles";
 import { Button } from "@/components/ui/Button";
@@ -28,6 +28,8 @@ import {
   FileIcon,
   InfoIcon,
   FullscreenIcon,
+  MoonIcon,
+  SunIcon,
   FullscreenExitIcon,
   PanelRightIcon,
   PencilIcon,
@@ -37,6 +39,7 @@ import {
   StopIcon,
 } from "@/components/ui/Icons";
 import { SlideViewer } from "./SlideViewer";
+import { ScriptSheet } from "./ScriptSheet";
 import { ScriptCard } from "./ScriptCard";
 import { WholeScriptPanel } from "./WholeScriptPanel";
 import { PaneDivider } from "./PaneDivider";
@@ -228,9 +231,14 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
   const fullView = full && rehearsing;
+  const raise = useSheet();
+  /** Full screen starts dark every time, whatever the theme; its sun and moon change only full screen (SEEUN). */
+  const [fullDark, setFullDark] = useState(true);
+  useFullTheme(fullView, fullDark);
   /** With slides on the projector it only fills this window: the browser leaves full screen when another window opens. */
   const showFull = (on: boolean, projector: boolean) => {
     setFull(on);
+    setFullDark(true);
     if (on && !projector) void workspaceRef.current?.requestFullscreen?.().catch(() => {}); // refused: it fills the window
     if (!on && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   };
@@ -424,7 +432,35 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   const overTarget = !!project.targetSec && rehearsal.totalMs > project.targetSec * 1000;
 
   return (
-    <div ref={workspaceRef} className={`${styles.workspace} ${fullView ? styles.full : ""}`}>
+    <div
+      ref={workspaceRef}
+      className={`${styles.workspace} ${fullView ? styles.full : ""} ${raise > 3 ? styles.raised : ""}`}
+      style={{ "--raise": `${raise}vh` } as React.CSSProperties}
+    >
+      {fullView && (
+        <>
+          <ScriptSheet raise={raise} onChange={writeSheet} />
+          <div className={styles.corner}>
+            {/* Only for full screen; 화면 테마 in 설정 stays as it is */}
+            <button
+              type="button"
+              onClick={() => setFullDark(!fullDark)}
+              aria-label={fullDark ? "밝은 화면으로 바꾸기" : "어두운 화면으로 바꾸기"}
+              title={fullDark ? "밝은 화면으로 바꾸기" : "어두운 화면으로 바꾸기"}
+            >
+              {fullDark ? <SunIcon width={20} height={20} /> : <MoonIcon width={20} height={20} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => showFull(false, presenting)}
+              aria-label="전체 화면 끄기"
+              title="전체 화면 끄기"
+            >
+              <FullscreenExitIcon width={20} height={20} />
+            </button>
+          </div>
+        </>
+      )}
       <header className={styles.topbar}>
         <button
           type="button"
@@ -470,15 +506,18 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
             >
               {clocksHidden ? <EyeOffIcon width={18} height={18} /> : <EyeIcon width={18} height={18} />}
             </button>
-            <button
-              type="button"
-              className={styles.eyeBtn}
-              onClick={() => showFull(!full, presenting)}
-              aria-label={full ? "전체 화면 끄기" : "전체 화면 켜기"}
-              title={full ? "전체 화면 끄기" : "전체 화면 켜기"}
-            >
-              {full ? <FullscreenExitIcon width={18} height={18} /> : <FullscreenIcon width={18} height={18} />}
-            </button>
+            {/* In full screen it is at the top right (.corner) */}
+            {!full && (
+              <button
+                type="button"
+                className={styles.eyeBtn}
+                onClick={() => showFull(true, presenting)}
+                aria-label="전체 화면 켜기"
+                title="전체 화면 켜기"
+              >
+                <FullscreenIcon width={18} height={18} />
+              </button>
+            )}
             {/* Following is seen in the script itself; only say so when it stopped. */}
             <span className={styles.trackStopped} role="status">
               {tracking.status === "manual" &&

@@ -1,7 +1,7 @@
 /* The round mic button grows into its menu and back, after the "dropdown menu morph" SEEUN chose (2026-12-29).
    Its bounce, the nudge on closing and the 40px slides were too much for them: one even, slower easing instead. */
 .wrap {
-  --open-width: 312px;
+  --open-width: 320px;
   --soft-ease: cubic-bezier(0.32, 0.72, 0, 1);
   position: relative;
   width: var(--round-button);
@@ -86,7 +86,7 @@
   top: 0;
   left: 0;
   width: var(--open-width);
-  padding: var(--spacing-12);
+  padding: var(--spacing-16) var(--spacing-16) var(--spacing-12);
   display: flex;
   flex-direction: column;
   opacity: 0;
@@ -111,103 +111,103 @@
   }
 }
 
-/* 기본 화면 / 전체 화면: what each looks like, the chosen one with a dark edge */
+/* 기본 화면 / 전체 화면: a small drawing of each, its name below. The chosen one has a ring round the drawing
+   and the key colour in its spoken line; no box around both (SEEUN found frames within frames unpretty). */
 .views {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--spacing-8);
-  margin-bottom: var(--spacing-12);
+  gap: var(--spacing-12);
+  margin-bottom: var(--spacing-16);
 }
 
 .view {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: var(--spacing-8);
-  padding: var(--spacing-8);
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--color-outline);
   font-size: var(--text-caption);
   color: var(--ink-muted);
   cursor: pointer;
-  transition: box-shadow 120ms ease;
 }
 
-.view:hover {
+.view:hover,
+.view[aria-checked="true"] {
   color: var(--ink);
 }
 
 .view[aria-checked="true"] {
-  box-shadow: inset 0 0 0 2px var(--color-on-surface);
   font-weight: 600;
-  color: var(--ink);
 }
 
 .view:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: 0;
 }
 
 .picture {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  --paper: var(--color-surface);
+  --sheet: var(--color-raised-hover);
+  display: block;
   width: 100%;
-  height: 64px;
-  padding: 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: var(--color-raised);
+  transition: box-shadow 120ms ease;
 }
 
-.pictureFull {
-  flex-direction: column;
-  gap: 5px;
-  padding: 5px 8px 6px;
+:root[data-theme="dark"] .picture {
+  --paper: var(--gray-500);
+  --sheet: var(--color-raised-pressed);
 }
 
-.slide {
-  flex: 1;
-  height: 34px;
-  border-radius: 2px;
-  background: var(--color-disabled);
+/* A gap between drawing and ring, so the ring doesn't touch the sheet */
+.view[aria-checked="true"] .picture {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--color-on-surface);
 }
 
-.pictureFull .slide {
-  flex: none;
-  width: 72px;
-  height: 40px;
+.view:focus-visible .picture {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 6px;
 }
 
-.lines {
-  flex: 1;
-  display: grid;
-  gap: 5px;
+.picture path {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
 }
 
-.pictureFull .lines {
-  flex: none;
-  justify-items: center;
-  width: 100%;
-  gap: 3px;
+.paper {
+  fill: var(--paper);
 }
 
-.lines i {
-  height: 2px;
-  border-radius: 1px;
-  background: var(--color-secondary);
+.picture .sheet {
+  fill: var(--sheet); /* not the menu's own colour: the drawing would look cut off */
 }
 
-.pictureFull .lines i {
-  width: 72px;
+.ink {
+  stroke: var(--color-outline);
 }
 
-.lines i:last-child {
-  width: 60%;
+:root[data-theme="dark"] .ink {
+  stroke: var(--gray-400);
 }
 
-.pictureFull .lines i:last-child {
-  width: 44px;
+.next {
+  stroke: var(--color-disabled);
+}
+
+.said {
+  stroke: var(--color-secondary);
+}
+
+.spoken {
+  stroke: var(--color-disabled);
+  transition: stroke 120ms ease;
+}
+
+.view[aria-checked="true"] .spoken {
+  stroke: var(--brand);
 }
 
 /* Start buttons: the first thing seen in the menu. Soft tiles with the key colour only on the play mark. */
@@ -220,10 +220,10 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-12);
-  height: 56px;
+  height: 60px;
   padding: 0 var(--spacing-12);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-raised);
   font-size: var(--text-body-m);
   font-weight: 600;
@@ -237,8 +237,8 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: var(--color-surface);
 }
@@ -279,7 +279,7 @@
 /* Every line as tall as the next, names and controls on two straight edges */
 .settings {
   margin-top: var(--spacing-12);
-  padding: var(--spacing-8) var(--spacing-12) 0;
+  padding: var(--spacing-8) var(--spacing-4) 0;
   border-top: 1px solid var(--hairline);
 }
 

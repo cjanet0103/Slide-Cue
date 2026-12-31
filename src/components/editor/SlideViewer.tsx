@@ -138,8 +138,35 @@ export function SlideViewer({ doc, index, pageCount, onChange, keyboard = true, 
         <ChevronRightIcon width={24} height={24} />
       </button>
 
+      {full && <NextSlide doc={doc} index={index + 1} last={index >= pageCount - 1} onOpen={() => go(1)} />}
+
       <div className={styles.pageNo} aria-live="polite">
         <strong>{index + 1}</strong> / {pageCount}
+      </div>
+    </div>
+  );
+}
+
+/** Full screen: the slide after this one, small, where there is room beside it (the width is decided in the CSS). */
+function NextSlide({ doc, index, last, onOpen }: { doc: PDFDocumentProxy | null; index: number; last: boolean; onOpen: () => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!doc || !canvas || last) return;
+    const ctrl = new AbortController();
+    renderPage(doc, index + 1, canvas, { width: 640, height: 640 }, ctrl.signal).catch(() => {});
+    return () => ctrl.abort();
+  }, [doc, index, last]);
+  return (
+    <div className={styles.nextSlide}>
+      <div>
+        <p>{last ? "마지막 슬라이드예요" : "다음 슬라이드"}</p>
+        {!last && (
+          // The arrow beside it does the same, so the keyboard skips this one.
+          <button type="button" onClick={onOpen} tabIndex={-1} aria-hidden="true">
+            <canvas ref={canvasRef} />
+          </button>
+        )}
       </div>
     </div>
   );

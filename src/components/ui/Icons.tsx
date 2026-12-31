@@ -132,15 +132,15 @@ export const MicIcon = (p: P) => (
 
 export const PlayIcon = (p: P) => (
   <svg {...base(p)}>
-    <path d="M7 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L8.5 4.64A1 1 0 0 0 7 5.5z" fill="currentColor" stroke="none" />
+    <path d="M9.2 7.2v9.6l7.8-4.8z" fill="currentColor" strokeWidth="3.4" strokeLinejoin="round" />
   </svg>
 );
 
 /** Play after a bar: start from this slide, not the first. */
 export const PlayFromHereIcon = (p: P) => (
   <svg {...base(p)}>
-    <path d="M5 5v14" />
-    <path d="M10 6.5v11a1 1 0 0 0 1.5.86l8.5-5.5a1 1 0 0 0 0-1.72l-8.5-5.5A1 1 0 0 0 10 6.5z" fill="currentColor" stroke="none" />
+    <path d="M5.6 7v10" strokeWidth="2.6" />
+    <path d="M11 7.8v8.4l6.8-4.2z" fill="currentColor" strokeWidth="3" strokeLinejoin="round" />
   </svg>
 );
 
@@ -188,13 +188,13 @@ export const EyeOffIcon = (p: P) => (
 
 export const FullscreenIcon = (p: P) => (
   <svg {...base(p)}>
-    <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+    <path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5" />
   </svg>
 );
 
 export const FullscreenExitIcon = (p: P) => (
   <svg {...base(p)}>
-    <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />
+    <path d="M13.5 4.5v6h6M13.5 10.5L20 4M10.5 19.5v-6h-6M10.5 13.5L4 20" />
   </svg>
 );
 

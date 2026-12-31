@@ -140,14 +140,26 @@ export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSe
     const el = currentRef.current;
     const box = el?.closest("[data-script-scroll]") as HTMLElement | null;
     if (!el || !box) return;
-    const pane = (box.closest("section") ?? box).getBoundingClientRect();
-    const middle = pane.top + pane.height / 2;
-    // Room above and below the middle that is really visible.
-    const room = 2 * (middle - box.getBoundingClientRect().top);
-    const card = el.closest("ol")?.closest("li");
-    const whole = card && card.getBoundingClientRect().height <= room ? card : el;
-    const r = whole.getBoundingClientRect();
-    box.scrollTo({ top: box.scrollTop + r.top + r.height / 2 - middle, behavior: "smooth" });
+    const center = (behavior: ScrollBehavior) => {
+      const pane = (box.closest("section") ?? box).getBoundingClientRect();
+      const middle = pane.top + pane.height / 2;
+      // Room above and below the middle that is really visible.
+      const room = 2 * (middle - box.getBoundingClientRect().top);
+      const card = el.closest("ol")?.closest("li");
+      const whole = card && card.getBoundingClientRect().height <= room ? card : el;
+      const r = whole.getBoundingClientRect();
+      box.scrollTo({ top: box.scrollTop + r.top + r.height / 2 - middle, behavior });
+    };
+    center("smooth");
+    // The pane got taller or lower: the phrase stays in its middle. The observer's first call is no change.
+    let height = box.clientHeight;
+    const resized = new ResizeObserver(() => {
+      if (box.clientHeight === height) return;
+      height = box.clientHeight;
+      center("instant");
+    });
+    resized.observe(box);
+    return () => resized.disconnect();
   }, [shown]);
 
   if (segments.length === 0) return <p className={styles.empty}>연결된 대본 없음</p>;

@@ -13,6 +13,7 @@ const LANG_KEY = "slidecue.lang";
 const VIEW_KEY = "slidecue.libraryView";
 const AI_KEY = "slidecue.aiAgreed";
 const HOWTO_KEY = "slidecue.howToSeen";
+const SHEET_KEY = "slidecue.scriptSheet";
 
 export type SwitchPref = keyof typeof KEYS;
 /** "auto" = the language the script is written in. */
@@ -64,6 +65,11 @@ export const writeLang = (lang: LangPref) => write(LANG_KEY, lang);
 export const readAiAgreed = () => read(AI_KEY) === "1";
 export const writeAiAgreed = () => write(AI_KEY, "1");
 
+/** How far the script was pulled up in full screen, in % of the window's height. */
+export const readSheet = () => Math.min(100, Math.max(0, Number(read(SHEET_KEY)) || 0));
+export const writeSheet = (raise: number) => write(SHEET_KEY, raise.toFixed(1));
+export const useSheet = () => useSyncExternalStore(subscribe, readSheet, () => 0);
+
 /** 사용 방법 comes up by itself once in this browser. */
 export const writeHowToSeen = () => write(HOWTO_KEY, "1");
 export const useHowToSeen = () => useSyncExternalStore(subscribe, () => read(HOWTO_KEY) === "1", () => true);
@@ -78,23 +84,40 @@ export const readTheme = () => themePref(read(THEME_KEY));
 export const writeTheme = (theme: ThemePref) => write(THEME_KEY, theme);
 export const useThemePref = () => useSyncExternalStore(subscribe, readTheme, () => "light" as const);
 
+/** Full screen has its own light or dark, over the chosen theme; null = not in full screen. */
+let fullDark: boolean | null = null;
+
+function applyTheme() {
+  const root = document.documentElement;
+  if (fullDark ?? isDark(readTheme(), matchMedia(DARK_QUERY).matches)) root.dataset.theme = "dark";
+  else delete root.dataset.theme;
+}
+
 /** Puts the chosen theme on the page while an app screen is open; the public pages stay light. */
 export function useTheme() {
   const pref = useThemePref();
   useLayoutEffect(() => {
-    const root = document.documentElement;
     const device = matchMedia(DARK_QUERY);
-    const apply = () => {
-      if (isDark(readTheme(), device.matches)) root.dataset.theme = "dark";
-      else delete root.dataset.theme;
-    };
-    apply();
-    device.addEventListener("change", apply);
+    applyTheme();
+    device.addEventListener("change", applyTheme);
     return () => {
-      device.removeEventListener("change", apply);
-      delete root.dataset.theme;
+      device.removeEventListener("change", applyTheme);
+      delete document.documentElement.dataset.theme;
     };
   }, [pref]);
+}
+
+/** Light or dark for as long as full screen is open; the chosen theme (설정) stays as it is and comes back after. */
+export function useFullTheme(open: boolean, dark: boolean) {
+  useLayoutEffect(() => {
+    if (!open) return;
+    fullDark = dark;
+    applyTheme();
+    return () => {
+      fullDark = null;
+      applyTheme();
+    };
+  }, [open, dark]);
 }
 
 export const useViewPref = () => useSyncExternalStore(subscribe, readView, () => "normal" as const);

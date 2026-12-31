@@ -940,23 +940,122 @@
   color: var(--brand-deep);
 }
 
-/* 전체 화면: the slide above, and below it one strip with the time, the script and the round buttons.
+/* 전체 화면: the slide above, and below it one sheet with the time, the script and the round buttons
+   (SEEUN, 2026-12-31: the slide touching the top edge and a script loose on the grey were hard to look at).
+   It fills the whole foot of the window, round only at its two top corners (SEEUN, over a floating block);
+   pulled up by its grip (--raise) it shows more script and the slide gets smaller.
    Only the layout changes; everything in it is the normal rehearsal screen. */
 .full {
-  --strip: max(180px, 20vh);
-  --side: 80px;
-  --text-script: 24px; /* read from further away */
-  --highlight-bg: var(--color-raised-hover);
+  --edge: 32px; /* above the slide, and left and right of everything */
+  --gap: 24px; /* between slide and sheet, and beside the arrows */
+  --inset: 12px; /* the time and the buttons, further in than the edge */
+  --grip: 36px; /* inside the sheet, above; as much below */
+  --arrow: 52px;
+  /* Read from further away, so it is large and grows with the screen (SEEUN: 22px was much too small) */
+  --text-script: clamp(26px, min(2.1vw, 3.5vh), 36px);
+  --lines: calc(3 * (1.65 * var(--text-script)));
+  --closed: calc(var(--lines) + 2 * var(--grip));
+  --strip: min(var(--closed) + var(--raise, 0px), 100vh - 310px);
+  --beside: 232px; /* the time on the left, the buttons on the right: equal, so the script is in the middle */
+  --wide: calc(100vw - 2 * var(--edge));
+  /* As wide as a 16:9 slide gets in the height left (drawn in steps of 10px), with room for the arrows beside it */
+  --slide: min(
+    var(--wide) - 2 * (var(--arrow) + var(--gap)) - 10px,
+    round(down, 100vh - var(--strip) - var(--gap) - var(--edge), 10px) * 16 / 9
+  );
+  /* The next slide takes what is left beside it, at most half as wide; under 200px it isn't shown */
+  --left: calc(var(--wide) - var(--slide) - 10px - 2 * (var(--arrow) + var(--gap)));
+  --next: clamp(0px, (var(--left) - 200px) * 999, min(var(--left), var(--slide) / 2));
+  --block: min(var(--wide), 1520px);
+  --page: var(--color-raised);
+  --sheet: var(--color-surface);
   position: fixed;
   inset: 0;
   z-index: 100;
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) var(--beside) calc(var(--block) - 2 * var(--beside)) var(--beside) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) var(--strip);
+  padding: var(--edge) 0 0;
+  background: var(--page);
+}
+
+/* Dark: the sheet is the lighter one, so it stands out from the black behind the slide */
+:root[data-theme="dark"] .full {
+  --page: var(--color-surface);
+  --sheet: var(--color-raised);
+  --highlight-bg: var(--color-raised-pressed);
+}
+
+:root[data-theme="dark"] .full .navArrow:not(:disabled) {
   background: var(--color-raised);
 }
 
-.full .split {
+.sheet {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  border-radius: 28px 28px 0 0;
+  background: var(--sheet);
+  box-shadow: var(--shadow-slide);
+}
+
+/* Top right: light or dark, and out of full screen (SEEUN) */
+.corner {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+}
+
+.corner button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--rounded-full);
+  background: transparent;
+  color: var(--color-secondary);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.corner button:hover {
+  background: var(--sheet);
+  color: var(--color-on-surface);
+}
+
+/* The whole top of the sheet can be pulled; the short bar only shows it */
+.grip {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: var(--grip);
+  border-radius: 28px 28px 0 0;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.grip::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: calc(50% - 24px);
+  width: 48px;
+  height: 5px;
+  border-radius: var(--rounded-full);
+  background: var(--color-outline);
+  transition: background-color 120ms ease;
+}
+
+.grip:hover::after {
+  background: var(--color-secondary);
+}
+
+.full .split,
+.full .clocks {
   display: contents;
 }
 
@@ -970,7 +1069,8 @@
 .full .clockDivider,
 .full .clockSlide,
 .full .sectionNo,
-.full .sectionHead,
+.full .sectionActive .sectionHead,
+.full .scriptMenu,
 .full .section:not(.sectionActive) {
   display: none;
 }
@@ -978,48 +1078,99 @@
 .full .slidesCol {
   grid-column: 1 / -1;
   grid-row: 1;
+  padding-bottom: var(--gap);
   border: 0;
+  background: transparent;
 }
 
+/* The arrows stand right beside the slide, the next slide behind them */
 .full .viewer {
-  grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
+  grid-template-columns: var(--arrow) calc(var(--slide) + 10px + 2 * var(--gap)) var(--arrow) var(--next);
   grid-template-rows: minmax(0, 1fr);
+  justify-content: center;
   padding: 0;
 }
 
+.full .stage {
+  margin: -16px calc(var(--gap) - 16px);
+}
+
+/* While the sheet is being pulled, the slide drawn last fits itself in */
+.full .slideCanvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.nextSlide {
+  grid-column: 4;
+  grid-row: 1;
+  overflow: hidden;
+}
+
+.nextSlide > div {
+  padding: 4px 4px 4px var(--gap);
+}
+
+.nextSlide p {
+  margin: 0 0 var(--spacing-8);
+  font-size: var(--text-caption);
+  color: var(--color-secondary);
+  white-space: nowrap;
+}
+
+.nextSlide button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.nextSlide canvas {
+  display: block;
+  width: 100% !important; /* over the size it was drawn at */
+  height: auto !important;
+  box-shadow: var(--shadow-slide);
+}
+
+/* Two lines: the time, and below it the slide number and the two icons.
+   They and the buttons stay where they are when the sheet is pulled up. */
 .full .topbar {
-  grid-column: 1;
+  position: relative;
+  z-index: 1;
+  grid-column: 2;
   grid-row: 2;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: var(--spacing-8);
-  height: auto;
-  padding: 0 0 0 var(--side);
+  align-self: end;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: var(--spacing-12) var(--spacing-8);
+  height: var(--closed);
+  padding: 0 0 0 var(--inset);
   border: 0;
 }
 
-.full .clocks {
-  flex-wrap: wrap;
-  padding: 0;
-}
-
-.full .trackStopped:not(:empty) {
+.full .topbar::after {
+  content: "";
+  order: 1;
   flex-basis: 100%;
 }
 
-.full .topActions {
-  margin: 0;
-}
-
-.full .infoBtn {
-  padding: 0;
-}
-
 .fullPageNo {
-  font-size: var(--text-body-s);
+  order: 2;
+  margin-right: var(--spacing-8);
+  font-size: var(--text-body-l);
   color: var(--color-secondary);
   font-variant-numeric: tabular-nums;
+}
+
+.full .clockMain {
+  font-size: 28px;
+}
+
+.full .clockTarget {
+  font-size: var(--text-body-l);
 }
 
 .fullPageNo strong {
@@ -1027,54 +1178,135 @@
   font-weight: 600;
 }
 
+.full .eyeBtn {
+  order: 3;
+}
+
+.full .trackStopped {
+  order: 4;
+  flex-basis: 100%;
+}
+
+.full .trackStopped:empty {
+  display: none;
+}
+
+.full .topActions {
+  order: 5;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: var(--spacing-8);
+  margin: 0;
+}
+
+.full .infoBtn {
+  padding: 0;
+}
+
 .full .scriptCol {
-  grid-column: 2;
+  position: relative;
+  z-index: 1;
+  grid-column: 3;
   grid-row: 2;
-  justify-content: center;
-  margin-right: calc(var(--side) + 3 * var(--round-button) + 3 * var(--space-sm)); /* the round buttons */
+  margin: var(--grip) 0;
   background: transparent;
 }
 
-/* Three whole lines: the one being said between the one before and the next */
+/* Three whole lines (more when pulled up): the one being said between the one before and the next */
 .full .scriptScroll {
-  flex: none;
-  height: calc(3 * (2.1 * var(--text-script) + 4px));
   padding: 0 10px 0 44px; /* the star waits on the left */
   scrollbar-width: none;
 }
 
 .full .scriptScrollFabRoom {
-  padding-bottom: 110px;
+  padding-bottom: calc(var(--strip) / 2); /* so the last line can come to the middle */
 }
 
 .full .section {
   display: block;
-  padding: 4px 0; /* the first phrase's box is not cut off */
+  padding: 4px 0;
   border: 0;
 }
 
-.full .fab {
-  right: var(--side);
-  bottom: calc((var(--strip) - var(--round-button)) / 2);
+/* The line being said is the big one, those before and after it are smaller (SEEUN). Every line keeps
+   the same height and breaks at the same words, so nothing jumps when the next one becomes the big one. */
+.full [data-script-scroll] :is(button, div) {
+  line-height: calc(1.65 * var(--text-script));
 }
 
-/* iPad portrait: the time above the script */
-@media (max-width: 900px) {
+.full [data-script-scroll] li button:not([aria-current]) {
+  word-spacing: -0.06em;
+}
+
+.full [data-script-scroll] li button:not([aria-current]) > span {
+  font-size: 0.82em;
+  line-height: 1; /* smaller letters on the same baseline would make the line taller */
+}
+
+/* Pulled up: what comes on the next slides follows, each under its title, and fades out at the foot */
+.full.raised .scriptScroll {
+  mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+}
+
+.full.raised .sectionActive ~ .section {
+  display: block;
+  padding-top: var(--spacing-24);
+}
+
+.full.raised .sectionActive ~ .section .sectionTitle {
+  font-size: var(--text-body-m);
+  line-height: 1.4;
+}
+
+.full .fab {
+  right: calc((100% - var(--block)) / 2 + var(--inset));
+  bottom: calc((var(--closed) - var(--round-button)) / 2);
+}
+
+/* iPad and narrow windows: the time and the buttons above the script, which gets the whole width */
+@media (max-width: 1100px) {
   .full {
-    --strip: 300px;
-    --side: 56px;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) 100px 200px;
+    --edge: 24px;
+    --gap: 16px;
+    --inset: 8px;
+    --head: 92px; /* with the grip */
+    --closed: calc(var(--head) + var(--lines) + 24px);
+    --block: var(--wide);
+    grid-template-columns: var(--edge) minmax(0, 1fr) var(--edge);
+    grid-template-rows: minmax(0, 1fr) var(--head) calc(var(--strip) - var(--head));
+  }
+
+  .sheet {
+    grid-row: 2 / 4;
+  }
+
+  /* One line is enough here */
+  .full .topbar {
+    align-self: start;
+    height: var(--head);
+    margin-right: 220px;
+    padding-top: var(--spacing-16);
+  }
+
+  .full .topbar::after {
+    display: none;
+  }
+
+  .fullPageNo {
+    margin: 0 var(--spacing-8);
   }
 
   .full .scriptCol {
-    grid-column: 1;
+    grid-column: 2;
     grid-row: 3;
-    justify-content: flex-start;
-    margin-right: 0;
+    margin: 0 0 24px;
+  }
+
+  .full .scriptScroll {
+    padding: 0 var(--inset) 0 36px;
   }
 
   .full .fab {
-    bottom: calc(200px + (100px - var(--round-button)) / 2);
+    bottom: calc(var(--strip) - 26px - var(--round-button));
   }
 }

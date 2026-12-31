@@ -48,6 +48,32 @@ const SUPPORT_TEXT: Record<Support, string> = {
   ipad: "아이패드는 아직 지원하지 않아요",
 };
 
+/** The screen in small: the slide, and the script with the line being said, beside or below it. */
+function ViewPicture({ full }: { full: boolean }) {
+  return (
+    <svg className={styles.picture} viewBox="0 0 136 80" aria-hidden="true">
+      {full ? (
+        <>
+          <rect className={styles.paper} x="36" y="9" width="64" height="36" rx="3" />
+          <path className={styles.ink} d="M44 19h22M44 26h13" />
+          <path className={styles.sheet} d="M0 80V60a8 8 0 0 1 8-8h120a8 8 0 0 1 8 8v20z" />
+          <path className={styles.next} d="M63 57h10" />
+          <path className={styles.said} d="M38 66h60" />
+          <path className={styles.spoken} d="M38 73h34" />
+        </>
+      ) : (
+        <>
+          <rect className={styles.paper} x="12" y="21" width="66" height="38" rx="3" />
+          <path className={styles.ink} d="M20 32h22M20 39h13" />
+          <path className={styles.next} d="M90 24h26M90 56h30" />
+          <path className={styles.said} d="M90 37h34" />
+          <path className={styles.spoken} d="M90 44h20" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 /**
  * 연습 시작: choose where to start, and whether to follow the script by voice.
  * The round mic button itself grows into the menu (SEEUN's "dropdown menu morph").
@@ -198,15 +224,7 @@ export function StartRehearsalButton({
                 className={styles.view}
                 onClick={() => setPickedView(full)}
               >
-                <span className={`${styles.picture} ${full ? styles.pictureFull : ""}`} aria-hidden="true">
-                  <span className={styles.slide} />
-                  <span className={styles.lines}>
-                    <i />
-                    <i />
-                    {!full && <i />}
-                    {!full && <i />}
-                  </span>
-                </span>
+                <ViewPicture full={full} />
                 {label}
               </button>
             ))}
@@ -216,14 +234,14 @@ export function StartRehearsalButton({
           <div className={styles.starts}>
             <button type="button" role="menuitem" className={`${styles.start} ${styles.startMain}`} onClick={() => start(0)}>
               <span className={styles.startIcon}>
-                <PlayIcon width={16} height={16} />
+                <PlayIcon width={20} height={20} />
               </span>
               <span>첫 슬라이드부터 연습하기</span>
             </button>
             {current > 0 && (
               <button type="button" role="menuitem" className={styles.start} onClick={() => start(current)}>
                 <span className={styles.startIcon}>
-                  <PlayFromHereIcon width={16} height={16} />
+                  <PlayFromHereIcon width={20} height={20} />
                 </span>
                 <span>현재 슬라이드부터 연습하기</span>
               </button>
