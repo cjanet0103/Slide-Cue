@@ -193,10 +193,20 @@ export function LandingMotion() {
       paceWord.textContent = word < 3 ? "듣고\u00a0있어요" : look === "fast" ? "빨라요" : "적당해요";
     };
     const laptop = part("laptop");
-    /** The laptop grows to its full size while the star falls, below its title (SEEUN: no bigger than that). */
+    /** How big the laptop gets, and where its screen ends in the window before it grows. */
+    let shrink = 1;
+    let full = { k: 1, top: 0, end: 0 };
+    const buttons = laptop.querySelector<HTMLElement>(`.${styles.fab}`)!;
+    /**
+     * The laptop grows while the star falls, below its title, until the foot of its screen runs out of the window (SEEUN).
+     * The round buttons ride up, as they would in a lower window, so the pace stays to be seen.
+     */
     const grow = (u: number) => {
-      const k = W > 600 ? mix(0.76, 1, ease(u)) : 1;
-      laptop.style.transform = k < 1 ? `translateX(-50%) scale(${k})` : "";
+      const k = W > 600 ? mix(0.76, full.k, ease(u)) : 1;
+      laptop.style.transform = k === 1 ? "" : `translateX(-50%) scale(${k})`;
+      const below = full.top + full.end * k - H;
+      laptop.classList.toggle(styles.cut, k > 1 && below > 0);
+      buttons.style.transform = k > 1 && below > 0 ? `translateY(${-below / (k * shrink)}px)` : "";
     };
     const shown = part("shown");
     const count = part("count");
@@ -231,7 +241,15 @@ export function LandingMotion() {
       scenes = { a: box("read"), b: box("result"), c: box("stage") };
       const glass = laptop.firstElementChild as HTMLElement;
       const desk = glass.firstElementChild as HTMLElement;
-      desk.style.setProperty("--shrink", String(glass.clientWidth / desk.offsetWidth));
+      shrink = glass.clientWidth / desk.offsetWidth;
+      desk.style.setProperty("--shrink", String(shrink));
+      // Three quarters of the window's width (SEEUN), but never so much that the third slide's title is cut off.
+      const wide = W > 820 && W >= H ? Math.min(W * 0.76, H * 1.5) / glass.clientWidth : 1;
+      full = {
+        k: Math.max(1, wide),
+        top: laptop.offsetTop + (laptop.offsetParent as HTMLElement).offsetTop,
+        end: glass.offsetTop + glass.offsetHeight,
+      };
     };
     const center = (el: HTMLElement): Spot => {
       const r = el.getBoundingClientRect();

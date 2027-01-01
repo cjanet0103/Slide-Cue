@@ -212,11 +212,15 @@
   --w: min(100vw, 1500px, max(700px, (100vh - 135px) * 1.6)); /* the laptop's picture */
 }
 
-/* Room above the title; grown, the laptop's keyboard runs out of the window (SEEUN, 2027-01-01). Its screen stays whole. */
+/* The title near the top. The laptop grows until its foot runs out of the window (`grow` in LandingMotion). */
 @media (min-width: 821px) and (min-aspect-ratio: 1/1) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .read .stick {
     align-items: flex-start;
-    padding-top: max(17vh, 100vh - 0.56 * var(--w) - 80px);
+    padding-top: 7vh;
+  }
+
+  .read .wrap {
+    gap: 5vh;
   }
 }
 
@@ -299,6 +303,17 @@
 
 .rail svg:last-child {
   margin-top: auto;
+}
+
+/* What would be cut in half at the foot of the window fades out instead */
+.rail svg:last-child,
+.desk .count {
+  transition: opacity 0.2s;
+}
+
+.cut .rail svg:last-child,
+.cut .desk .count {
+  opacity: 0;
 }
 
 .app {
