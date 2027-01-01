@@ -44,7 +44,7 @@ export function AccountPage({ onBack, onLogin, onPass }: { onBack: () => void; o
           <div className={page.words}>
             <strong className={styles.name}>{data ? name : "로그인이 필요해요"}</strong>
             {name !== data?.user.email && (
-              <span className={page.text}>{data ? data.user.email : "로그인하면 내 PDF를 올릴 수 있어요"}</span>
+              <span className={page.text}>{data ? data.user.email : "로그인하면 발표를 더 올리고 AI 피드백을 받을 수 있어요"}</span>
             )}
           </div>
           {!data && <Button onClick={onLogin}>로그인하기</Button>}

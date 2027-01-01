@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicShell } from "@/components/public/PublicShell";
 import styles from "@/components/public/Public.module.css";
+import { START_PATH } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "발표 연습 방법: 슬라이드별 시간 재기부터 대본 다듬기까지 · SlideCue",
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 const STEPS = [
   {
     title: "발표 PDF를 올리고 제목·발표 상황을 적어요",
-    body: "내 발표에서 새로 만들기를 누르고 PDF 올리기를 고르세요. 처음에는 구글로 로그인해요. 수업, 공모전, 투자 같은 발표 상황과 발표 시기, 목표 시간도 함께 적어 둘 수 있어요. 발표가 많아지면 폴더로 묶어요. 파일은 이 브라우저 안에만 저장돼요.",
+    body: "내 발표에서 새로 만들기를 누르고 PDF 올리기를 고르세요. 첫 발표는 로그인 없이 올리고, 두 번째부터는 구글로 로그인해요. 수업, 공모전, 투자 같은 발표 상황과 발표 시기, 목표 시간도 함께 적어 둘 수 있어요. 발표가 많아지면 폴더로 묶어요. 파일은 이 브라우저 안에만 저장돼요.",
   },
   {
     title: "슬라이드마다 대본을 붙여요",
@@ -47,7 +48,7 @@ const STEPS = [
 
 const FAQ = [
   { q: "무료인가요?", a: "네, 발표 연습은 무료예요. AI 대본 피드백도 한 번은 무료로 받을 수 있어요." },
-  { q: "로그인해야 하나요?", a: "예시 발표는 로그인 없이 열 수 있어요. 내 PDF를 올릴 때 구글 계정으로 로그인해요." },
+  { q: "로그인해야 하나요?", a: "예시와 첫 발표는 로그인 없이 쓸 수 있어요. 발표를 더 올리거나 AI 피드백을 받을 때 구글 계정으로 로그인해요." },
   {
     q: "어떤 기기에서 쓸 수 있나요?",
     a: "노트북과 아이패드(가로·세로)에서 쓸 수 있어요. 대본 따라가기는 노트북의 최신 Chrome을 권장해요. 아이패드에서는 직접 넘기며 연습해요. 스마트폰은 지원하지 않아요.",
@@ -98,7 +99,7 @@ export default function GuidePage() {
         </section>
 
         <p>
-          <Link href="/app" className={styles.primary}>
+          <Link href={START_PATH} className={styles.primary}>
             내 자료로 연습하기
           </Link>
         </p>

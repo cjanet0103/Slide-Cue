@@ -23,6 +23,7 @@ import {
 import { REST_BARS } from "@/components/brand/starBars";
 import { PublicShell } from "@/components/public/PublicShell";
 import { ONE_SENTENCE, SHORT_INTRO, TAGLINE } from "@/lib/copy";
+import { START_PATH } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "SlideCue · 말하는 대로 대본이 따라오는 발표 연습",
@@ -137,7 +138,7 @@ export default function Home() {
               소리 내어 연습하면 지금 말하는 문장을 짚어 주고, 끝나면 고칠 문장을 찾아 줘요.
             </p>
             <div className={styles.actions}>
-              <Link href="/app" className={styles.button}>
+              <Link href={START_PATH} className={styles.button}>
                 내 자료로 연습하기
               </Link>
               <Link href="/guides/presentation-rehearsal" className={styles.textLink}>
@@ -369,10 +370,10 @@ export default function Home() {
               <br />
               소리 내어 연습해 볼까요
             </h2>
-            <Link href="/app" className={styles.button}>
+            <Link href={START_PATH} className={styles.button}>
               내 자료로 연습하기
             </Link>
-            <p className={styles.free}>연습은 무료예요. 예시는 로그인 없이 볼 수 있어요.</p>
+            <p className={styles.free}>연습은 무료예요. 첫 발표는 로그인 없이 올릴 수 있어요.</p>
           </div>
         </section>
         <LandingMotion />

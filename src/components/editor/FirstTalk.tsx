@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { LoadingStar } from "@/components/brand/LoadingStar";
 import { Logo, SYMBOL_PATH } from "@/components/brand/Logo";
 import { ChevronDownIcon } from "@/components/ui/Icons";
-import { db, type ProjectInfo } from "@/lib/db";
+import type { ProjectInfo } from "@/lib/db";
 import {
   FIRST_KINDS,
   FIRST_MINUTES,
@@ -23,35 +23,12 @@ import { CriteriaField } from "./CriteriaField";
 import { PdfDrop } from "./PdfDrop";
 import styles from "./FirstTalk.module.css";
 
-/** Google takes them away from the page: the answers wait here, criteria files in the criteria table. */
-const KEPT = "slidecue.firstTalk";
-const KEPT_FILES = "first-talk";
 /** The line runs under the answer before the next question comes. */
 const NEXT_MS = 750;
 const POINT_MS = 460;
 const COUNT = ["", "한", "두", "세", "네", "다섯", "여섯"];
 
-function readKept(): FirstTalkAnswers {
-  try {
-    return { ...NO_ANSWERS, ...JSON.parse(sessionStorage.getItem(KEPT) ?? "{}") };
-  } catch {
-    return NO_ANSWERS;
-  }
-}
-
-function forget() {
-  try {
-    sessionStorage.removeItem(KEPT);
-  } catch {
-    // Storage blocked: nothing was kept either.
-  }
-  db.criteria.delete(KEPT_FILES).catch(() => {});
-}
-
 interface Props {
-  /** True when their own PDF needs a login first. */
-  needsLogin: () => Promise<boolean>;
-  onLogin: () => void;
   onCreate: (info: ProjectInfo, file: File, pageCount: number, thumbnail?: string) => Promise<string>;
   onOpen: (projectId: string) => void;
   onSkip: () => void;
@@ -61,30 +38,17 @@ interface Props {
  * Before someone's very first talk (SEEUN, 2027-01-01; not in the PRD yet): a few sentences to finish
  * instead of the whole 새 발표 form, then the PDF, and why it was asked while that is opened.
  */
-export function FirstTalk({ needsLogin, onLogin, onCreate, onOpen, onSkip }: Props) {
-  const [answers, setAnswers] = useState(readKept);
-  const [step, setStep] = useState<FirstTalkStep>(() => nextStep(readKept()));
+export function FirstTalk({ onCreate, onOpen, onSkip }: Props) {
+  const [answers, setAnswers] = useState(NO_ANSWERS);
+  const [step, setStep] = useState<FirstTalkStep>(nextStep(NO_ANSWERS));
   /** What is being typed in the blank; null = choosing. */
   const [typed, setTyped] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
-  const [login, setLogin] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [opening, setOpening] = useState<{ projectId?: string } | null>(null);
   const timer = useRef(0);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  useEffect(() => {
-    db.criteria.get(KEPT_FILES).then((kept) => kept && setFiles(kept.files), () => {});
-  }, []);
-  useEffect(() => {
-    if (step !== "pdf") return;
-    let gone = false;
-    // Known before they press, so the file window never opens in vain.
-    void needsLogin().then((ask) => !gone && setLogin(ask));
-    return () => {
-      gone = true;
-    };
-  }, [step, needsLogin]);
 
   const go = (to: FirstTalkStep) => {
     window.clearTimeout(timer.current);
@@ -100,18 +64,7 @@ export function FirstTalk({ needsLogin, onLogin, onCreate, onOpen, onSkip }: Pro
     timer.current = window.setTimeout(() => setStep(to ?? nextStep(next)), calm ? 0 : NEXT_MS);
   };
 
-  const leaveForLogin = async () => {
-    try {
-      sessionStorage.setItem(KEPT, JSON.stringify(answers));
-      if (answers.hasCriteria && files.length) await db.criteria.put({ projectId: KEPT_FILES, files });
-    } catch {
-      // Not kept: they are asked again.
-    }
-    onLogin();
-  };
-
   const pick = async (file: File) => {
-    if (login) return void leaveForLogin();
     setError(null);
     setOpening({});
     let doc;
@@ -125,7 +78,6 @@ export function FirstTalk({ needsLogin, onLogin, onCreate, onOpen, onSkip }: Pro
     }
     try {
       const projectId = await onCreate(firstTalkInfo(answers, file.name, files), file, doc.numPages, await renderThumbnail(doc));
-      forget();
       setOpening({ projectId });
     } catch {
       setOpening(null);
@@ -197,7 +149,6 @@ export function FirstTalk({ needsLogin, onLogin, onCreate, onOpen, onSkip }: Pro
       className={styles.later}
       onClick={(e) => {
         if (e.detail > 1) return; // the second half of a double click on 다음, which stood here
-        forget();
         onSkip();
       }}
     >
@@ -276,15 +227,7 @@ export function FirstTalk({ needsLogin, onLogin, onCreate, onOpen, onSkip }: Pro
               </div>
             ) : step === "pdf" ? (
               <div className={styles.upload}>
-                <div
-                  onClickCapture={(e) => {
-                    if (!login) return;
-                    e.stopPropagation();
-                    void leaveForLogin();
-                  }}
-                >
-                  <PdfDrop pick={null} busy={false} onFile={(f) => void pick(f)} />
-                </div>
+                <PdfDrop pick={null} busy={false} onFile={(f) => void pick(f)} />
                 {error && (
                   <p className={styles.error} role="alert">
                     {error}

@@ -13,6 +13,9 @@ export const SITE_NAME = "SlideCue";
 export const OPERATOR = process.env.OPERATOR_NAME ?? "(출시 전에 채워요)";
 export const CONTACT_EMAIL = process.env.CONTACT_EMAIL ?? "(출시 전에 채워요)";
 
+/** The buttons that lead into the app. Someone new who opens /app itself sees the landing page first (SEEUN, 2027-01-01). */
+export const START_PATH = "/app?start=1";
+
 /** Public, indexable pages (for the sitemap). */
 export const PUBLIC_PATHS = ["/", "/guides/presentation-rehearsal"] as const;
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
-import { INSTAGRAM, SERVICE_EMAIL } from "@/lib/site";
+import { INSTAGRAM, SERVICE_EMAIL, START_PATH } from "@/lib/site";
 import styles from "./Public.module.css";
 
 const line = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7 } as const;
@@ -33,7 +33,7 @@ export function PublicShell({ children, wide = false }: { children: React.ReactN
             <Link href="/guides/presentation-rehearsal" className={styles.navLink}>
               사용 가이드
             </Link>
-            <Link href="/app" className={styles.navButton}>
+            <Link href={START_PATH} className={styles.navButton}>
               앱 열기
             </Link>
           </nav>
@@ -48,7 +48,7 @@ export function PublicShell({ children, wide = false }: { children: React.ReactN
           <div className={styles.footerGroups}>
             <section>
               <h2>서비스</h2>
-              <Link href="/app">연습 시작하기</Link>
+              <Link href={START_PATH}>연습 시작하기</Link>
               <Link href="/guides/presentation-rehearsal">사용 가이드</Link>
               <Link href="/guides/presentation-rehearsal#faq">자주 묻는 질문</Link>
             </section>

@@ -37,7 +37,7 @@ const libraryPath = (folderId?: string | null) => (folderId ? `/app?folder=${fol
 /** The address may hold anything: only a day or a month counts. */
 const readAt = (at: string | null) => (at && /^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$/.test(at) ? at : dayOf(new Date()));
 
-/** Their own PDF needs a login. If the login server can't be reached, rehearsing matters more: let them. */
+/** A second PDF of their own needs a login. If the login server can't be reached, rehearsing matters more: let them. */
 async function needsLogin(): Promise<boolean> {
   try {
     const { data, error } = await authClient.getSession();
@@ -83,6 +83,12 @@ export function EditorApp() {
   useEffect(() => {
     if (hasOwn && !firstTalkSeen && !firstMade) writeFirstTalkSeen();
   }, [hasOwn, firstTalkSeen, firstMade]);
+
+  /** Only the buttons on the public pages lead to the questions: whoever opens the address itself sees the landing page first. */
+  const toLanding = firstTalk && !firstMade && !params.has("start") && !params.has("error");
+  useEffect(() => {
+    if (toLanding) router.replace("/");
+  }, [toLanding, router]);
 
   const empty = projects && folders && projects.length + folders.length === 0;
   useEffect(() => {
@@ -209,6 +215,8 @@ export function EditorApp() {
 
   const newDeck = (day?: string) => {
     setNewDay(day);
+    // The first one goes without a login (SEEUN, 2027-01-01): that is asked once they come back for more, or for AI feedback.
+    if (!projects?.some((p) => p.id !== SAMPLE_ID)) return setCreating("deck");
     void needsLogin().then((ask) => (ask ? setAskLogin("upload") : setCreating("deck")));
   };
 
@@ -217,12 +225,11 @@ export function EditorApp() {
   const backFromLogin = params.get("new") === "deck";
   const loginFailed = params.has("error");
   useEffect(() => {
-    if (!backFromLogin || hasOwn === undefined) return;
+    if (!backFromLogin) return;
     // Not the router: it left the address as it was, and a reload would open the upload again.
     window.history.replaceState(null, "", here);
-    if (firstTalk) return; // it goes on where they left it
     void needsLogin().then((ask) => (ask ? setAskLogin("upload") : setCreating("deck")));
-  }, [backFromLogin, here, firstTalk, hasOwn]);
+  }, [backFromLogin, here]);
 
   const closeInquiry = useCallback(() => setWriting(false), []);
   const newFolder = () => setCreating("folder");
@@ -241,12 +248,11 @@ export function EditorApp() {
     />
   );
 
+  if (toLanding) return null;
   if (firstTalk)
     return (
       <>
         <FirstTalk
-          needsLogin={needsLogin}
-          onLogin={() => setAskLogin("upload")}
           onCreate={async (info, file, pageCount, thumbnail) => {
             setFirstMade(true);
             return (await createProject(info, file, pageCount, thumbnail)).id;
