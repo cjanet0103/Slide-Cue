@@ -13,7 +13,7 @@ import {
   type LangPref,
   type SwitchPref,
 } from "@/lib/prefs";
-import { ArrowLeftIcon, DeviceIcon, MoonIcon, SunIcon } from "@/components/ui/Icons";
+import { ChevronLeftIcon, DeviceIcon, MoonIcon, SunIcon } from "@/components/ui/Icons";
 import { VIEWS } from "./Library";
 import start from "./StartRehearsalButton.module.css";
 import styles from "./Settings.module.css";
@@ -48,7 +48,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
     <div className={styles.page}>
       <header className={styles.top}>
         <button type="button" className={styles.back} onClick={onBack} aria-label="뒤로" title="뒤로">
-          <ArrowLeftIcon />
+          <ChevronLeftIcon />
         </button>
         <h1 className={styles.title}>설정</h1>
       </header>

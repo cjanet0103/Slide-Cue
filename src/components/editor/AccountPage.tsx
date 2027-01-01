@@ -7,7 +7,7 @@ import { passWords } from "@/lib/pass";
 import { PASS_READY, usePass } from "@/lib/passClient";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { ArrowLeftIcon, ChevronRightIcon, FileIcon, InfoIcon, LockIcon } from "@/components/ui/Icons";
+import { ChevronLeftIcon, ChevronRightIcon, FileIcon, InfoIcon, LockIcon } from "@/components/ui/Icons";
 import { initials } from "./Account";
 import { Row } from "./Settings";
 import shell from "./Shell.module.css";
@@ -29,7 +29,7 @@ export function AccountPage({ onBack, onLogin, onPass }: { onBack: () => void; o
     <div className={page.page}>
       <header className={page.top}>
         <button type="button" className={page.back} onClick={onBack} aria-label="뒤로" title="뒤로">
-          <ArrowLeftIcon />
+          <ChevronLeftIcon />
         </button>
         <h1 className={page.title}>내 계정</h1>
       </header>

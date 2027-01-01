@@ -10,20 +10,6 @@
   font: inherit;
 }
 
-.title,
-.desk {
-  max-width: 1120px;
-  margin: 0 auto;
-}
-
-.title {
-  padding-top: var(--spacing-4); /* level with the logo, as in 내 발표 */
-  line-height: 64px;
-  font-size: var(--text-heading-s);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
 .desk {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
@@ -187,8 +173,7 @@
 }
 
 .failed {
-  max-width: 1120px;
-  margin: 0 auto var(--spacing-12);
+  margin: 0 0 var(--spacing-12);
   font-size: var(--text-caption);
   color: var(--color-error-line);
 }
@@ -271,8 +256,9 @@
   font-weight: 600;
 }
 
-.go {
+.page .go {
   width: 100%;
+  font-weight: 700;
 }
 
 .coming {
@@ -303,20 +289,6 @@
   background: var(--color-raised);
 }
 
-/* Key colour = a talk, grey = anything else */
-.coming button::before {
-  content: "";
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--rounded-full);
-  background: var(--color-outline);
-}
-
-.coming .dotted::before {
-  background: var(--color-primary);
-}
-
 .coming span {
   flex: 1;
   min-width: 0;
@@ -334,12 +306,31 @@
 /* Talks with a month but no day: pull one onto its day */
 .dayless {
   display: grid;
-  gap: var(--spacing-4);
+  gap: var(--spacing-8);
   margin-top: var(--spacing-12);
 }
 
+/* Grey blocks, so they look like something to pick up (SEEUN, 2027-01-02) */
 .dayless .item {
-  height: 32px;
+  min-height: 40px;
+  height: auto;
+  padding: 0 var(--spacing-12);
+  gap: var(--spacing-8);
+  border-radius: var(--radius-sm);
+  background: var(--color-raised);
+  cursor: grab;
+}
+
+.dayless .item:hover {
+  background: var(--color-raised-hover);
+}
+
+.takes {
+  background: var(--color-raised);
+}
+
+.takes .dayless .item {
+  background: var(--color-raised-hover);
 }
 
 /* The month */
@@ -429,7 +420,7 @@
 }
 
 .over {
-  box-shadow: inset 0 0 0 2px var(--color-primary);
+  background: var(--color-raised);
 }
 
 .items {
@@ -451,10 +442,10 @@
   gap: 6px;
   width: 100%;
   height: 24px;
-  padding: 0 var(--spacing-8);
+  padding: 0 var(--spacing-4);
   border: 0;
   border-radius: 6px;
-  background: var(--color-raised);
+  background: transparent; /* star and letters only (SEEUN, 2027-01-02, over blocks in the key colour) */
   color: var(--color-on-surface);
   text-align: left;
   cursor: pointer;
@@ -468,7 +459,7 @@
 }
 
 .item:hover {
-  background: var(--color-raised-hover);
+  background: var(--color-raised);
 }
 
 .item span {
@@ -485,36 +476,54 @@
   color: var(--color-secondary);
 }
 
-/* A talk: key colour, dark letters */
-.talk {
-  background: var(--color-marked);
-  font-weight: 500;
+.page .talk {
+  font-weight: 600;
 }
 
-.talk::before {
-  content: "";
+/* A star = a talk, a grey dot = anything else, here and in 다가오는 일정 */
+.mark {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: var(--color-primary);
+}
+
+.mark svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mark:empty::before {
+  content: "";
   width: 6px;
   height: 6px;
   border-radius: var(--rounded-full);
-  background: var(--color-primary);
+  background: var(--color-script-said);
 }
 
-/* On a day the colour already says it is a talk; the name gets the room */
-.cell .talk::before {
-  display: none;
+/* Several on one day: each one line, the room goes to the names */
+.items:not(.alone) .item {
+  gap: 4px;
+  padding: 0 2px 0 var(--spacing-4);
 }
 
-/* Alone on its day: two lines, so a name is rarely cut off */
+/* Alone on its day: a name of two lines and the time under it */
 .alone .item {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 6px;
   height: auto;
   min-height: 24px;
-  padding: 4px var(--spacing-8);
+  padding: 2px var(--spacing-4);
 }
 
 .alone .item span {
   display: -webkit-box;
-  line-height: 1.35;
+  line-height: 1.3;
   white-space: normal;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -522,11 +531,17 @@
   -webkit-line-clamp: 2;
 }
 
-.talk:hover {
-  background: color-mix(in srgb, var(--color-primary) 42%, transparent);
+.alone .mark {
+  height: 1.3em;
 }
 
-.picked .item:not(.talk) {
+.alone .item small {
+  white-space: nowrap;
+  grid-column: 2;
+  line-height: 1.3;
+}
+
+.picked .item:hover {
   background: var(--color-raised-hover);
 }
 
@@ -556,17 +571,26 @@
 .ghost {
   position: fixed;
   z-index: 60;
-  max-width: 200px;
-  padding: 4px 12px;
-  border-radius: 6px;
-  background: var(--color-on-surface);
-  color: var(--color-inverse);
-  font-size: var(--text-caption);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  max-width: 220px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--color-on-surface);
+  font-size: var(--text-body-s);
+  font-weight: 600;
   white-space: nowrap;
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+.ghost span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* The card beside a day */
@@ -639,8 +663,9 @@
 }
 
 .kinds button[aria-checked="true"] {
-  background: var(--color-on-surface);
-  color: var(--color-inverse);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .close {
@@ -677,6 +702,19 @@
 .input:focus {
   outline: none;
   border-color: var(--color-on-surface);
+}
+
+/* Day and time as fields of our own (SEEUN, 2027-01-02: Safari's own calendar looked foreign) */
+.when .pick {
+  width: 100%;
+  min-width: 0;
+  height: var(--control-height);
+  padding: 0 28px 0 var(--spacing-12);
+  border-color: var(--color-outline);
+  border-radius: var(--radius-sm);
+  background-position: right 8px center;
+  font-size: var(--text-body-s);
+  white-space: nowrap;
 }
 
 .when {
@@ -804,7 +842,7 @@
 
 @media (max-width: 900px) {
   .page {
-    padding: 0 var(--spacing-24) var(--spacing-24);
+    padding-bottom: var(--spacing-24);
   }
 
   .desk {
@@ -821,9 +859,9 @@
   }
 }
 
-/* Little room in a day: the name matters more */
+/* Two on a day and little room: the name matters more */
 @media (max-width: 1600px) {
-  .cell .item small {
+  .items:not(.alone) .item small {
     display: none;
   }
 }

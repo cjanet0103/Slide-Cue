@@ -360,6 +360,7 @@ export function EditorApp() {
               projects={projects}
               events={events}
               at={readAt(params.get("calendar"))}
+              onBack={goBehind}
               onOpenDeck={openProject}
               onNewDeck={newDeck}
             />

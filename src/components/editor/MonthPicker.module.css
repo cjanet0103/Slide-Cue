@@ -19,6 +19,10 @@
   border-color: var(--ink-muted);
 }
 
+.empty {
+  color: var(--ink-faint);
+}
+
 .popup {
   position: fixed;
   inset: auto;
@@ -109,4 +113,54 @@
   margin-top: var(--spacing-12);
   font-size: var(--text-caption);
   color: var(--ink-muted);
+}
+
+/* 오전 · 오후, hours and minutes */
+.halves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: var(--rounded-md);
+  background: var(--color-raised);
+}
+
+.popup .halves button {
+  height: 32px;
+  font-size: var(--text-body-s);
+  color: var(--ink-muted);
+}
+
+.popup .halves button[aria-checked="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.unit {
+  margin: var(--spacing-12) 0 var(--spacing-4);
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.times {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.times button {
+  height: 36px;
+  font-size: var(--text-body-s);
+}
+
+.times button:disabled {
+  background: none;
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.times button[aria-pressed="true"],
+.times button[aria-pressed="true"]:hover {
+  background: var(--ink);
+  color: var(--on-primary);
+  font-weight: 600;
 }

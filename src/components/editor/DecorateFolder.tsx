@@ -20,7 +20,7 @@ import {
   type StickerKind,
 } from "@/lib/stickers";
 import { Button } from "@/components/ui/Button";
-import { ArrowLeftIcon, PencilIcon, RedoIcon, UndoIcon } from "@/components/ui/Icons";
+import { ChevronLeftIcon, PencilIcon, RedoIcon, UndoIcon } from "@/components/ui/Icons";
 import { FOLDER_VIEW, FolderArt } from "./FolderArt";
 import { StickerArt, stickerPlace } from "./StickerArt";
 import page from "./Settings.module.css";
@@ -196,9 +196,9 @@ export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () 
 
   return (
     <div className={page.page}>
-      <header className={`${page.top} ${styles.wide}`}>
+      <header className={page.top}>
         <button type="button" className={page.back} onClick={onBack} aria-label="뒤로" title="뒤로">
-          <ArrowLeftIcon />
+          <ChevronLeftIcon />
         </button>
         <h1 className={page.title}>폴더 꾸미기</h1>
         <div className={styles.tools}>
@@ -222,12 +222,12 @@ export function DecorateFolder({ folder, onBack }: { folder: Folder; onBack: () 
       </header>
 
       {failed && (
-        <p className={`${styles.failed} ${styles.wide}`} role="alert">
+        <p className={styles.failed} role="alert">
           저장하지 못했어요. 한 번 더 고쳐 보세요.
         </p>
       )}
 
-      <div className={`${styles.desk} ${styles.wide}`}>
+      <div className={styles.desk}>
         <section className={styles.stage} aria-label={folder.name} onPointerDown={() => setPicked(null)}>
           <div className={styles.folder}>
             <FolderArt />

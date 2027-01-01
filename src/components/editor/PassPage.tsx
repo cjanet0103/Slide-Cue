@@ -5,7 +5,7 @@ import { authClient } from "@/lib/authClient";
 import { PASS_DAYS, PASS_PRICE, daysLeft, passState, passWords } from "@/lib/pass";
 import { usePass } from "@/lib/passClient";
 import { Button } from "@/components/ui/Button";
-import { ArrowLeftIcon } from "@/components/ui/Icons";
+import { ChevronLeftIcon } from "@/components/ui/Icons";
 import { PassDialog } from "./PassDialog";
 import page from "./Settings.module.css";
 import styles from "./PassPage.module.css";
@@ -31,7 +31,7 @@ export function PassPage({ onBack, onLogin }: { onBack: () => void; onLogin: () 
     <div className={page.page}>
       <header className={page.top}>
         <button type="button" className={page.back} onClick={onBack} aria-label="뒤로" title="뒤로">
-          <ArrowLeftIcon />
+          <ChevronLeftIcon />
         </button>
         <h1 className={page.title}>구독</h1>
       </header>

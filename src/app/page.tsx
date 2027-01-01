@@ -6,7 +6,6 @@ import styles from "@/components/public/Landing.module.css";
 import { LandingMotion } from "@/components/public/LandingMotion";
 import pace from "@/components/editor/PaceBadge.module.css";
 import {
-  ArrowLeftIcon,
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -167,7 +166,7 @@ export default function Home() {
                     </div>
                     <div className={styles.app}>
                       <div className={styles.bar} aria-hidden="true">
-                        <ArrowLeftIcon />
+                        <ChevronLeftIcon />
                         <span className={styles.file}>
                           <FileIcon />
                           여러분, 반가워요!

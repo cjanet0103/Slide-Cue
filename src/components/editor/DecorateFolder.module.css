@@ -1,7 +1,3 @@
-.wide.wide {
-  max-width: 1040px;
-}
-
 .tools {
   display: flex;
   align-items: center;
@@ -32,7 +28,7 @@
 }
 
 .failed {
-  margin: 0 auto var(--spacing-16);
+  margin: 0 0 var(--spacing-16);
   color: var(--color-error-line);
   font-size: var(--text-body-m);
 }
@@ -43,7 +39,6 @@
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: var(--spacing-16);
   align-items: start; /* the folder stays put when the sheet changes its length */
-  margin: 0 auto;
 }
 
 .stage,

@@ -21,10 +21,14 @@ import {
 } from "@/lib/calendar";
 import { byRecent, monthLabel, monthOf, type Month } from "@/lib/library";
 import { formatClock } from "@/lib/timing";
+import { SYMBOL_PATH } from "@/components/brand/Logo";
 import { DayStar } from "@/components/brand/DayStar";
 import { Menu } from "@/components/ui/Menu";
 import { Button } from "@/components/ui/Button";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, FileIcon, PlusIcon, UploadIcon } from "@/components/ui/Icons";
+import page from "./Settings.module.css";
+import { MonthPicker as DayPicker } from "./MonthPicker";
+import { TimePicker } from "./TimePicker";
 import styles from "./CalendarPage.module.css";
 
 interface Props {
@@ -32,6 +36,7 @@ interface Props {
   events: CalendarEvent[];
   /** Where it opens: a day, or a month ("2027-01"). */
   at: string;
+  onBack: () => void;
   onOpenDeck: (id: string) => void;
   /** Uploads a new PDF for a talk on this day. */
   onNewDeck: (day: Day) => void;
@@ -56,13 +61,24 @@ const DRAG_PX = 5;
 
 const isTalk = (i: CalendarItem) => !!i.deck;
 
-export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Props) {
+/** The logo's star in front of a talk, a small grey dot in front of anything else. */
+const Mark = ({ talk }: { talk: boolean }) => (
+  <i className={styles.mark} aria-hidden="true">
+    {talk && (
+      <svg viewBox="-16.5 -16.5 33 33">
+        <path fill="currentColor" d={SYMBOL_PATH} />
+      </svg>
+    )}
+  </i>
+);
+
+export function CalendarPage({ projects, events, at, onBack, onOpenDeck, onNewDeck }: Props) {
   const [today] = useState(() => dayOf(new Date()));
   const [month, setMonth] = useState<Month>(at.slice(0, 7));
   const [card, setCard] = useState<Card | null>(null);
   const [wide, setWide] = useState<Day | null>(null);
   const [failed, setFailed] = useState(false);
-  const [drag, setDrag] = useState<{ id: string; name: string; x: number; y: number; over: Day | null } | null>(null);
+  const [drag, setDrag] = useState<{ id: string; name: string; talk: boolean; x: number; y: number; over: Day | null } | null>(null);
   const dragged = useRef(false);
 
   const days = itemsByDay(projects, events);
@@ -97,13 +113,17 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
     if (e.button !== 0) return;
     const { clientX, clientY, pointerId } = e;
     dragged.current = false;
-    const dayUnder = (ev: PointerEvent) =>
-      document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-day]")?.dataset.day ?? null;
+    /** The day under the pointer, "" over the talks without a day (only for talks), null anywhere else. */
+    const dayUnder = (ev: PointerEvent) => {
+      const at = document.elementFromPoint(ev.clientX, ev.clientY);
+      if (item.deck && at?.closest("[data-undated]")) return "";
+      return at?.closest<HTMLElement>("[data-day]")?.dataset.day ?? null;
+    };
     const onMove = (ev: PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
       if (!dragged.current && Math.hypot(ev.clientX - clientX, ev.clientY - clientY) < DRAG_PX) return;
       dragged.current = true;
-      setDrag({ id: item.id, name: item.name, x: ev.clientX, y: ev.clientY, over: dayUnder(ev) });
+      setDrag({ id: item.id, name: item.name, talk: !!item.deck, x: ev.clientX, y: ev.clientY, over: dayUnder(ev) });
     };
     const stop = () => {
       window.removeEventListener("pointermove", onMove);
@@ -116,7 +136,13 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
       if (ev.pointerId !== pointerId) return;
       const day = dragged.current ? dayUnder(ev) : null;
       stop();
-      if (day && day !== from) move(item, day);
+      if (day) {
+        if (day !== from) move(item, day);
+      } else if (day === "" && from) {
+        // Only its month is left; a month gone by would hide it
+        const kept = monthOfDay(from);
+        keep(setTalkDay(item.id, kept < thisMonth ? thisMonth : kept, item.time));
+      }
     };
     const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && stop();
     window.addEventListener("pointermove", onMove);
@@ -142,7 +168,12 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>캘린더</h1>
+      <header className={page.top}>
+        <button type="button" className={page.back} onClick={onBack} aria-label="뒤로" title="뒤로">
+          <ChevronLeftIcon />
+        </button>
+        <h1 className={page.title}>캘린더</h1>
+      </header>
       {failed && (
         <p className={styles.failed} role="alert">
           저장하지 못했어요. 다시 시도해 주세요.
@@ -150,7 +181,7 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
       )}
 
       <div className={styles.desk}>
-        <section className={styles.block} aria-label={monthLabel(month)}>
+        <section className={styles.block} aria-label={monthLabel(month)} data-month>
           <header className={styles.top}>
             <Menu
               large
@@ -220,6 +251,7 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
                         onClick={(e) => open(e, { item: i, day })}
                         title={i.time ? `${i.name} ${i.time}` : i.name}
                       >
+                        <Mark talk={isTalk(i)} />
                         <span>{i.name}</span>
                         {i.time && <small>{i.time}</small>}
                       </button>
@@ -304,12 +336,12 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
                   <button
                     key={i.id}
                     type="button"
-                    className={isTalk(i) ? styles.dotted : ""}
                     onClick={(e) => {
                       open(e, { item: i, day: i.day });
                       go(monthOfDay(i.day));
                     }}
                   >
+                    <Mark talk={isTalk(i)} />
                     <span>{i.name}</span>
                     <small>{dDay(daysLeft(i.day, today))}</small>
                   </button>
@@ -319,7 +351,7 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
           )}
 
           {dayless.length > 0 && (
-            <section className={styles.block}>
+            <section className={`${styles.block} ${drag?.over === "" ? styles.takes : ""}`} data-undated>
               <h2 className={styles.heading}>날짜를 정하지 않은 발표</h2>
               <p className={styles.quiet}>끌어서 날짜에 놓아 보세요.</p>
               <div className={styles.dayless}>
@@ -327,10 +359,11 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
                   <button
                     key={p.id}
                     type="button"
-                    className={`${styles.item} ${styles.talk}`}
-                    onPointerDown={(e) => press(e, { id: p.id, name: p.name, deck: p }, null)}
+                    className={`${styles.item} ${styles.talk} ${drag?.id === p.id ? styles.lifted : ""}`}
+                    onPointerDown={(e) => press(e, { id: p.id, name: p.name, time: p.time, deck: p }, null)}
                     onClick={(e) => open(e, { day: "", deck: p })}
                   >
+                    <Mark talk />
                     <span>{p.name}</span>
                     <small>{Number(p.when!.slice(5))}월</small>
                   </button>
@@ -343,7 +376,8 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
 
       {drag && (
         <span className={styles.ghost} style={{ left: drag.x, top: drag.y }} aria-hidden>
-          {drag.name}
+          <Mark talk={drag.talk} />
+          <span>{drag.name}</span>
         </span>
       )}
 
@@ -405,6 +439,8 @@ function MonthPicker({ month, thisMonth, onPick }: { month: Month; thisMonth: Mo
 
 const CARD_W = 320;
 const GAP = 8;
+/** Air under the card when its day is low in the window. */
+const FOOT = 24;
 
 function ItemCard({
   card,
@@ -459,10 +495,15 @@ function ItemCard({
     );
   };
 
-  // Level with its day, but never past the foot of the window. 발표 and 다른 일정 differ in height.
+  // Level with its day, but never below the month: hanging out under it, it had to be scrolled to
+  // (SEEUN, 2027-01-02). 발표 and 다른 일정 differ in height.
   useLayoutEffect(() => {
     const el = box.current;
-    if (el) el.style.top = `${Math.max(GAP, Math.min(card.box.top, window.innerHeight - el.offsetHeight - GAP))}px`;
+    const month = document.querySelector("[data-month]")?.getBoundingClientRect().bottom ?? window.innerHeight;
+    const foot = Math.min(month, window.innerHeight - FOOT);
+    if (!el) return;
+    el.style.top = `${Math.max(GAP, Math.min(card.box.top, foot - el.offsetHeight))}px`;
+    el.dataset.foot = String(foot);
   }, [card.box, kind]);
 
   const right = card.box.right + GAP;
@@ -549,21 +590,8 @@ function ItemCard({
         )}
 
         <div className={styles.when}>
-          <input
-            type="date"
-            className={styles.input}
-            value={day}
-            onChange={(e) => setDay(e.target.value)}
-            aria-label="날짜"
-            required
-          />
-          <input
-            type="time"
-            className={styles.input}
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-            aria-label="시간 (선택)"
-          />
+          <DayPicker value={day} onChange={setDay} label="날짜" short className={styles.pick} />
+          <TimePicker value={time} onChange={setTime} className={styles.pick} />
         </div>
 
         <footer className={styles.actions}>

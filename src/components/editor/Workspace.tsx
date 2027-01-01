@@ -22,7 +22,7 @@ import { useSlideTitles } from "@/hooks/useSlideTitles";
 import { LoadingStar } from "@/components/brand/LoadingStar";
 import { Button } from "@/components/ui/Button";
 import {
-  ArrowLeftIcon,
+  ChevronLeftIcon,
   ChevronDownIcon,
   ClockIcon,
   EyeIcon,
@@ -531,7 +531,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
           aria-label="내 발표로 돌아가기"
           title={rehearsing ? "발표를 끝낸 뒤 나갈 수 있어요" : "내 발표"}
         >
-          <ArrowLeftIcon />
+          <ChevronLeftIcon />
         </button>
         <div className={styles.docTab}>
           <FileIcon width={16} height={16} />
