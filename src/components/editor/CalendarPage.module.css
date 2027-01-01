@@ -10,9 +10,11 @@
   font: inherit;
 }
 
+/* No wider than one look takes in, however large the window (SEEUN, 2027-01-02) */
 .desk {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  max-width: 1016px;
+  grid-template-columns: minmax(0, 1fr) 272px;
   gap: var(--spacing-16);
 }
 
@@ -350,7 +352,7 @@
 .grid {
   display: grid;
   flex: 1;
-  grid-auto-rows: minmax(clamp(88px, 12vh, 100px), 1fr); /* never less than two items */
+  grid-auto-rows: minmax(82px, 1fr); /* never less than two items */
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
@@ -359,7 +361,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  padding: var(--spacing-4);
+  padding: 2px var(--spacing-4);
   border-top: 1px solid var(--hairline);
   cursor: pointer;
 }
@@ -370,7 +372,6 @@
   align-items: center;
   justify-content: space-between;
   height: 28px;
-  margin-bottom: 2px;
   padding: 0 var(--spacing-4) 0 2px;
   border: 0;
   background: transparent;

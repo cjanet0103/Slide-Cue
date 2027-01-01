@@ -48,7 +48,6 @@ export function LandingMotion() {
     const days = part("days") as HTMLCanvasElement;
     const dg = days.getContext("2d")!;
     const dial = part("dial");
-    const stage = part("stage");
     const spot = part("spot");
     const rows = [...root.querySelectorAll<HTMLElement>("[data-row]")];
     const slots = rows.map((r) => r.querySelector<HTMLElement>("[data-slot]")!);
@@ -175,7 +174,6 @@ export function LandingMotion() {
       if (el.textContent !== t) el.textContent = t;
     };
     const follow1 = follow(part("script"));
-    const follow2 = follow(part("script2"));
     // As beside the app's 일시정지: the star moves with every word, and the word tells the pace.
     const pace = part("pace");
     const paceWord = pace.querySelector("span")!;
@@ -223,7 +221,7 @@ export function LandingMotion() {
     let W = 0;
     let H = 0;
     let D = 1;
-    let scenes = { a: { t: 0, L: 0 }, b: { t: 0, L: 0 }, c: { t: 0, L: 0 } };
+    let scenes = { a: { t: 0, L: 0 }, b: { t: 0, L: 0 } };
     const measure = () => {
       D = Math.min(2, window.devicePixelRatio || 1);
       // Without the scrollbar, which takes room on Windows: the canvas would be squeezed and the star touch its line.
@@ -235,7 +233,7 @@ export function LandingMotion() {
         const r = part(name).getBoundingClientRect();
         return { t: r.top + window.scrollY, L: r.height - H };
       };
-      scenes = { a: box("read"), b: box("result"), c: box("stage") };
+      scenes = { a: box("read"), b: box("result") };
       const glass = laptop.firstElementChild as HTMLElement;
       const desk = glass.firstElementChild as HTMLElement;
       desk.style.setProperty("--shrink", String(glass.clientWidth / desk.offsetWidth));
@@ -280,16 +278,13 @@ export function LandingMotion() {
       return { far: q.x / width, spot: { x: r.left + (q.x / width) * r.width, y: r.top + (q.y / height) * r.height, s: 30 } };
     };
     const frame = () => {
-      const { a, b, c } = scenes;
+      const { a, b } = scenes;
       const seg = (p: number, q: number) => clamp((s - p) / (q - p));
       const a1 = a.t + a.L * 0.03;
       const a0 = a.t + a.L * 0.07;
       const a2 = a.t + a.L * 0.87;
       const b1 = b.t + b.L * 0.06;
       const b2 = b.t + b.L * 0.9;
-      const c1 = c.t + c.L * 0.1;
-      const c2 = c.t + c.L * 0.72;
-      const c3 = c.t + c.L;
       // Only the hanging star moves by itself; everything else changes with the scroll.
       const goal = seg(a.t - H * 0.55, a.t + a.L * 0.24);
       const before = grown;
@@ -300,10 +295,7 @@ export function LandingMotion() {
       const near = (q: { t: number; L: number }) => s > q.t - H * 1.2 && s < q.t + q.L + H * 1.2;
       const said1 = seg(a0, a2);
       if (near(a)) grow(grown);
-      const said2 = seg(c1, c2);
       const h1 = near(a) ? read1(said1) : { x: 0, y: -999, s: 30 };
-      const h2 = near(c) ? follow2(said2) : { x: 0, y: -999, s: 20 };
-      stage.classList.toggle(styles.turned, said2 >= 1);
       const u2 = seg(b1, b2);
       const pen = penAt(ease(clamp(u2 / DRAWN)));
       if (near(b)) {
@@ -335,12 +327,11 @@ export function LandingMotion() {
           const lift = Math.sin(Math.PI * u) * H * (i ? 0.05 : 0.09);
           o = { x: mix(A.x, B.x, ease(u)), y: mix(A.y, B.y, u * u) - lift, s: mix(A.s, B.s, u), rx: TAU * u, ry: 0, rz: 0 };
         }
-      } else if (s < c1) o = drop(center(slots[2]), h2, seg(b2, c1), W * 0.2);
-      else if (s < c2) o = { ...h2, rx: 0, ry: 0, rz: said2 * TAU * 3 };
-      else {
-        const u = seg(c2 + (c3 - c2) * 0.35, c3 + H * 0.35);
-        const y = near(c) && u < 1 ? h2.y + u * u * H * 1.3 : -9999;
-        o = { x: h2.x, y, s: mix(h2.s, W * 0.26, ease(u)), rx: u * 7, ry: u * 3, rz: u * 4 };
+      } else {
+        // Done here: it falls out of the window, towards the last scene.
+        const A = center(slots[2]);
+        const u = seg(b2, b.t + b.L + H * 0.35);
+        o = { x: A.x, y: u < 1 ? A.y + u * u * H * 1.3 : -9999, s: mix(A.s, W * 0.16, ease(u)), rx: u * 7, ry: u * 3, rz: u * 4 };
       }
 
       g.setTransform(D, 0, 0, D, 0, 0);
@@ -391,7 +382,6 @@ export function LandingMotion() {
     /** One picture, no movement. */
     const still = () => {
       read1(0.62);
-      follow2(0.5);
       const at = center(spot);
       sky.style.position = "absolute";
       g.setTransform(D, 0, 0, D, 0, 0);

@@ -1,6 +1,6 @@
 /*
  * The landing page (SEEUN, 2026-12-30): one star of the logo falls through the page as it is scrolled, reads a
- * script, points at what to fix, turns the slide on the projector, and is put together again day by day until the talk. LandingMotion moves it.
+ * script, points at what to fix, and is put together again day by day until the talk. LandingMotion moves it.
  * Without JavaScript, or with reduced motion, every section is simply one after the other and fully readable.
  */
 .landing {
@@ -49,7 +49,6 @@
 
 /* From the results down, wide margins: filling the window felt too tight (SEEUN, 2027-01-01) */
 .result .wrap,
-.stage .wrap,
 .uses .wrap,
 .end .wrap {
   --side: clamp(20px, max(5vw, 26vw - 172px), 260px);
@@ -195,10 +194,6 @@
 
   .result {
     height: 360vh;
-  }
-
-  .stage {
-    height: 340vh;
   }
 }
 
@@ -824,109 +819,6 @@
   transform: translateY(8px);
 }
 
-/* ---- the day of the talk: a dark hall ---- */
-.stage {
-  background: var(--black);
-  color: var(--white);
-}
-
-.stage .wrap {
-  display: grid;
-  gap: clamp(24px, 4.5vh, 44px);
-}
-
-.stage .lead,
-.stage figcaption {
-  color: var(--gray-400);
-}
-
-.screens {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: clamp(20px, 3vw, 48px);
-  align-items: end;
-}
-
-.stage figcaption {
-  margin-top: 12px;
-  font-size: 13px;
-}
-
-.slide {
-  position: relative;
-  width: 100%;
-  max-height: 52vh;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--white);
-  color: var(--black);
-}
-
-.slide div {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 7%;
-  background: var(--white);
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.slide strong {
-  font-size: clamp(26px, 2.9vw, 44px);
-  line-height: 1.2;
-  letter-spacing: -0.03em;
-}
-
-.slide em {
-  font-size: clamp(13px, 1.05vw, 16px);
-  font-style: normal;
-  color: var(--gray-600);
-}
-
-.slide .two {
-  transform: translateX(100%);
-}
-
-.turned .slide .one {
-  transform: translateX(-30%);
-}
-
-.turned .slide .two {
-  transform: none;
-}
-
-.note {
-  padding: clamp(24px, 2.6vw, 44px) clamp(24px, 2.4vw, 40px);
-  border-bottom: 10px solid var(--gray-600);
-  border-radius: 12px 12px 0 0;
-  background: var(--gray-700);
-}
-
-.note .script {
-  font-size: clamp(16px, 1.35vw, 20px);
-  line-height: 2.1;
-}
-
-.note .script p {
-  color: #9a9a9a;
-}
-
-.note .script .now {
-  color: var(--white);
-}
-
-.note .script .past,
-.note .script .said {
-  color: #8a8a8a;
-}
-
-.note .box {
-  background: var(--black);
-}
-
 /* ---- who it is for ---- */
 .uses {
   padding: clamp(88px, 15vh, 150px) 0;
@@ -938,6 +830,12 @@
 
 .uses h2 {
   font-size: clamp(22px, 2vw, 30px);
+}
+
+.uses .lead {
+  max-width: none;
+  margin-top: 14px;
+  word-break: keep-all;
 }
 
 /* One photo open, the others narrow until they are chosen (SEEUN, 2027-01-01). Ours are the star and the line that
@@ -1225,8 +1123,10 @@
   }
 }
 
-/* ---- the days until the talk (dDay.ts) ---- */
+/* ---- the days until the talk (dDay.ts), the page's only dark band (SEEUN, 2027-01-02) ---- */
 .end {
+  background: var(--black);
+  color: var(--white);
   position: relative;
   min-height: max(560px, 92vh);
   display: grid;
@@ -1267,12 +1167,22 @@
 
 .end .button {
   margin-top: 28px;
+  background: var(--white);
+  color: var(--black);
+}
+
+.end .button:hover {
+  background: var(--gray-200);
+}
+
+.end .button:focus-visible {
+  outline-color: var(--white);
 }
 
 .end .free {
   margin-top: 18px;
   font-size: 13px;
-  color: var(--color-secondary);
+  color: var(--gray-400);
 }
 
 .bang h2 {
@@ -1444,30 +1354,8 @@
     right: 50%;
   }
 
-  .result .wrap,
-  .screens {
+  .result .wrap {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .slide {
-    max-height: none;
-  }
-
-  .slide strong {
-    font-size: clamp(28px, 6vw, 48px);
-  }
-
-  .slide em {
-    font-size: clamp(14px, 2.2vw, 18px);
-  }
-
-  .note .script {
-    font-size: clamp(18px, 2.9vw, 24px);
-  }
-
-  .note {
-    width: 82%;
-    margin-left: auto;
   }
 }
 

@@ -45,7 +45,6 @@ const SLIDES = [
     lines: [], // the round buttons stand there
   },
 ];
-const STAGE_SCRIPT = ["말하는 만큼 대본이 따라옵니다.", "이제 *고칠~곳*+을 함께 볼까요?"];
 
 /** The results scene: seconds on each slide, and how fast the words came (the second slide too fast). */
 const TIMES = [18, 12, 24, 31, 20];
@@ -279,51 +278,10 @@ export default function Home() {
           </div>
         </section>
 
-        <section className={`${styles.pin} ${styles.stage}`} data-l="stage">
-          <div className={styles.stick}>
-            <div className={styles.wrap}>
-              <div>
-                <h2>청중은 슬라이드만 봐요</h2>
-                <p className={styles.lead}>마지막 문장을 말하면 다음 슬라이드로 넘어가요.</p>
-              </div>
-              <div className={styles.screens}>
-                <figure>
-                  <div className={styles.slide} aria-hidden="true">
-                    <div className={styles.one}>
-                      <strong>
-                        말하는 만큼
-                        <br />
-                        대본이 따라와요
-                      </strong>
-                      <em>잠깐 눈을 떼도 지금 말할 곳이 바로 보여요</em>
-                    </div>
-                    <div className={styles.two}>
-                      <strong>
-                        고칠 곳만
-                        <br />
-                        콕 집어 줘요
-                      </strong>
-                      <em>빠뜨린 문장, 꼬인 문장을 한눈에 찾아요</em>
-                    </div>
-                  </div>
-                  <figcaption>프로젝터</figcaption>
-                </figure>
-                <figure>
-                  <div className={styles.note}>
-                    <div className={styles.script} data-l="script2">
-                      <Lines lines={STAGE_SCRIPT} />
-                    </div>
-                  </div>
-                  <figcaption>내 노트북</figcaption>
-                </figure>
-              </div>
-            </div>
-          </div>
-        </section>
-
         <section className={styles.uses}>
           <div className={styles.wrap}>
             <h2>이런 발표를 앞두고 있다면</h2>
+            <p className={styles.lead}>발표 당일에는 프로젝터에 슬라이드만 띄우고, 대본은 내 노트북에서 봐요.</p>
             {/* Plain radio buttons, so the cards open by press and arrow keys without any script */}
             <div className={styles.talks} role="radiogroup" aria-label="발표 종류">
               {USES.map((u, i) => (
