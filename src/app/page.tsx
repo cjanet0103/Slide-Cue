@@ -58,19 +58,6 @@ const USES = [
   { photo: "talkInterview", title: "면접", line: "1분 자기소개를 시작하겠습니다.", text: "준비한 답변에서 빠뜨린 문장을 바로 확인해요." },
 ];
 
-const FAQ = [
-  { q: "무료인가요?", a: "네, 발표 연습은 무료예요. AI 대본 피드백도 한 번은 무료로 받을 수 있어요." },
-  {
-    q: "제 자료가 서버로 올라가나요?",
-    a: "PDF와 연습 기록은 이 브라우저에만 저장되고, 말소리도 기기 안에서만 인식해요. 대본은 AI 피드백을 받겠다고 동의했을 때만 분석을 위해 보내요.",
-  },
-  { q: "로그인해야 하나요?", a: "예시 발표는 로그인 없이 열 수 있어요. 내 PDF를 올릴 때 구글 계정으로 로그인해요." },
-  {
-    q: "어디에서 쓸 수 있나요?",
-    a: "컴퓨터의 크롬에서 가장 잘 돼요. 아이패드에서도 연습할 수 있지만, 대본은 아직 직접 넘겨야 해요.",
-  },
-];
-
 const MARKS: Record<string, string> = { "*": styles.bold, "/": styles.italic, _: styles.underline };
 
 /** Script lines; LandingMotion follows them word by word. Plain text without it. */
@@ -390,20 +377,6 @@ export default function Home() {
           </div>
         </section>
 
-        <section className={styles.faq} id="faq">
-          <div className={styles.wrap}>
-            <h2>시작하기 전에</h2>
-            <dl>
-              {FAQ.map((f) => (
-                <div key={f.q}>
-                  <dt>{f.q}</dt>
-                  <dd>{f.a}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-
         <section className={styles.end} data-l="end">
           <canvas className={styles.days} data-l="days" aria-hidden="true" />
           <div className={styles.wrap}>
@@ -420,6 +393,7 @@ export default function Home() {
             <Link href="/app" className={styles.button}>
               내 자료로 연습하기
             </Link>
+            <p className={styles.free}>연습은 무료예요. 예시는 로그인 없이 볼 수 있어요.</p>
           </div>
         </section>
         <LandingMotion />

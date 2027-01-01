@@ -51,7 +51,6 @@
 .result .wrap,
 .stage .wrap,
 .uses .wrap,
-.faq .wrap,
 .end .wrap {
   --side: clamp(20px, max(5vw, 26vw - 172px), 260px);
   max-width: calc(1000px + 2 * var(--side));
@@ -904,8 +903,7 @@
   container-type: inline-size;
 }
 
-.uses h2,
-.faq h2 {
+.uses h2 {
   font-size: clamp(22px, 2vw, 30px);
 }
 
@@ -1194,36 +1192,6 @@
   }
 }
 
-/* ---- questions ---- */
-.faq {
-  background: var(--color-raised);
-}
-
-.faq .wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 40px 32px;
-  padding-top: clamp(80px, 12vh, 130px);
-  padding-bottom: clamp(80px, 12vh, 130px);
-}
-
-.faq dl {
-  display: grid;
-  gap: 28px;
-}
-
-.faq dt {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.faq dd {
-  max-width: 36em;
-  margin-top: 8px;
-  color: var(--color-secondary);
-}
-
 /* ---- the days until the talk (dDay.ts) ---- */
 .end {
   position: relative;
@@ -1244,9 +1212,9 @@
 
 .dial {
   /* as high as the letters drawn over it, so the gap to the words below is the real one */
-  height: clamp(96px, min(27vh, 25vw), 260px);
+  height: clamp(72px, min(18vh, 18vw), 180px);
   width: min(100%, 720px);
-  margin-bottom: clamp(44px, 8vh, 72px);
+  margin-bottom: clamp(40px, 7vh, 64px);
 }
 
 .dial svg {
@@ -1266,6 +1234,12 @@
 
 .end .button {
   margin-top: 28px;
+}
+
+.end .free {
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--color-secondary);
 }
 
 .bang h2 {
@@ -1438,7 +1412,6 @@
   }
 
   .result .wrap,
-  .faq .wrap,
   .screens {
     grid-template-columns: minmax(0, 1fr);
   }

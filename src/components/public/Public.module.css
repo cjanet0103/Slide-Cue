@@ -849,6 +849,7 @@
 }
 
 .faqTitle {
+  scroll-margin-top: 96px; /* below the header that stays */
   margin: 0 0 8px;
   font-size: var(--text-heading-m);
   font-weight: 700;

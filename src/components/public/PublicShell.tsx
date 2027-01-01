@@ -51,7 +51,7 @@ export function PublicShell({ children, wide = false }: { children: React.ReactN
               <h2>서비스</h2>
               <Link href="/app">연습 시작하기</Link>
               <Link href="/guides/presentation-rehearsal">사용 가이드</Link>
-              <Link href="/#faq">자주 묻는 질문</Link>
+              <Link href="/guides/presentation-rehearsal#faq">자주 묻는 질문</Link>
             </section>
             <section>
               <h2>문의</h2>
