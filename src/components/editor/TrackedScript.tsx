@@ -2,6 +2,7 @@
 
 import { Fragment, memo, useEffect, useMemo, useRef, useState } from "react";
 import { SYMBOL_PATH } from "@/components/brand/Logo";
+import { linePath } from "@/lib/linePath";
 import { sliceMarks, stylesAt, type Mark } from "@/lib/marks";
 import { segmentStarts, splitScript } from "@/lib/scriptSegments";
 import { markCss, StyledText } from "./StyledText";
@@ -218,6 +219,8 @@ const SPIN_EASE = 6; // per second; higher = quicker start/stop
 const STAR = 16;
 /** Progress line: the bottom edge of the box around the phrase, so it bends up round its corners. */
 const LINE = 4;
+/** The box's corners (--rounded-md). */
+const CORNER = 8;
 /** Gap between the end of the line and the star ahead of it. */
 const STAR_GAP = 3;
 /** Box around the phrase: left and right, above the text, and between the text and the line. */
@@ -381,10 +384,11 @@ function SpokenPhrase({
       };
       place(back.children[0], styles.tint, left, top, right - left, bottom - top);
       a.rows.forEach((row, k) => {
-        const el = place(back.children[k + 1], k === r ? styles.line : `${styles.line} ${styles.away}`, left, top, right - left, row.bottom + TINT_BOTTOM + LINE - top);
+        const height = row.bottom + TINT_BOTTOM + LINE - top;
+        const el = place(back.children[k + 1], k === r ? styles.line : `${styles.line} ${styles.away}`, left, top, right - left, height);
         // Up to the star on the line being read, all of an earlier one, nothing of a later one.
         const end = k < r ? row.right : k > r ? left : Math.max(left, lineEnd);
-        el.style.clipPath = `inset(0 ${Math.max(0, right - end)}px 0 0)`;
+        el.style.clipPath = linePath(height, CORNER, LINE, end - left);
       });
       spin.style.transform = `rotate(${a.angle}deg)`;
     };

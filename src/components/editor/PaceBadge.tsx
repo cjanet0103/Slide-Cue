@@ -1,18 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { HEARD_BARS, REST_BARS } from "@/components/brand/starBars";
 import { PAUSE_MS, type PaceWord } from "@/lib/livePace";
 import styles from "./PaceBadge.module.css";
 
 /** This long after the last word heard, the star comes to rest. */
 const REST_MS = 700;
-/** Bar lengths in %: the logo at rest, and a few shapes it moves through, one per word heard. */
-const REST = [90, 43, 71, 43, 90, 43, 71, 43];
-const SHAPES = [
-  [48, 88, 34, 70, 100, 30, 92, 58],
-  [100, 36, 84, 26, 52, 94, 40, 80],
-  [62, 74, 100, 52, 30, 66, 96, 28],
-];
 const PACE: Record<PaceWord, string> = { fast: "빨라요", good: "적당해요", slow: "느려요" };
 
 interface Props {
@@ -41,7 +35,7 @@ export function PaceBadge({ heard, pace, paused, stopped }: Props) {
   const still = stopped !== null || paused || (heard > 0 && silent === heard);
   const words = stopped ?? (still ? "잠시 멈췄어요" : pace ? PACE[pace] : "듣고\u00a0있어요");
   const look = still ? "still" : (pace ?? "good");
-  const bars = !still && rested !== heard ? SHAPES[heard % SHAPES.length] : REST;
+  const bars = !still && rested !== heard ? HEARD_BARS[heard % HEARD_BARS.length] : REST_BARS;
   return (
       <p className={`${styles.badge} ${styles[look]}`} data-pace={look} role={stopped ? "status" : undefined}>
         <svg width={18} height={18} viewBox="-19 -19 38 38" aria-hidden="true">

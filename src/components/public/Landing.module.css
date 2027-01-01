@@ -33,11 +33,11 @@
 }
 
 .landing h1 {
-  font-size: clamp(36px, 4.5vw, 72px);
+  font-size: clamp(32px, 3.7vw, 60px);
 }
 
 .landing h2 {
-  font-size: clamp(28px, 3vw, 48px);
+  font-size: clamp(24px, 2.4vw, 38px);
 }
 
 .wrap {
@@ -49,7 +49,7 @@
 
 .lead {
   max-width: 30em;
-  font-size: clamp(16px, 1.2vw, 18px);
+  font-size: clamp(15px, 1.1vw, 16px);
   color: var(--color-secondary);
 }
 
@@ -81,7 +81,7 @@
   color: var(--color-on-surface);
   font-weight: 500;
   text-decoration: underline;
-  text-decoration-thickness: 1px;
+  text-decoration-thickness: var(--p, 1px);
   text-underline-offset: 4px;
 }
 
@@ -181,7 +181,7 @@
   }
 
   .read {
-    height: 420vh;
+    height: 440vh;
   }
 
   .result {
@@ -200,65 +200,238 @@
 /* ---- the script being followed, as in the app ---- */
 .read .wrap {
   display: grid;
-  gap: clamp(20px, 4vh, 36px);
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(8px, 2vh, 20px);
 }
 
 .read h2 {
-  font-size: clamp(28px, 2.8vw, 44px);
+  font-size: clamp(24px, 2.2vw, 34px);
+  text-align: center;
+}
+
+/* The real app on a rendered laptop (SEEUN, 2027-01-01: a grey panel, then one drawn in CSS looked generated).
+   The picture is seen straight from the front, so the screen in it is an exact rectangle and the page can stand in it.
+   Rendered with Blender, no maker's logo. Its edges hold only shadow, so they may hang out of the page's margins. */
+.laptop {
+  --w: min(100% + 2 * var(--side), 1300px, max(700px, (100vh - 135px) * 1.6));
+  position: relative;
+  left: 50%;
+  width: var(--w);
+  aspect-ratio: 2150 / 1525;
+  margin-bottom: calc(-0.07 * var(--w));
+  transform: translateX(-50%);
+  background: url("./landing/laptop.webp") center / 100% 100% no-repeat;
+}
+
+/* The app's own rehearsal screen in an 1100px window, made smaller as a whole (SEEUN, 2027-01-01: exactly as in the app).
+   --p is one of the app's pixels, so every number here is the one in Workspace.module.css; change them together.
+   It is laid out large (two pixels for each) and shrunk as one picture: Safari keeps a smallest size for letters, so
+   letters set small stayed big there while everything round them shrank. */
+.window {
+  position: absolute;
+  top: 5.69%;
+  left: 15.66%;
+  width: 68.68%;
+  height: 60.55%;
+  overflow: hidden;
+  border-radius: 0.95% / 1.5%;
+  background: var(--color-surface);
+  container-type: inline-size;
 }
 
 .desk {
-  padding: clamp(12px, 2.4vw, 36px) clamp(12px, 2.8vw, 40px);
-  border-radius: var(--radius-lg);
-  background: var(--color-raised);
+  --p: 2px;
+  --app: 1100;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: calc(var(--app) * var(--p));
+  aspect-ratio: 1476.6 / 923.4;
+  transform: scale(var(--shrink, tan(atan2(100cqw, calc(var(--app) * var(--p))))));
+  transform-origin: 0 0;
 }
 
-.window {
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+.window svg {
+  flex-shrink: 0;
+  width: calc(20 * var(--p));
+  height: calc(20 * var(--p));
+}
+
+.rail {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(20 * var(--p));
+  width: calc(72 * var(--p));
+  padding: calc(22 * var(--p)) 0 calc(24 * var(--p));
+  border-right: var(--p) solid var(--color-border);
+}
+
+.rail svg:first-child {
+  margin-bottom: calc(24 * var(--p));
+  color: var(--color-secondary);
+}
+
+.rail svg:last-child {
+  margin-top: auto;
+}
+
+.app {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .bar {
+  flex-shrink: 0;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 clamp(18px, 2vw, 28px);
-  border-bottom: 1px solid var(--color-border);
-  font-size: var(--text-body-s);
+  height: calc(64 * var(--p));
+  padding: 0 calc(32 * var(--p));
+  border-bottom: var(--p) solid var(--color-border);
+  font-size: calc(12 * var(--p));
+  font-weight: 600;
   color: var(--color-secondary);
+  white-space: nowrap;
+}
+
+.bar > svg:first-child {
+  margin-right: calc(24 * var(--p));
+  color: var(--color-disabled);
+}
+
+.bar > svg + svg {
+  margin-left: calc(24 * var(--p));
 }
 
 .bar b {
   color: var(--color-on-surface);
-  font-weight: 600;
+  font-size: calc(20 * var(--p));
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
+.bar .small {
+  font-size: calc(15 * var(--p));
+  font-weight: 600;
+}
+
+.clocks {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--p));
+  margin: 0 calc(24 * var(--p)) 0 calc(28 * var(--p));
+}
+
+.target {
+  font-weight: 400;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--p));
+  padding: calc(8 * var(--p)) calc(16 * var(--p));
+  border-radius: calc(8 * var(--p));
+  background: var(--color-raised);
+  color: var(--color-on-surface);
+  font-size: calc(13 * var(--p));
+  font-weight: 500;
+}
+
+.view {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 55%) minmax(0, 1fr);
+}
+
+.viewer {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(84 * var(--p)) minmax(0, 1fr) calc(84 * var(--p));
+  align-items: center;
+  justify-items: center;
+  padding-bottom: calc(72 * var(--p)); /* the slide a little above the middle (SEEUN) */
+  background: var(--color-raised);
+  font-size: calc(13 * var(--p));
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  width: calc(52 * var(--p));
+  height: calc(52 * var(--p));
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 var(--p) var(--color-border);
+}
+
+.window .arrow svg {
+  width: calc(24 * var(--p));
+  height: calc(24 * var(--p));
+}
+
+.shown {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: url("./landing/slide-1.webp") center / cover;
+  box-shadow: var(--shadow-slide);
+}
+
+.shown[data-slide="1"] {
+  background-image: url("./landing/slide-2.webp");
+}
+
+.shown[data-slide="2"] {
+  background-image: url("./landing/slide-3.webp");
+}
+
+/* fetched before they are needed, so that no slide comes up blank */
+.shown::after {
+  content: url("./landing/slide-2.webp") url("./landing/slide-3.webp");
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+
+.count {
+  position: absolute;
+  inset: auto 0 calc(24 * var(--p));
+  text-align: center;
+  color: var(--color-secondary);
+}
+
+.count b {
+  color: var(--color-on-surface);
+}
+
 .dot {
-  width: 9px;
-  height: 9px;
+  flex-shrink: 0;
+  width: calc(8 * var(--p));
+  height: calc(8 * var(--p));
   border-radius: 50%;
   background: var(--color-primary);
 }
 
 .sep {
-  width: 1px;
-  height: 16px;
-  margin: 0 8px;
+  width: var(--p);
+  height: calc(14 * var(--p));
+  margin: 0 calc(8 * var(--p));
   background: var(--color-border);
 }
 
-.script {
-  position: relative;
-  font-size: clamp(16px, 1.25vw, 20px);
-  line-height: 2.05;
-  letter-spacing: -0.02em;
-}
-
 .window .script {
-  padding: clamp(14px, 2.4vh, 24px) clamp(18px, 2.8vw, 40px) clamp(20px, 3.4vh, 34px);
+  padding: 0 calc(32 * var(--p));
+  font-size: calc(16 * var(--p));
+  line-height: 2.35;
 }
 
 .script p {
@@ -275,6 +448,121 @@
 
 .script .now {
   color: var(--color-on-surface);
+}
+
+/* One slide of the script: number, title, sentences */
+.part {
+  display: grid;
+  grid-template-columns: calc(48 * var(--p)) minmax(0, 1fr);
+  padding: calc(32 * var(--p)) 0 calc(40 * var(--p));
+}
+
+.part:first-child {
+  padding-top: calc(28 * var(--p));
+}
+
+.part + .part {
+  border-top: var(--p) solid var(--color-border);
+}
+
+.part h3 {
+  margin: 0 0 calc(16 * var(--p));
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--color-secondary);
+  transition: color 0.2s;
+}
+
+.no {
+  justify-self: start;
+  align-self: start;
+  box-sizing: border-box;
+  margin: calc((1.3em / 0.75 - 1.8em) / 2) 0 0 -0.5em; /* the middle of the title's line; the digits in line with the rules */
+  padding: 0.06em 0.5em;
+  border-radius: 999px;
+  font-size: 0.75em;
+  font-weight: 600;
+  line-height: 1.68;
+  letter-spacing: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-secondary);
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+
+.current .no {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.current h3 {
+  color: var(--color-on-surface);
+}
+
+.tied {
+  white-space: nowrap;
+}
+
+.bold {
+  font-weight: 700;
+}
+
+.italic {
+  font-style: italic;
+}
+
+.underline {
+  text-decoration: underline;
+  text-decoration-thickness: var(--p, 1px);
+  text-underline-offset: 0.22em;
+}
+
+/* 일시정지 · 종료 and the pace, as in the app */
+.fab {
+  position: absolute;
+  right: calc(32 * var(--p));
+  bottom: calc(32 * var(--p));
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--p));
+}
+
+.landing .fab p {
+  box-shadow: 0 0 0 var(--p) var(--color-outline);
+  height: calc(40 * var(--p));
+  gap: calc(6 * var(--p));
+  padding: 0 calc(14 * var(--p)) 0 calc(11 * var(--p));
+  font-size: calc(13 * var(--p));
+}
+
+.window .fab p svg {
+  width: calc(18 * var(--p));
+  height: calc(18 * var(--p));
+}
+
+.fab > i {
+  display: grid;
+  place-items: center;
+  width: calc(48 * var(--p));
+  height: calc(48 * var(--p));
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.window .fab > .quiet svg {
+  width: calc(26 * var(--p));
+  height: calc(26 * var(--p));
+}
+
+.fab > .quiet {
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  box-shadow: 0 0 0 var(--p) var(--color-border);
 }
 
 .script [data-word] {
@@ -298,7 +586,7 @@
 }
 
 .line {
-  border-bottom: 0.22em solid var(--color-primary);
+  background: var(--color-primary);
 }
 
 /* ---- results ---- */
@@ -310,7 +598,7 @@
 }
 
 .result h2 {
-  font-size: clamp(28px, 2.8vw, 44px);
+  font-size: clamp(24px, 2.2vw, 34px);
 }
 
 .rows li {
@@ -331,41 +619,155 @@
   height: clamp(24px, 2vw, 30px);
 }
 
+/* As in the app's 연습 결과: what the script says (grey), what was said, and what to do about it */
+.found {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  margin-bottom: 8px;
+}
+
 .rows b {
-  display: block;
-  font-size: clamp(18px, 1.4vw, 22px);
+  font-size: clamp(16px, 1.2vw, 18px);
   line-height: 1.4;
   letter-spacing: -0.02em;
   color: var(--color-on-surface);
   transition: color 0.3s;
 }
 
-.rows span {
-  display: block;
-  margin-top: 4px;
-  font-size: clamp(15px, 1.05vw, 16px);
+.rows small {
+  font-size: 13px;
 }
 
-.rows mark {
-  margin: 0 -1px;
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+.rows em {
+  margin-left: auto;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--color-raised);
+  color: var(--color-on-surface);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 30px;
+  white-space: nowrap;
   transition:
     background 0.3s,
     color 0.3s;
 }
 
+.rows p {
+  display: flex;
+  gap: 8px;
+  margin: 2px 0 0;
+  font-size: clamp(14px, 1.1vw, 16px);
+  line-height: 1.65;
+  color: var(--color-on-surface);
+  transition: color 0.3s;
+}
+
+.rows p small {
+  flex: 0 0 2.6em;
+  line-height: calc(1.65 * clamp(14px, 1.1vw, 16px)); /* level with the sentence */
+  color: var(--color-secondary);
+}
+
+.rows p.written,
+.rows .unsaid {
+  color: var(--color-secondary);
+}
+
+/* The line runs behind the letters, as in the app */
+.rows del {
+  background: linear-gradient(var(--color-outline), var(--color-outline)) 0 54% / 100% 1.5px no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  text-decoration: none;
+}
+
+.rows mark {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+
+.rows mark:first-child {
+  margin-left: -4px;
+}
+
+/* The words said go into the script: both wordings lie in one place */
+.swap,
+.adopt {
+  display: grid;
+  justify-items: start;
+}
+
+.swap > *,
+.adopt > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.35s,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adopt > * {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: 4px;
+}
+
+.adopt svg {
+  width: 14px;
+  height: 14px;
+}
+
+.swap > :last-child,
+.adopt > :last-child {
+  opacity: 0;
+  transform: translateY(0.5em);
+}
+
+.fixed .swap > :first-child,
+.fixed .adopt > :first-child {
+  opacity: 0;
+  transform: translateY(-0.5em);
+}
+
+.fixed .swap > :last-child,
+.fixed .adopt > :last-child {
+  opacity: 1;
+  transform: none;
+}
+
+.rows .fixed .written {
+  color: var(--color-on-surface);
+}
+
+.rows .fixed .adopt {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
 /* not reached by the star yet */
 .rows .waiting,
-.rows .waiting b {
+.rows .waiting :is(b, p, p small, .unsaid) {
   color: var(--color-script-said);
 }
 
-.rows .waiting mark {
+.rows .waiting :is(mark, del) {
   background: none;
   color: inherit;
+}
+
+.rows .waiting em {
+  opacity: 0;
 }
 
 /* ---- the day of the talk: a dark hall ---- */
@@ -393,13 +795,13 @@
 
 .stage figcaption {
   margin-top: 12px;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .slide {
   position: relative;
   width: 100%;
-  max-height: 44vh;
+  max-height: 52vh;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 4px;
@@ -419,13 +821,13 @@
 }
 
 .slide strong {
-  font-size: clamp(22px, 2.4vw, 38px);
+  font-size: clamp(28px, 3.5vw, 56px);
   line-height: 1.2;
   letter-spacing: -0.03em;
 }
 
 .slide em {
-  font-size: clamp(13px, 1.05vw, 16px);
+  font-size: clamp(14px, 1.25vw, 20px);
   font-style: normal;
   color: var(--gray-600);
 }
@@ -443,14 +845,15 @@
 }
 
 .note {
-  padding: clamp(16px, 1.7vw, 26px);
+  padding: clamp(24px, 2.6vw, 44px) clamp(24px, 2.4vw, 40px);
   border-bottom: 10px solid var(--gray-600);
   border-radius: 12px 12px 0 0;
   background: var(--gray-700);
 }
 
 .note .script {
-  font-size: clamp(15px, 1.1vw, 17px);
+  font-size: clamp(18px, 1.65vw, 26px);
+  line-height: 2.1;
 }
 
 .note .script p {
@@ -463,7 +866,7 @@
 
 .note .script .past,
 .note .script .said {
-  color: #707070;
+  color: #8a8a8a;
 }
 
 .note .box {
@@ -475,28 +878,292 @@
   padding: clamp(88px, 15vh, 150px) 0;
 }
 
-.uses ul {
+.uses .wrap {
+  container-type: inline-size;
+}
+
+.uses h2 {
+  font-size: clamp(28px, 3vw, 46px);
+}
+
+/* One photo open, the others narrow until they are chosen (SEEUN, 2027-01-01). Ours are the star and the line that
+   follows what is said; the closed photos have no colour, so that the key colour is the only strong one.
+   Free photos from Unsplash (commercial use allowed), faces turned away or too small to know:
+   class by Austin (photo-1736066330610), contest by Alexandre Pellaes (photo-1587825140708),
+   club by Dylan Gillis (photo-1517048676732),
+   pitch by Teemu Paananen (photo-1505373877841), work by Rodeo (photo-1606836591695),
+   interview by Resume Genius (photo-1698047681432). */
+.talks {
+  --gap: 8px;
+  --narrow: clamp(48px, 5vw, 72px);
+  /* the open card's width: photo and words keep it while a card opens, so nothing in it moves or wraps anew */
+  --open: calc(100cqw - 5 * var(--narrow) - 5 * var(--gap));
+  display: flex;
+  gap: var(--gap);
+  height: clamp(380px, 60vh, 540px);
   margin-top: clamp(28px, 5vh, 48px);
 }
 
-.uses li {
+.talk {
+  position: relative;
+  flex: 0 0 var(--narrow);
+  overflow: hidden;
+  border-radius: 20px;
+  background: #16181b;
+  color: #fff;
+  cursor: pointer;
+  isolation: isolate;
+  transition: flex-basis 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.talk:has(input:checked) {
+  flex-basis: var(--open);
+  cursor: default;
+}
+
+.talk input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.talk:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.talk > i {
+  position: absolute;
+  z-index: -1;
+  inset: -12px auto -12px 50%;
+  width: calc(var(--open) + 24px);
+  background: center / cover no-repeat;
+  filter: grayscale(1) blur(3px) brightness(0.5);
+  transform: translateX(-50%);
+  transition: filter 0.6s ease;
+}
+
+.talk:hover > i {
+  filter: grayscale(0.4) blur(1px) brightness(0.7);
+}
+
+.talk:has(input:checked) > i {
+  filter: saturate(0.8) brightness(0.9);
+}
+
+.talk .talkClass {
+  background-image: url("./landing/talk-class.webp");
+  background-position: 8% 50%; /* the speaker stands at the left */
+}
+
+.talk .talkContest {
+  background-image: url("./landing/talk-contest.webp");
+}
+
+.talk .talkPitch {
+  background-image: url("./landing/talk-pitch.webp");
+}
+
+.talk .talkClub {
+  background-image: url("./landing/talk-club.webp");
+}
+
+.talk .talkWork {
+  background-image: url("./landing/talk-work.webp");
+}
+
+.talk .talkInterview {
+  background-image: url("./landing/talk-interview.webp");
+}
+
+.talkStar {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  fill: #fff;
+  transform: translateX(-50%);
+  transition: opacity 0.3s ease 0.2s, fill 0.3s ease, transform 0.6s ease;
+}
+
+.talk:hover .talkStar {
+  fill: var(--color-primary);
+  transform: translateX(-50%) rotate(90deg);
+}
+
+.talk:has(input:checked) .talkStar {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.talkName {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 8px 32px;
-  align-items: baseline;
-  padding: clamp(18px, 2.6vh, 26px) 0;
-  border-top: 1px solid var(--color-border);
+  gap: 0.35em;
+  font-size: clamp(15px, 1.2vw, 18px);
+  font-weight: 700;
+  line-height: 1.2;
+  transform: translateX(-50%);
+  transition: opacity 0.3s ease 0.2s;
 }
 
-.uses b {
-  font-size: clamp(20px, 1.7vw, 26px);
-  line-height: 1.25;
-  letter-spacing: -0.03em;
+/* One letter per line. Not writing-mode: Safari sets upright letters so close that they touch */
+.talkName span {
+  width: 1em;
+  text-align: center;
+  word-break: break-all;
 }
 
-.uses span {
-  font-size: clamp(16px, 1.1vw, 17px);
-  color: var(--color-secondary);
+.talkText {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  gap: 10px;
+  width: var(--open);
+  padding: 140px clamp(24px, 3vw, 40px) clamp(24px, 3vw, 38px);
+  background: linear-gradient(transparent, rgb(0 0 0 / 58%) 46%, rgb(0 0 0 / 88%));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.talk:has(input:checked) .talkText {
+  opacity: 1;
+  transition: opacity 0.45s ease 0.25s;
+}
+
+.talk:has(input:checked) .talkName {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.talkText b {
+  font-size: clamp(28px, 3.2vw, 46px);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.talkText > span {
+  font-size: clamp(15px, 1.2vw, 18px);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+/* As in the app: the box's own bottom edge is the line, uncovered as far as was said, with the star at its head */
+.talkText > .talkLine {
+  position: relative;
+  justify-self: start;
+  margin-top: 8px;
+  padding: 9px 16px 12px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 16%);
+  font-size: clamp(15px, 1.25vw, 18px);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.talkLine i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 10px;
+  clip-path: path("M0 0A10 10 0 0 0 10 10H2000V6H10A10 6 0 0 1 0 0Z"); /* as linePath.ts draws it */
+}
+
+.talkLine i::before {
+  content: "";
+  position: absolute;
+  inset: 0 100% 0 0;
+  background: var(--color-primary);
+}
+
+.talkLine svg {
+  position: absolute;
+  bottom: -7px;
+  left: -9px;
+  width: 18px;
+  height: 18px;
+  fill: var(--color-primary);
+}
+
+.talk:has(input:checked) .talkLine i::before {
+  right: 13px; /* not a transform: Safari would run it apart from the star's left */
+  transition: right 1.9s cubic-bezier(0.45, 0.1, 0.4, 1) 0.5s;
+}
+
+.talk:has(input:checked) .talkLine svg {
+  left: calc(100% - 10px);
+  transform: rotate(290deg);
+  transition: left 1.9s cubic-bezier(0.45, 0.1, 0.4, 1) 0.5s, transform 2s ease-in-out 0.5s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .talk,
+  .talk *,
+  .talkLine i::before {
+    transition: none !important;
+  }
+}
+
+/* A phone: no room beside each other, so they open downwards */
+@media (max-width: 600px) {
+  .talks {
+    --open: calc(100vw - 2 * var(--side));
+    flex-direction: column;
+    height: auto;
+  }
+
+  .talk {
+    flex: none;
+    height: 52px;
+    border-radius: 16px;
+    transition: height 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+
+  .talk:has(input:checked) {
+    height: 340px;
+  }
+
+  .talk > i {
+    top: 50%;
+    bottom: auto;
+    height: 364px;
+    transform: translate(-50%, -50%);
+  }
+
+  .talkStar {
+    top: 17px;
+    right: 18px;
+    left: auto;
+    width: 18px;
+    height: 18px;
+    transform: none;
+  }
+
+  .talk:hover .talkStar {
+    transform: rotate(90deg);
+  }
+
+  .talkName {
+    bottom: 50%;
+    left: 20px;
+    display: flex;
+    gap: 0;
+    font-size: 16px;
+    transform: translateY(50%);
+  }
+
+  .talkName span {
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .talkName span + span::before {
+    content: "·";
+  }
 }
 
 /* ---- questions ---- */
@@ -518,7 +1185,7 @@
 }
 
 .faq dt {
-  font-size: clamp(17px, 1.2vw, 18px);
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -558,6 +1225,139 @@
   touch-action: pan-y;
 }
 
+/* An upright iPad: the script has the whole screen, so its letters stay readable */
+@media (max-width: 820px) {
+  .desk {
+    --app: 860;
+  }
+
+  .view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rail,
+  .viewer {
+    display: none;
+  }
+
+  .part:first-child {
+    padding-top: calc(32 * var(--p));
+  }
+}
+
+/* A phone: no room for a laptop. The same script in a plain dark frame, on one screen */
+@media (max-width: 600px) {
+  .read .wrap {
+    gap: 20px;
+  }
+
+  .laptop {
+    left: 0;
+    width: 100%;
+    aspect-ratio: auto;
+    margin: 0;
+    padding: 8px;
+    transform: none;
+    border-radius: 22px;
+    background: #111;
+  }
+
+  .desk {
+    --p: 1px;
+    position: static;
+    display: block;
+    width: auto;
+    aspect-ratio: auto;
+    transform: none;
+  }
+
+  .window {
+    container-type: normal;
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+  }
+
+  .file,
+  .bar > svg,
+  .target {
+    display: none;
+  }
+
+  .clocks {
+    gap: 10px;
+    margin: 0;
+  }
+
+  .window .bar {
+    height: 40px;
+    padding: 0 20px;
+    font-size: 14px;
+  }
+
+  .window .bar b {
+    font-size: 15px;
+  }
+
+  .window .script {
+    padding: 12px 16px 10px 20px;
+    font-size: 15px;
+    line-height: 1.85;
+  }
+
+  .part,
+  .part:first-child {
+    grid-template-columns: 2.5em minmax(0, 1fr);
+    padding: 0;
+  }
+
+  .part h3 {
+    margin: 0;
+    line-height: 1.8;
+  }
+
+  .no {
+    margin-top: calc((1.8em / 0.75 - 1.8em) / 2);
+  }
+
+  .part + .part {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+
+  .fab {
+    position: static;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 0 16px 14px;
+  }
+
+  .landing .fab p {
+    height: 36px;
+    gap: 6px;
+    padding: 0 13px 0 10px;
+    font-size: 14px;
+  }
+
+  .window .fab p svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .fab > i {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (min-width: 821px) {
+  .read h2 br {
+    display: none;
+  }
+}
+
 @media (max-width: 820px) {
   .hero {
     align-items: flex-end;
@@ -571,13 +1371,24 @@
 
   .result .wrap,
   .faq .wrap,
-  .uses li,
   .screens {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .slide {
     max-height: none;
+  }
+
+  .slide strong {
+    font-size: clamp(28px, 6vw, 48px);
+  }
+
+  .slide em {
+    font-size: clamp(14px, 2.2vw, 18px);
+  }
+
+  .note .script {
+    font-size: clamp(18px, 2.9vw, 24px);
   }
 
   .note {

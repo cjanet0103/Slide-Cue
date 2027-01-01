@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { SYMBOL_PATH } from "@/components/brand/Logo";
+import { HEARD_BARS, REST_BARS } from "@/components/brand/starBars";
+import { linePath } from "@/lib/linePath";
+import paceStyles from "@/components/editor/PaceBadge.module.css";
 import styles from "./Landing.module.css";
 
 /*
@@ -79,7 +82,8 @@ export function LandingMotion() {
 
     /** Follows a script: give it how much is said (0 to 1), get the place of the star. */
     const follow = (el: HTMLElement) => {
-      const lines = [...el.querySelectorAll("p")];
+      // The last slide is only there to come: it is never said.
+      const lines = [...el.querySelectorAll("p")].filter((p) => !p.closest('[data-part="next"]'));
       const backs = lines.map((p) => p.querySelector("i")!);
       let sum = 0;
       const words = lines.flatMap((p, line) =>
@@ -90,7 +94,8 @@ export function LandingMotion() {
         }),
       );
       const drawn = backs.map(() => "");
-      return (said: number): Spot => {
+      const slides = [...el.querySelectorAll<HTMLElement>("[data-part]")];
+      return (said: number): Spot & { word: number; slide: number; since: number } => {
         const at = said * sum;
         let k = words.findIndex((i) => at < i.to);
         if (k < 0) k = words.length - 1;
@@ -100,14 +105,24 @@ export function LandingMotion() {
         lines.forEach((p, i) => {
           p.className = i === now.line ? styles.now : i < now.line ? styles.past : "";
         });
+        const slide = slides.findIndex((d) => d.contains(now.w));
+        slides.forEach((d, i) => d.classList.toggle(styles.current, i === slide));
         words.forEach((i, j) => i.w.classList.toggle(styles.said, i.line === now.line && j < k));
 
+        // How much the laptop is magnified: places inside it are measured without that.
+        const zoom = el.getBoundingClientRect().width / el.offsetWidth || 1;
         // The screen lines the sentence takes.
         const P = lines[now.line].getBoundingClientRect();
         const parts: { t: number; b: number; l: number; r: number; to: number }[] = [];
         words.forEach((i, j) => {
           if (i.line !== now.line) return;
-          const r = i.w.getBoundingClientRect();
+          const q = i.w.getBoundingClientRect();
+          const r = {
+            top: (q.top - P.top) / zoom,
+            bottom: (q.bottom - P.top) / zoom,
+            left: (q.left - P.left) / zoom,
+            right: (q.right - P.left) / zoom,
+          };
           const last = parts.at(-1);
           if (last && Math.abs(last.t - r.top) < 4) {
             last.r = r.right;
@@ -115,9 +130,11 @@ export function LandingMotion() {
           } else parts.push({ t: r.top, b: r.bottom, l: r.left, r: r.right, to: j });
         });
         const me = now.w.getBoundingClientRect();
-        const line = 0.22 * fs;
-        const size = 0.95 * fs;
-        const mid = 0.92 * fs;
+        const line = 0.25 * fs;
+        // The box is as high as the script's line step, as in the app.
+        const half = parseFloat(getComputedStyle(el).lineHeight) / 2;
+        const size = fs;
+        const mid = half - line / 2;
         const x = me.left + me.width * f;
 
         // The app's look: a grey box whose bottom edge fills with the key colour.
@@ -125,20 +142,22 @@ export function LandingMotion() {
         const here = parts[Math.max(0, parts.findIndex((r) => k <= r.to))];
         const last = parts[parts.length - 1];
         const cyOf = (r: { t: number; b: number }) => (r.t + r.b) / 2;
-        const left = Math.min(...parts.map((r) => r.l)) - 0.6 * fs - P.left;
-        const right = Math.max(...parts.map((r) => r.r)) + 0.6 * fs - P.left;
-        const top = cyOf(parts[0]) - 0.88 * fs - P.top;
-        const height = cyOf(last) + mid + line / 2 - P.top - top;
-        const place = (h: number) => `left:${left}px;top:${top}px;width:${right - left}px;height:${h}px;border-radius:8px`;
-        const until = said <= 0 ? left : x - P.left;
+        const left = Math.min(...parts.map((r) => r.l)) - 0.6 * fs;
+        const right = Math.max(...parts.map((r) => r.r)) + 0.6 * fs;
+        const top = cyOf(parts[0]) - half;
+        const height = cyOf(last) + mid + line / 2 - top;
+        const place = (h: number) => `left:${left}px;top:${top}px;width:${right - left}px;height:${h}px;border-radius:0.5em`;
+        const until = said <= 0 ? left : (x - P.left) / zoom;
         const box = place(height);
-        const fill = `<i class="${styles.line}" style="${place(cyOf(here) + mid + line / 2 - P.top - top)};clip-path:inset(0 ${Math.max(0, right - Math.max(left, until))}px 0 0)"></i>`;
+        const lineBox = cyOf(here) + mid + line / 2 - top;
+        const fill = `<i class="${styles.line}" style='${place(lineBox)};clip-path:${linePath(lineBox, 0.5 * fs, line, until - left)}'></i>`;
         const drawing = `<i class="${styles.box}" style="${box}"></i>${fill}`;
         backs.forEach((b, i) => {
           const html = i === now.line ? drawing : "";
           if (drawn[i] !== html) b.innerHTML = drawn[i] = html;
         });
-        return { x: x + size * 0.62, y: (me.top + me.bottom) / 2 + mid, s: size };
+        const since = (words.find((i) => slides[slide]?.contains(i.w))?.from ?? 0) / sum;
+        return { x: x + size * 0.62 * zoom, y: (me.top + me.bottom) / 2 + mid * zoom, s: size * zoom, word: k, slide, since };
       };
     };
 
@@ -150,12 +169,54 @@ export function LandingMotion() {
     };
     const follow1 = follow(part("script"));
     const follow2 = follow(part("script2"));
-    // Five sentences take about 32 seconds, so the clocks run with the words.
+    // As beside the app's 일시정지: the star moves with every word, and the word tells the pace.
+    const pace = part("pace");
+    const paceWord = pace.querySelector("span")!;
+    const bars = [...pace.querySelectorAll("line")];
+    const shapeBars = (lengths: number[]) =>
+      bars.forEach((b, i) => {
+        b.style.strokeDasharray = `${lengths[i]} 300`;
+      });
+    let heard = -1;
+    let quiet = 0;
+    const tell = (word: number, slideNo: number) => {
+      if (word === heard) return;
+      if (heard >= 0) {
+        shapeBars(HEARD_BARS[word % HEARD_BARS.length]);
+        window.clearTimeout(quiet);
+        quiet = window.setTimeout(() => shapeBars(REST_BARS), 700);
+      }
+      heard = word;
+      // The second slide is said too fast, so that the page shows what happens then.
+      const look = slideNo === 1 ? "fast" : "good";
+      pace.className = `${paceStyles.badge} ${paceStyles[look]}`;
+      paceWord.textContent = word < 3 ? "듣고\u00a0있어요" : look === "fast" ? "빨라요" : "적당해요";
+    };
+    const laptop = part("laptop");
+    const readTitle = part("readTitle");
+    /** Where the laptop goes when the page moves up to its screen, so that the script can be read. */
+    let close = { x: 0, y: 0, k: 1};
+    const approach = (u: number) => {
+      const e = close.k > 1 ? ease(u) : 0;
+      // Evenly in the eye: growing by the same share each step.
+      const k = close.k ** e;
+      const f = e && (k - 1) / (close.k - 1);
+      laptop.style.transform = e ? `translateX(-50%) translate(${close.x * f}px, ${close.y * f}px) scale(${k})` : "";
+      readTitle.style.opacity = e ? String(clamp(1 - u * 2.5)) : "";
+    };
+    const shown = part("shown");
+    const count = part("count");
+    // Four sentences take about 22 seconds, so the clocks run with the words.
     const read1 = (said: number) => {
-      const sec = Math.floor(said * 32);
-      clock(total, 227 + sec);
-      clock(slide, sec);
-      return follow1(said);
+      const at = follow1(said);
+      clock(total, Math.floor(said * 22));
+      clock(slide, Math.floor((said - at.since) * 22));
+      tell(at.word, at.slide);
+      if (shown.dataset.slide !== String(at.slide)) {
+        shown.dataset.slide = String(at.slide);
+        count.textContent = String(at.slide + 1);
+      }
+      return at;
     };
 
     let W = 0;
@@ -174,6 +235,26 @@ export function LandingMotion() {
         return { t: r.top + window.scrollY, L: r.height - H };
       };
       scenes = { a: box("read"), b: box("result"), c: box("stage") };
+      approach(0);
+      close = { x: 0, y: 0, k: 1 };
+      const glass = laptop.firstElementChild as HTMLElement;
+      const desk = glass.firstElementChild as HTMLElement;
+      desk.style.setProperty("--shrink", String(glass.clientWidth / desk.offsetWidth));
+      if (calm || W <= 600) return;
+      const whole = laptop.getBoundingClientRect();
+      const screen = glass.getBoundingClientRect();
+      const pinTop = laptop.closest(`.${styles.stick}`)!.getBoundingClientRect().top;
+      const gap = 24;
+      // About two thirds of the window's width, more on a small one (SEEUN: it needn't fill the window).
+      const width = Math.min(W - 2 * gap, Math.max(W * 0.68, 960));
+      const k = Math.max(1, Math.min(width / screen.width, (H * 0.82) / screen.height));
+      const top = (H - screen.height * k) / 2;
+      const middle = { x: whole.left + whole.width / 2, y: whole.top + whole.height / 2 };
+      close = {
+        x: W / 2 - (middle.x + (screen.left + screen.width / 2 - middle.x) * k),
+        y: top + pinTop - (middle.y + (screen.top - middle.y) * k),
+        k,
+      };
     };
     const center = (el: HTMLElement): Spot => {
       const r = el.getBoundingClientRect();
@@ -204,8 +285,10 @@ export function LandingMotion() {
     const frame = () => {
       const { a, b, c } = scenes;
       const seg = (p: number, q: number) => clamp((s - p) / (q - p));
-      const a1 = a.t + a.L * 0.04;
-      const a2 = a.t + a.L * 0.86;
+      const a1 = a.t + a.L * 0.03;
+      // Once the star has landed the page moves up to the screen, and back again when all is said.
+      const a0 = a.t + a.L * 0.15;
+      const a2 = a.t + a.L * 0.87;
       const b1 = b.t + b.L * 0.06;
       const b2 = b.t + b.L * 0.9;
       const c1 = c.t + c.L * 0.1;
@@ -215,13 +298,16 @@ export function LandingMotion() {
       if (s === drawnAt && s >= a1) return;
       drawnAt = s;
       const near = (q: { t: number; L: number }) => s > q.t - H * 1.2 && s < q.t + q.L + H * 1.2;
-      const said1 = seg(a1, a2);
+      const said1 = seg(a0, a2);
+      if (near(a)) approach(s < a2 ? seg(a1, a0) : 1 - seg(a2, a.t + a.L));
       const said2 = seg(c1, c2);
       const h1 = near(a) ? read1(said1) : { x: 0, y: -999, s: 30 };
       const h2 = near(c) ? follow2(said2) : { x: 0, y: -999, s: 20 };
       stage.classList.toggle(styles.turned, said2 >= 1);
       const u2 = seg(b1, b2);
       rows.forEach((r, i) => r.classList.toggle(styles.waiting, !(s >= b1 - (b1 - a2) * 0.38 && u2 >= STEP[i])));
+      // While the star still stands beside it, the first finding goes into the script.
+      rows[0].classList.toggle(styles.fixed, u2 >= 0.1);
 
       let o: Pose;
       if (s < a1) {
@@ -480,6 +566,7 @@ export function LandingMotion() {
 
     return () => {
       off.abort();
+      window.clearTimeout(quiet);
       seen.disconnect();
       cancelAnimationFrame(raf);
     };

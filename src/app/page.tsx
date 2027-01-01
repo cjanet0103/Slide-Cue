@@ -1,8 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { SYMBOL_PATH } from "@/components/brand/Logo";
 import styles from "@/components/public/Landing.module.css";
 import { LandingMotion } from "@/components/public/LandingMotion";
+import pace from "@/components/editor/PaceBadge.module.css";
+import {
+  ArrowLeftIcon,
+  CalendarIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  EyeIcon,
+  FileIcon,
+  FullscreenIcon,
+  HomeIcon,
+  PauseIcon,
+  PlusIcon,
+  SidebarIcon,
+  StopIcon,
+  UserIcon,
+} from "@/components/ui/Icons";
+import { REST_BARS } from "@/components/brand/starBars";
 import { PublicShell } from "@/components/public/PublicShell";
 import { ONE_SENTENCE, SHORT_INTRO, TAGLINE } from "@/lib/copy";
 
@@ -12,20 +31,31 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-// The app's own example talk.
-const SCRIPT = [
-  "안녕하세요, 이력서 작성 서비스 스크리비의 김민지입니다.",
-  "국내 취업 준비생은 약 40만 명이고, 그중 해외 지원을 준비하는 학생은 해마다 늘고 있습니다.",
-  "하지만 한국식 자기소개서와 해외 이력서는 쓰는 방식이 완전히 다릅니다.",
-  "저희는 경험을 몇 줄 메모하는 것만으로 지원할 직무에 맞는 이력서를 만들어 드립니다.",
-  "지금부터 어떻게 작동하는지 보여드리겠습니다.",
+// A talk about SlideCue, slide by slide as in the app. *bold*, /italic/, _underlined_; ~ is a space inside a mark, + joins what follows it.
+const SLIDES = [
+  {
+    title: "분명히 외웠는데, 왜 하얘질까요?",
+    lines: ["대본을 다시 봐도 *읽던~줄*+을 못 찾습니다.", "/하던~말/+이 끊기면 마음도 급해지죠."],
+  },
+  {
+    title: "말하는 만큼 대본이 따라와요",
+    lines: ["*SlideCue*+는 목소리를 듣고 대본을 따라갑니다.", "청중을 보다가도 _다음~문장_+이 바로 보입니다."],
+  },
+  {
+    title: "고칠 곳만 콕 집어 줘요",
+    lines: [], // the round buttons stand there
+  },
 ];
-const STAGE_SCRIPT = ["첫 문장부터 막힌 적 있으시죠?", "그래서 저희가 준비했습니다."];
+const STAGE_SCRIPT = ["말하는 만큼 대본이 따라옵니다.", "이제 *고칠~곳*+을 함께 볼까요?"];
 
+/** The kinds of talk a deck can have in the app (연구·학회, 강연·행사 and 기타 left out), each with the first line of such a talk. */
 const USES = [
-  { title: "수업 발표", text: "정해진 시간 안에 끝내야 할 때, 어느 슬라이드가 길었는지 찾아요." },
-  { title: "공모전", text: "심사위원을 보면서도 준비한 문장을 놓치지 않아요." },
-  { title: "창업 피칭", text: "연습할수록 입에 붙는 표현으로 대본을 다듬어요." },
+  { photo: "talkClass", title: "수업", line: "3조 발표를 시작하겠습니다.", text: "정해진 시간 안에 끝내야 할 때, 어느 슬라이드가 길었는지 찾아요." },
+  { photo: "talkContest", title: "공모전·대회", line: "저희가 주목한 문제는 이것입니다.", text: "심사위원을 보면서도 준비한 문장을 놓치지 않아요." },
+  { photo: "talkClub", title: "동아리·대외활동", line: "지난 한 학기 활동을 소개할게요.", text: "말할 때 더 자연스러웠던 표현으로 대본을 다듬어요." },
+  { photo: "talkPitch", title: "투자", line: "시장은 이미 움직이고 있습니다.", text: "투자자의 눈으로 본 AI 피드백을 대본에 반영해요." },
+  { photo: "talkWork", title: "업무", line: "이번 분기 성과를 보고드리겠습니다.", text: "보고 전에 너무 빠르게 말한 슬라이드를 확인해요." },
+  { photo: "talkInterview", title: "면접", line: "1분 자기소개를 시작하겠습니다.", text: "준비한 답변에서 빠뜨린 문장을 바로 확인해요." },
 ];
 
 const FAQ = [
@@ -41,19 +71,59 @@ const FAQ = [
   },
 ];
 
+const MARKS: Record<string, string> = { "*": styles.bold, "/": styles.italic, _: styles.underline };
+
 /** Script lines; LandingMotion follows them word by word. Plain text without it. */
 function Lines({ lines }: { lines: string[] }) {
   return lines.map((line) => (
     <p key={line}>
       <i aria-hidden="true" />
-      {line.split(" ").map((word, i) => (
-        <span key={i}>
+      {line.split(" ").map((group, i) => (
+        <Fragment key={i}>
           {i > 0 && " "}
-          <span data-word>{word}</span>
-        </span>
+          <span className={styles.tied}>
+            {group.split("+").map((word) => {
+              const look = MARKS[word[0]];
+              return (
+                <span key={word} data-word className={look}>
+                  {(look ? word.slice(1, -1) : word).replaceAll("~", "\u00a0")}
+                </span>
+              );
+            })}
+          </span>
+        </Fragment>
       ))}
     </p>
   ));
+}
+
+/** The round buttons of a rehearsal and the pace beside them, as a picture; LandingMotion moves the star and the word. */
+function RehearsalButtons() {
+  return (
+    <div className={styles.fab} aria-hidden="true">
+      <p className={`${pace.badge} ${pace.good}`} data-l="pace">
+        <svg width={18} height={18} viewBox="-19 -19 38 38">
+          {REST_BARS.map((length, k) => (
+            <line
+              key={k}
+              x1={6.5}
+              x2={17}
+              pathLength={100}
+              transform={`rotate(${45 * k - 22.5})`}
+              style={{ strokeDasharray: `${length} 300` }}
+            />
+          ))}
+        </svg>
+        <span>적당해요</span>
+      </p>
+      <i className={styles.quiet}>
+        <PauseIcon width={26} height={26} />
+      </i>
+      <i>
+        <StopIcon width={20} height={20} />
+      </i>
+    </div>
+  );
 }
 
 export default function Home() {
@@ -89,23 +159,68 @@ export default function Home() {
         <section className={`${styles.pin} ${styles.read}`} data-l="read">
           <div className={styles.stick}>
             <div className={styles.wrap}>
-              <h2>
-                눈을 뗐다 돌아와도
-                <br />
+              <h2 data-l="readTitle">
+                눈을 뗐다 돌아와도 <br />
                 어디까지 말했는지 보여요
               </h2>
-              <div className={styles.desk}>
+              <div className={styles.laptop} data-l="laptop">
                 <div className={styles.window}>
-                  <div className={styles.bar} aria-hidden="true">
-                    <i className={styles.dot} />
-                    <span>연습 중</span>
-                    <b data-l="total">03:47</b>
-                    <i className={styles.sep} />
-                    <span>슬라이드</span>
-                    <b data-l="slide">00:00</b>
-                  </div>
-                  <div className={styles.script} data-l="script">
-                    <Lines lines={SCRIPT} />
+                  <div className={styles.desk}>
+                    <div className={styles.rail} aria-hidden="true">
+                      <SidebarIcon />
+                      <PlusIcon />
+                      <HomeIcon />
+                      <CalendarIcon />
+                      <UserIcon />
+                    </div>
+                    <div className={styles.app}>
+                      <div className={styles.bar} aria-hidden="true">
+                        <ArrowLeftIcon />
+                        <span className={styles.file}>
+                          <FileIcon />
+                          여러분, 반가워요!
+                        </span>
+                        <div className={styles.clocks}>
+                          <i className={styles.dot} />
+                          <span>연습 중</span>
+                          <b data-l="total">00:00</b>
+                          <span className={styles.target}>/ 01:30</span>
+                          <i className={styles.sep} />
+                          <span>슬라이드</span>
+                          <b className={styles.small} data-l="slide">
+                            00:00
+                          </b>
+                        </div>
+                        <EyeIcon />
+                        <FullscreenIcon />
+                      </div>
+                      <div className={styles.view}>
+                        <div className={styles.viewer} aria-hidden="true">
+                          <i className={styles.arrow}>
+                            <ChevronLeftIcon />
+                          </i>
+                          <div className={styles.shown} data-l="shown" data-slide="0" />
+                          <i className={styles.arrow}>
+                            <ChevronRightIcon />
+                          </i>
+                          <span className={styles.count}>
+                            <b data-l="count">1</b> / 3
+                          </span>
+                        </div>
+                        <div className={styles.script} data-l="script">
+                          {SLIDES.map((s, i) => (
+                            <div key={s.title} className={styles.part} data-part={i < 2 ? "said" : "next"}>
+                              <span className={styles.no}>{String(i + 1).padStart(2, "0")}</span>
+                              <div>
+                                <h3>{s.title}</h3>
+                                <Lines lines={s.lines} />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <RehearsalButtons />
                   </div>
                 </div>
               </div>
@@ -128,28 +243,69 @@ export default function Home() {
                 <li data-row>
                   <i data-slot />
                   <div>
-                    <b>빠뜨렸어요</b>
-                    <span>
-                      저희 서비스는 <mark>지금 무료로</mark> 쓸 수 있습니다.
-                    </span>
+                    <div className={styles.found}>
+                      <b>대본과 달라요</b>
+                      <small>슬라이드 1</small>
+                      <em className={styles.adopt}>
+                        <span>대본에 반영</span>
+                        <span aria-hidden="true">
+                          <CheckIcon />
+                          반영했어요
+                        </span>
+                      </em>
+                    </div>
+                    <p className={styles.written}>
+                      <small>대본</small>
+                      <span className={styles.swap}>
+                        <span>대본을 다시 봐도 읽던 줄을 못 찾습니다.</span>
+                        <span aria-hidden="true">고개를 들었다 다시 보면 읽던 줄을 못 찾습니다.</span>
+                      </span>
+                    </p>
+                    <p>
+                      <small>한 말</small>
+                      <span>
+                        <mark>고개를 들었다 다시 보면</mark> 읽던 줄을 못 찾습니다.
+                      </span>
+                    </p>
                   </div>
                 </li>
                 <li data-row>
                   <i data-slot />
                   <div>
-                    <b>대본과 달라요</b>
-                    <span>
-                      이력서를 <mark>만들어 주는</mark> 서비스를 소개해 드릴게요. 더 자연스러우면 대본에 바로 반영해요.
-                    </span>
+                    <div className={styles.found}>
+                      <b>빠뜨렸어요</b>
+                      <small>슬라이드 2</small>
+                      <em>대본에서 빼기</em>
+                    </div>
+                    <p className={styles.written}>
+                      <small>대본</small>
+                      <span>
+                        <del>청중을 보다가도 다음 문장이 바로 보입니다.</del>
+                      </span>
+                    </p>
+                    <p>
+                      <small>한 말</small>
+                      <span className={styles.unsaid}>이 문장은 말하지 않았어요</span>
+                    </p>
                   </div>
                 </li>
                 <li data-row>
                   <i data-slot />
                   <div>
-                    <b>말이 꼬였어요</b>
-                    <span>
-                      해외 지원을 <mark>준비하는 준비하는</mark> 학생은 해마다 늘고 있습니다.
-                    </span>
+                    <div className={styles.found}>
+                      <b>말이 꼬였어요</b>
+                      <small>슬라이드 3</small>
+                    </div>
+                    <p className={styles.written}>
+                      <small>대본</small>
+                      <span>빠뜨린 문장과 말이 꼬인 곳을 찾아 줍니다.</span>
+                    </p>
+                    <p>
+                      <small>한 말</small>
+                      <span>
+                        <mark>빠뜨린 문장과 빠뜨린 문장과</mark> 말이 꼬인 곳을 찾아 줍니다.
+                      </span>
+                    </p>
                   </div>
                 </li>
               </ul>
@@ -169,19 +325,19 @@ export default function Home() {
                   <div className={styles.slide} aria-hidden="true">
                     <div className={styles.one}>
                       <strong>
-                        이력서, 어디서부터
+                        말하는 만큼
                         <br />
-                        써야 할까요?
+                        대본이 따라와요
                       </strong>
-                      <em>고객 문제</em>
+                      <em>잠깐 눈을 떼도 지금 말할 곳이 바로 보여요</em>
                     </div>
                     <div className={styles.two}>
                       <strong>
-                        메모 몇 줄이면
+                        고칠 곳만
                         <br />
-                        이력서가 돼요
+                        콕 집어 줘요
                       </strong>
-                      <em>해결책</em>
+                      <em>빠뜨린 문장, 꼬인 문장을 한눈에 찾아요</em>
                     </div>
                   </div>
                   <figcaption>프로젝터</figcaption>
@@ -202,14 +358,35 @@ export default function Home() {
         <section className={styles.uses}>
           <div className={styles.wrap}>
             <h2>이런 발표를 앞두고 있다면</h2>
-            <ul>
-              {USES.map((u) => (
-                <li key={u.title}>
-                  <b>{u.title}</b>
-                  <span>{u.text}</span>
-                </li>
+            {/* Plain radio buttons, so the cards open by press and arrow keys without any script */}
+            <div className={styles.talks} role="radiogroup" aria-label="발표 종류">
+              {USES.map((u, i) => (
+                <label key={u.title} className={styles.talk}>
+                  <input type="radio" name="talk" defaultChecked={i === 0} />
+                  <i className={styles[u.photo]} />
+                  <svg className={styles.talkStar} viewBox="-18 -18 36 36" aria-hidden="true">
+                    <path d={SYMBOL_PATH} />
+                  </svg>
+                  <span className={styles.talkName} aria-hidden="true">
+                    {u.title.split("·").map((word) => (
+                      <span key={word}>{word}</span>
+                    ))}
+                  </span>
+                  <span className={styles.talkText}>
+                    <b>{u.title}</b>
+                    <span>{u.text}</span>
+                    {/* its first line, followed as in the app */}
+                    <span className={styles.talkLine} aria-hidden="true">
+                      {u.line}
+                      <i />
+                      <svg viewBox="-18 -18 36 36">
+                        <path d={SYMBOL_PATH} />
+                      </svg>
+                    </span>
+                  </span>
+                </label>
               ))}
-            </ul>
+            </div>
           </div>
         </section>
 
