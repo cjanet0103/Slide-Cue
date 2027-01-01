@@ -159,7 +159,7 @@ export default function Home() {
         <section className={`${styles.pin} ${styles.read}`} data-l="read">
           <div className={styles.stick}>
             <div className={styles.wrap}>
-              <h2 data-l="readTitle">
+              <h2>
                 눈을 뗐다 돌아와도 <br />
                 어디까지 말했는지 보여요
               </h2>

@@ -193,16 +193,10 @@ export function LandingMotion() {
       paceWord.textContent = word < 3 ? "듣고\u00a0있어요" : look === "fast" ? "빨라요" : "적당해요";
     };
     const laptop = part("laptop");
-    const readTitle = part("readTitle");
-    /** Where the laptop goes when the page moves up to its screen, so that the script can be read. */
-    let close = { x: 0, y: 0, k: 1};
-    const approach = (u: number) => {
-      const e = close.k > 1 ? ease(u) : 0;
-      // Evenly in the eye: growing by the same share each step.
-      const k = close.k ** e;
-      const f = e && (k - 1) / (close.k - 1);
-      laptop.style.transform = e ? `translateX(-50%) translate(${close.x * f}px, ${close.y * f}px) scale(${k})` : "";
-      readTitle.style.opacity = e ? String(clamp(1 - u * 2.5)) : "";
+    /** The laptop grows to its full size while the star falls, below its title (SEEUN: no bigger than that). */
+    const grow = (u: number) => {
+      const k = W > 600 ? mix(0.76, 1, ease(u)) : 1;
+      laptop.style.transform = k < 1 ? `translateX(-50%) scale(${k})` : "";
     };
     const shown = part("shown");
     const count = part("count");
@@ -235,26 +229,9 @@ export function LandingMotion() {
         return { t: r.top + window.scrollY, L: r.height - H };
       };
       scenes = { a: box("read"), b: box("result"), c: box("stage") };
-      approach(0);
-      close = { x: 0, y: 0, k: 1 };
       const glass = laptop.firstElementChild as HTMLElement;
       const desk = glass.firstElementChild as HTMLElement;
       desk.style.setProperty("--shrink", String(glass.clientWidth / desk.offsetWidth));
-      if (calm || W <= 600) return;
-      const whole = laptop.getBoundingClientRect();
-      const screen = glass.getBoundingClientRect();
-      const pinTop = laptop.closest(`.${styles.stick}`)!.getBoundingClientRect().top;
-      const gap = 24;
-      // About two thirds of the window's width, more on a small one (SEEUN: it needn't fill the window).
-      const width = Math.min(W - 2 * gap, Math.max(W * 0.68, 960));
-      const k = Math.max(1, Math.min(width / screen.width, (H * 0.82) / screen.height));
-      const top = (H - screen.height * k) / 2;
-      const middle = { x: whole.left + whole.width / 2, y: whole.top + whole.height / 2 };
-      close = {
-        x: W / 2 - (middle.x + (screen.left + screen.width / 2 - middle.x) * k),
-        y: top + pinTop - (middle.y + (screen.top - middle.y) * k),
-        k,
-      };
     };
     const center = (el: HTMLElement): Spot => {
       const r = el.getBoundingClientRect();
@@ -286,8 +263,7 @@ export function LandingMotion() {
       const { a, b, c } = scenes;
       const seg = (p: number, q: number) => clamp((s - p) / (q - p));
       const a1 = a.t + a.L * 0.03;
-      // Once the star has landed the page moves up to the screen, and back again when all is said.
-      const a0 = a.t + a.L * 0.15;
+      const a0 = a.t + a.L * 0.07;
       const a2 = a.t + a.L * 0.87;
       const b1 = b.t + b.L * 0.06;
       const b2 = b.t + b.L * 0.9;
@@ -299,7 +275,7 @@ export function LandingMotion() {
       drawnAt = s;
       const near = (q: { t: number; L: number }) => s > q.t - H * 1.2 && s < q.t + q.L + H * 1.2;
       const said1 = seg(a0, a2);
-      if (near(a)) approach(s < a2 ? seg(a1, a0) : 1 - seg(a2, a.t + a.L));
+      if (near(a)) grow(seg(a.t - H * 0.1, a0));
       const said2 = seg(c1, c2);
       const h1 = near(a) ? read1(said1) : { x: 0, y: -999, s: 30 };
       const h2 = near(c) ? follow2(said2) : { x: 0, y: -999, s: 20 };

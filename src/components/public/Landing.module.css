@@ -208,6 +208,18 @@
 }
 
 /* ---- the script being followed, as in the app ---- */
+.read {
+  --w: min(100vw, 1500px, max(700px, (100vh - 135px) * 1.6)); /* the laptop's picture */
+}
+
+/* Room above the title; grown, the laptop's keyboard runs out of the window (SEEUN, 2027-01-01). Its screen stays whole. */
+@media (min-width: 821px) and (min-aspect-ratio: 1/1) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .read .stick {
+    align-items: flex-start;
+    padding-top: max(17vh, 100vh - 0.56 * var(--w) - 80px);
+  }
+}
+
 .read .wrap {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -223,13 +235,13 @@
    The picture is seen straight from the front, so the screen in it is an exact rectangle and the page can stand in it.
    Rendered with Blender, no maker's logo. Its edges hold only shadow, so they may hang out of the page's margins. */
 .laptop {
-  --w: min(100% + 2 * var(--side), 1300px, max(700px, (100vh - 135px) * 1.6));
   position: relative;
   left: 50%;
   width: var(--w);
   aspect-ratio: 2150 / 1525;
   margin-bottom: calc(-0.07 * var(--w));
   transform: translateX(-50%);
+  transform-origin: 50% 0;
   background: url("./landing/laptop.webp") center / 100% 100% no-repeat;
 }
 
