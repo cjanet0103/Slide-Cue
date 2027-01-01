@@ -26,8 +26,8 @@ it("notices speeding up and calming down within the window", () => {
 });
 
 it("doesn't flicker at the edge", () => {
-  // 330 is the edge itself: just inside or outside, it stays with what it said
-  const on = talk(NO_PACE, 0, 335, 30);
+  // 350 is the edge itself: just inside or outside, it stays with what it said
+  const on = talk(NO_PACE, 0, 355, 30);
   expect([...on.words]).toEqual([null, "good"]);
 });
 

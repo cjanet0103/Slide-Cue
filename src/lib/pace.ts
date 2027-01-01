@@ -3,8 +3,9 @@ import type { Lang } from "./matching";
 /** 듣기 편한 빠르기, a minute, pauses included. */
 const COMFORT = {
   // Syllables. Around students' real talks (5.01 a second; Lee 2022, Korean J. General Education 16(5)) and the
-  // best liked of three speeds (5.49, against 4.39 and 6.59; Chun 2024, Commun. Sci. Disord. 29(2)). The edges are ours.
-  ko: [270, 330],
+  // best liked of three speeds (5.49, against 4.39 and 6.59; Chun 2024, Commun. Sci. Disord. 29(2)), and most of 17 public
+  // talks and lectures (median 311). The edges are ours, chosen by ear.
+  ko: [270, 350],
   // Words: what PowerPoint's Speaker Coach recommends.
   en: [100, 165],
 } as const;

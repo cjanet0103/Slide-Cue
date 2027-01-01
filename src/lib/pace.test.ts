@@ -10,9 +10,10 @@ it("counts numbers the way they are read", () => {
 
 it("stands inside -1…1 only at a pace that is easy to listen to", () => {
   const at = (perMinute: number, seconds = 60) => paceOf((perMinute * seconds) / 60, seconds * 1000, "ko");
-  expect(at(300)).toBeCloseTo(0);
-  for (const easy of [275, 325]) expect(Math.abs(at(easy))).toBeLessThan(1);
-  expect(at(395)).toBeGreaterThan(2);
+  expect(at(310)).toBeCloseTo(0);
+  for (const easy of [275, 345]) expect(Math.abs(at(easy))).toBeLessThan(1);
+  for (const off of [265, 355]) expect(Math.abs(at(off))).toBeGreaterThan(1);
+  expect(at(410)).toBeGreaterThan(2);
   expect(at(220)).toBeLessThan(-2);
   // Three seconds of silence after a five-second line is no plunge.
   expect(paceOf(25, 8000, "ko")).toBeGreaterThan(-3);
