@@ -43,7 +43,7 @@ export function PublicShell({ children, wide = false }: { children: React.ReactN
       <footer className={styles.footer}>
         <div className={`${styles.wrap} ${styles.footerInner}`}>
           <div className={styles.footerName}>
-            <Logo height={22} />
+            <Logo height={17} />
           </div>
           <div className={styles.footerGroups}>
             <section>

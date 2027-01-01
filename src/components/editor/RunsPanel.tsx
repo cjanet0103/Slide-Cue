@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { deleteRun, listRuns, saveRunMemo, type Run } from "@/lib/db";
+import { overallPace, stayedSlides } from "@/lib/results";
 import { formatDuration } from "@/lib/timing";
 import { ChevronRightIcon, MoreIcon, NoteIcon, TrashIcon } from "@/components/ui/Icons";
-import { RunResults } from "./RunResults";
+import { PaceChart } from "./PaceChart";
+import { Sentences, useRunResults } from "./RunResults";
 import menu from "@/components/ui/Menu.module.css";
 import styles from "./RunsPanel.module.css";
 
@@ -26,12 +28,12 @@ const dateFmt = new Intl.DateTimeFormat("ko-KR", {
 });
 
 /**
- * 연습 기록: the current run on top (회차 · date · total, memo and trash icons,
- * results, slide times); the other runs listed below as toggle rows that open in place.
+ * 연습 기록 (SEEUN, 2027-01-02, picked from three drafts because the parts ran into each
+ * other): every part on a white card, the run shown on top and the others listed below;
+ * pressing one of them shows that run instead.
  */
 export function RunsPanel({ projectId, titles, selectedRunId, onSelect, onFocusSlide }: Props) {
   const runs = useLiveQuery(() => listRuns(projectId), [projectId]);
-  const [openRuns, setOpenRuns] = useState<Set<string>>(new Set());
 
   if (!runs) return null;
   if (runs.length === 0) {
@@ -59,33 +61,17 @@ export function RunsPanel({ projectId, titles, selectedRunId, onSelect, onFocusS
     return runs[i + 1] ?? runs[i - 1];
   };
 
-  const toggleRun = (id: string) =>
-    setOpenRuns((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
-
   return (
-    <div className={styles.panel}>
-      {/* The current run: 회차 · date ........ total ⋮ (memo under it) */}
-      <div className={styles.headBlock}>
-        <div className={styles.head}>
-          <div className={styles.headLeft}>
-            <span className={styles.runBadge}>{runLabel(selected)}</span>
-            <span className={styles.headDate}>{dateFmt.format(selected.startedAt)}</span>
-          </div>
-          <div className={styles.headRight}>
-            <span className={styles.headTotalBox}>
-              <span className={styles.colLabel}>{selected.targetSec ? "총 시간 / 목표" : "총 시간"}</span>
-              <span className={styles.headTotal}>
-                {formatDuration(selected.totalMs)}
-                {selected.targetSec ? (
-                  <span className={styles.headTarget}> / {formatDuration(selected.targetSec * 1000)}</span>
-                ) : null}
-              </span>
-            </span>
+    // A new key starts the panel at its top again when another run is chosen.
+    <div key={selected.id} className={styles.panel}>
+      <RunCards
+        run={selected}
+        titles={titles}
+        onFocusSlide={onFocusSlide}
+        head={
+          <>
+            <h2 className={styles.runNo}>{runLabel(selected)}</h2>
+            <span className={styles.date}>{dateFmt.format(selected.startedAt)}</span>
             <RunActions
               run={selected}
               label={runLabel(selected)}
@@ -94,59 +80,131 @@ export function RunsPanel({ projectId, titles, selectedRunId, onSelect, onFocusS
                 if (next) onSelect(next.id);
               }}
             />
-          </div>
-        </div>
-        <MemoLine memo={selected.memo} full />
-      </div>
-
-      <RunResults key={selected.id} run={selected} titles={titles} onFocusSlide={onFocusSlide} />
-
-      {/* The other runs, right below: each row opens its own result in place */}
+          </>
+        }
+      />
       {others.length > 0 && (
-        <section className={styles.others} aria-label="이전 연습 기록">
-          {/* One line: the list's name on the left, the column name over the totals */}
-          <div className={styles.otherHead}>
-            <h3 className={styles.othersTitle}>이전 연습 기록</h3>
-            <span className={styles.colLabel}>총 시간</span>
-            <span className={styles.actionsSpace} aria-hidden="true" />
-          </div>
+        <Card title={selected.id === runs[0].id ? "이전 연습 기록" : "다른 연습 기록"}>
           <ul className={styles.otherList}>
-            {others.map((r) => {
-              const open = openRuns.has(r.id);
-              return (
-                <li key={r.id} className={styles.otherItem}>
-                  <div className={styles.otherRow}>
-                    <button type="button" className={styles.otherToggle} aria-expanded={open} onClick={() => toggleRun(r.id)}>
-                      <span className={`${styles.caret} ${open ? styles.caretOpen : ""}`}>
-                        <ChevronRightIcon width={14} height={14} />
-                      </span>
-                      <span className={styles.otherNo}>{runLabel(r)}</span>
-                      <span className={styles.otherDate}>{dateFmt.format(r.startedAt)}</span>
-                      <span className={styles.otherTotal}>{formatDuration(r.totalMs)}</span>
-                    </button>
-                    <RunActions run={r} label={runLabel(r)} onDeleted={() => {}} />
-                  </div>
-                  <MemoLine memo={r.memo} indent full={open} />
-                  {open && (
-                    <div className={styles.otherDetail}>
-                      <RunResults run={r} titles={titles} onFocusSlide={onFocusSlide} />
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+            {others.map((r) => (
+              <li key={r.id}>
+                <div className={styles.otherRow}>
+                  <button type="button" className={styles.otherOpen} onClick={() => onSelect(r.id)}>
+                    <b>{runLabel(r)}</b>
+                    <span className={styles.date}>{dateFmt.format(r.startedAt)}</span>
+                    <span>{formatDuration(r.totalMs)}</span>
+                    <ChevronRightIcon width={16} height={16} />
+                  </button>
+                  <RunActions run={r} label={runLabel(r)} onDeleted={() => {}} />
+                </div>
+                <MemoLine memo={r.memo} />
+              </li>
+            ))}
           </ul>
-        </section>
+        </Card>
       )}
     </div>
   );
 }
 
+function Card({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <section className={styles.part}>
+      {title && <h3 className={styles.partTitle}>{title}</h3>}
+      {children}
+    </section>
+  );
+}
+
+/** One run: the answers at a glance, then the pace, then the sentences to fix. */
+function RunCards({ run, titles, onFocusSlide, head }: { run: Run; titles: string[]; onFocusSlide: (index: number) => void; head: ReactNode }) {
+  const results = useRunResults(run);
+  const stayed = results ? stayedSlides(results.slides) : [];
+  const pace = results && overallPace(results.slides);
+  const fixes = results?.slides.reduce((n, s) => n + s.findings.length, 0);
+
+  return (
+    <>
+      <Card>
+        <div className={styles.head}>{head}</div>
+        <MemoLine memo={run.memo} full />
+        <dl className={styles.facts}>
+          <div>
+            <dt>{run.targetSec ? "총 시간 / 목표" : "총 시간"}</dt>
+            <dd>
+              {formatDuration(run.totalMs)}
+              {run.targetSec ? <small> / {formatDuration(run.targetSec * 1000)}</small> : null}
+            </dd>
+          </div>
+          {pace !== null && (
+            <div>
+              <dt>말 빠르기</dt>
+              <dd>{paceWord(pace)}</dd>
+            </div>
+          )}
+          {results?.tracked && (
+            <div>
+              <dt>고칠 문장</dt>
+              <dd>{fixes}개</dd>
+            </div>
+          )}
+        </dl>
+      </Card>
+      {results && stayed.length > 1 && (
+        <Card>
+          <PaceChart slides={results.slides} titles={titles} onFocusSlide={onFocusSlide} />
+        </Card>
+      )}
+      {/* One slide alone has no curve: a flat line over a single bar said nothing. */}
+      {stayed.length === 1 && pace !== null && (
+        <Card title="말 빠르기">
+          <PaceGauge pace={pace} />
+        </Card>
+      )}
+      {results?.tracked && (
+        <Card title="고칠 문장">
+          <Sentences
+            slides={results.slides}
+            titles={titles}
+            onFocusSlide={onFocusSlide}
+            projectId={run.projectId}
+            scripts={results.scripts}
+            current={results.current}
+          />
+        </Card>
+      )}
+    </>
+  );
+}
+
+/** ±1 are the edges of 듣기 편한 빠르기, beyond ±3 is 많이 (as in the curve). */
+function paceWord(pace: number): string {
+  if (Math.abs(pace) <= 1) return "듣기 편해요";
+  return `${Math.abs(pace) > 3 ? "많이" : "조금"} ${pace > 0 ? "빨라요" : "느려요"}`;
+}
+
+/** Where a pace lies between slow and fast; the coloured middle is easy to listen to. */
+function PaceGauge({ pace }: { pace: number }) {
+  const at = 50 + (Math.max(-3, Math.min(3, pace)) / 3) * 44;
+  return (
+    <div className={styles.gaugeBox}>
+      <span className={styles.gauge} role="img" aria-label={paceWord(pace)}>
+        <b style={{ left: `${at}%` }} />
+      </span>
+      <p className={styles.gaugeEnds} aria-hidden="true">
+        <span>느림</span>
+        <span>듣기 편한 빠르기</span>
+        <span>빠름</span>
+      </p>
+    </div>
+  );
+}
+
 /** The run's memo, right under its own row: small grey text after a note icon (2 lines in a closed row, all of it otherwise). */
-function MemoLine({ memo, indent, full }: { memo?: string; indent?: boolean; full?: boolean }) {
+function MemoLine({ memo, full }: { memo?: string; full?: boolean }) {
   if (!memo?.trim()) return null;
   return (
-    <p className={`${styles.memoLine} ${indent ? styles.memoIndent : ""}`}>
+    <p className={styles.memoLine}>
       <NoteIcon width={14} height={14} className={styles.memoIcon} />
       <span className={full ? styles.memoFull : styles.memoText}>{memo}</span>
     </p>

@@ -335,3 +335,13 @@ export function runResults(scripts: string[], run: ResultRun): RunResults {
   });
   return { tracked, slides };
 }
+
+/** Slides that were really spoken on, not only passed by. */
+export const stayedSlides = (slides: SlideResult[]) => slides.filter((s) => s.pace !== null || s.ms >= PASSED_BY_MS);
+
+/** The pace of the whole talk: a long slide counts for more than a short one. Null when nothing was heard. */
+export function overallPace(slides: SlideResult[]): number | null {
+  const paced = slides.filter((s) => s.pace !== null);
+  const ms = paced.reduce((n, s) => n + s.ms, 0);
+  return ms > 0 ? paced.reduce((n, s) => n + s.pace! * s.ms, 0) / ms : null;
+}

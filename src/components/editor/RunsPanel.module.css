@@ -1,10 +1,34 @@
+/* White cards on light grey, so the parts can be told apart */
 .panel {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* bottom room so the round 연습 button never covers the last row */
-  padding: var(--spacing-16) var(--spacing-32) 116px;
+  padding: var(--spacing-16) var(--spacing-16) var(--spacing-48);
+  background: var(--color-raised);
+}
+
+.part {
+  flex-shrink: 0;
+  padding: var(--spacing-24);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.partTitle {
+  margin: 0 0 var(--spacing-16);
+  font-size: var(--text-body-m);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* The card's own padding is the space above its first part */
+.part > figure,
+.partTitle + * {
+  margin-top: 0;
 }
 
 .empty {
@@ -24,16 +48,108 @@
   color: var(--ink-muted);
 }
 
-/* ---- Current run: [N회차] date ........ total  memo trash ---- */
+/* ---- The run shown: number, date, ⋮, then the answers at a glance ---- */
 .head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  padding: var(--spacing-16) 0 var(--spacing-20);
+  gap: var(--spacing-12);
 }
 
-.headBlock {
+.runNo {
+  margin: 0;
+  font-size: var(--text-heading-xs);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.date {
+  margin-right: auto;
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-16) var(--spacing-20);
+  margin: var(--spacing-20) 0 0;
+}
+
+.facts > div {
+  flex: 1 1 auto;
+}
+
+.facts > div + div {
+  padding-left: var(--spacing-20);
+  border-left: 1px solid var(--hairline);
+}
+
+.facts dt {
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.facts dd {
+  margin: var(--spacing-4) 0 0;
+  font-size: var(--text-heading-xs);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.facts small {
+  font-size: var(--text-caption);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-muted);
+}
+
+/* ---- Pace of a single slide ---- */
+.gaugeBox {
+  padding-top: var(--spacing-4);
+}
+
+.gauge {
+  position: relative;
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--color-raised);
+}
+
+.gauge::before {
+  content: "";
+  position: absolute;
+  inset: 0 35.3%; /* from -1 to 1, see PaceGauge */
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-primary) 32%, var(--color-surface));
+}
+
+.gauge > b {
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 3px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-on-surface);
+  transform: translate(-50%, -50%);
+}
+
+.gaugeEnds {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  margin: var(--spacing-12) 0 0;
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.gaugeEnds > :last-child {
+  text-align: right;
 }
 
 /* A run's memo, under its own row (inside the row's lines, so it can't be
@@ -42,15 +158,11 @@
   display: flex;
   align-items: flex-start;
   gap: var(--spacing-8);
-  margin: -4px 0 0;
-  padding: 0 var(--spacing-40) var(--spacing-16) 0;
+  margin: 0;
+  padding-right: var(--spacing-40);
   font-size: var(--text-caption);
   line-height: 1.5;
   color: var(--ink-muted);
-}
-
-.memoIndent {
-  padding-left: 26px;
 }
 
 .memoIcon {
@@ -66,69 +178,6 @@
   overflow: hidden;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.headLeft,
-.headRight {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-width: 0;
-}
-
-.headRight {
-  gap: var(--space-md);
-}
-
-.runBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--spacing-8) var(--spacing-12);
-  border-radius: var(--radius-sm);
-  background: var(--brand-pill);
-  font-size: var(--text-body-s);
-  font-weight: 700;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.headDate {
-  font-size: var(--text-caption);
-  color: var(--ink-faint);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.headTotalBox {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
-}
-
-/* Small grey column name ("총 시간") above a time */
-.colLabel {
-  font-size: var(--text-caption);
-  font-weight: 500;
-  color: var(--ink-faint);
-  white-space: nowrap;
-}
-
-.headTotal {
-  font-size: var(--text-heading-xs);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--primary);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* As in the top bar: the target small and grey after the time */
-.headTarget {
-  font-size: var(--text-caption);
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--ink-faint);
 }
 
 /* ---- Memo and trash icons (same size, stroke and colour; no fills) ---- */
@@ -235,102 +284,53 @@
   color: var(--color-error-line);
 }
 
-.caret {
-  display: inline-flex;
-  color: var(--ink-faint);
-  transition: transform 150ms ease;
-}
-
-.caretOpen {
-  transform: rotate(90deg);
-}
-
-/* ---- The other runs, listed under the current one (toggle rows) ---- */
-.others {
-  margin-top: var(--spacing-48);
-}
-
-.otherHead {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-xs);
-  margin-bottom: var(--spacing-12);
-}
-
-/* same width as the ⋮ button, so 총 시간 sits over the totals */
-.actionsSpace {
-  flex-shrink: 0;
-  width: 30px;
-}
-
-.othersTitle {
-  flex: 1;
-  margin: 0;
-  font-size: var(--text-caption);
-  font-weight: 600;
-  color: var(--ink-faint);
-}
-
+/* ---- The other runs: pressing one shows it above ---- */
 .otherList {
   list-style: none;
-  margin: 0;
+  margin: 0 0 calc(-1 * var(--spacing-8));
   padding: 0;
-  border-top: 1px solid var(--hairline);
 }
 
-.otherItem {
-  border-bottom: 1px solid var(--hairline);
+.otherList .memoLine {
+  padding-bottom: var(--spacing-8);
 }
 
 .otherRow {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--spacing-4);
 }
 
-.otherToggle {
+.otherOpen {
   flex: 1;
   min-width: 0;
-  display: grid;
-  grid-template-columns: 18px 64px 1fr auto;
+  display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  padding: var(--spacing-16) 0;
+  gap: var(--spacing-12);
+  height: 44px;
+  margin-left: calc(-1 * var(--spacing-12));
+  padding: 0 var(--spacing-12);
   border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
+  font: inherit;
+  font-size: var(--text-body-m);
   text-align: left;
-  font-variant-numeric: tabular-nums;
+  color: var(--ink);
   cursor: pointer;
 }
 
-.otherNo {
-  font-size: var(--text-caption);
-  font-weight: 700;
-  color: var(--ink);
+.otherOpen:hover {
+  background: var(--color-raised);
 }
 
-.otherToggle:hover .otherNo {
-  color: var(--primary);
-}
-
-.otherDate {
-  font-size: var(--text-caption);
-  color: var(--ink-faint);
-}
-
-.otherTotal {
-  font-size: var(--text-caption);
+.otherOpen b {
   font-weight: 600;
-  color: var(--primary);
 }
 
-.otherDetail {
-  padding: 0 0 var(--spacing-16) 26px;
-}
-
-/* ---- tones ---- */
-.muted {
-  color: var(--ink-faint);
+.otherOpen svg {
+  flex-shrink: 0;
+  color: var(--ink-muted);
 }
 
 .memoFull {

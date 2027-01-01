@@ -663,6 +663,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
       <div
         ref={splitRef}
         className={`${styles.split} ${scriptsClosed ? styles.splitClosed : ""}`}
+        data-runs={mode === "runs" || undefined}
         style={
           {
             "--slides-share": `${(splitRatio * 100).toFixed(2)}%`,

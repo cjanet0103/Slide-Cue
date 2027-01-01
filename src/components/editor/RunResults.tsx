@@ -6,7 +6,7 @@ import { adoptSpokenSentence, db, dropSentence, putSentenceBack, type DroppedSen
 import { runResults, type Finding, type Part, type SlideResult } from "@/lib/results";
 import { splitScript } from "@/lib/scriptSegments";
 import { CheckIcon, CloseIcon, PencilIcon, ScriptIcon, SpeechIcon } from "@/components/ui/Icons";
-import { PaceChart, SlideName } from "./PaceChart";
+import { SlideName } from "./PaceChart";
 import styles from "./RunResults.module.css";
 
 /** 전체 in slide order, then by kind; a sentence that only grew is also one that differs from the script. */
@@ -18,39 +18,14 @@ const GROUPS: { label: string; kinds: Finding["kind"][] }[] = [
 ];
 const tagOf = (kind: Finding["kind"]) => GROUPS.slice(1).find((g) => g.kinds.includes(kind))!.label;
 
-interface Props {
-  run: Run;
-  titles: string[];
-  onFocusSlide: (index: number) => void;
-}
-
-/**
- * 연습 결과 (PRD 4단계, T14): the pace of the talk as one curve, then the sentences
- * worth fixing, all in slide order or one kind at a time.
- */
-export function RunResults({ run, titles, onFocusSlide }: Props) {
+/** One run, told from the script it was rehearsed with. Null while that loads. */
+export function useRunResults(run: Run) {
   const used = useLiveQuery(() => db.scriptVersions.get(run.scriptVersionId), [run.scriptVersionId]);
   const project = useLiveQuery(() => db.projects.get(run.projectId), [run.projectId]);
   const currentId = project?.currentScriptVersionId;
   const current = useLiveQuery(() => (currentId ? db.scriptVersions.get(currentId) : undefined), [currentId]);
   const results = useMemo(() => used && runResults(used.slides, run), [used, run]);
-  if (!results) return null;
-
-  return (
-    <section aria-label="연습 결과">
-      <PaceChart slides={results.slides} titles={titles} onFocusSlide={onFocusSlide} />
-      {results.tracked && (
-        <Sentences
-          slides={results.slides}
-          titles={titles}
-          onFocusSlide={onFocusSlide}
-          projectId={run.projectId}
-          scripts={used?.slides ?? []}
-          current={current?.slides}
-        />
-      )}
-    </section>
-  );
+  return results && used ? { ...results, scripts: used.slides, current: current?.slides } : null;
 }
 
 interface SentencesProps {
@@ -64,7 +39,8 @@ interface SentencesProps {
   current: string[] | undefined;
 }
 
-function Sentences({ slides, titles, onFocusSlide, projectId, scripts, current }: SentencesProps) {
+/** The sentences worth fixing (PRD 4단계, T14), all in slide order or one kind at a time. */
+export function Sentences({ slides, titles, onFocusSlide, projectId, scripts, current }: SentencesProps) {
   const [open, setOpen] = useState(0);
   const groups = GROUPS.map((g) => {
     const found = slides.map((s) => ({ slide: s.slide, findings: s.findings.filter((f) => g.kinds.includes(f.kind)) })).filter((s) => s.findings.length > 0);

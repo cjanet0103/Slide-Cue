@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compareSpoken } from "./refine";
-import { runResults } from "./results";
+import { overallPace, runResults, stayedSlides, type SlideResult } from "./results";
 
 const slides = [
   "안녕하세요. 저희는 캠퍼스에서 텀블러를 빌려주는 서비스를 만들고 있습니다. 지금부터 소개하겠습니다.",
@@ -150,5 +150,18 @@ describe("results: pace", () => {
   });
   it("is not told where nothing was heard or the slide was only passed by", () => {
     expect(paces([20_000, 2_000, 40_000], { transcripts: [{ slide: 0, text: deck[0] }] }).slice(1)).toEqual([null, null]);
+  });
+});
+
+describe("results: the whole talk at a glance", () => {
+  const slide = (n: number, ms: number, pace: number | null): SlideResult => ({ slide: n, ms, pace, silent: false, findings: [] });
+
+  it("lets a long slide count for more than a short one", () => {
+    expect(overallPace([slide(0, 30_000, 0), slide(1, 10_000, 4)])).toBe(1);
+  });
+
+  it("knows no pace when nothing was heard, and leaves out slides only passed by", () => {
+    expect(overallPace([slide(0, 20_000, null)])).toBeNull();
+    expect(stayedSlides([slide(0, 20_000, null), slide(1, 800, null)]).map((s) => s.slide)).toEqual([0]);
   });
 });

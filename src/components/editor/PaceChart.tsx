@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { smoothPath } from "@/lib/curve";
-import { PASSED_BY_MS, type SlideResult } from "@/lib/results";
+import { stayedSlides, type SlideResult } from "@/lib/results";
 import { formatDuration } from "@/lib/timing";
 import { slideLabel } from "@/hooks/useSlideTitles";
 import styles from "./PaceChart.module.css";
@@ -45,7 +45,7 @@ export function PaceChart({ slides, titles, onFocusSlide }: Props) {
       </ul>
     );
 
-  const stayed = slides.filter((s) => s.pace !== null || s.ms >= PASSED_BY_MS);
+  const stayed = stayedSlides(slides);
   const longest = Math.max(...stayed.map((s) => s.ms));
   const step = 100 / stayed.length;
   const points = stayed.map((s, i) => ({ s, x: (i + 0.5) * step, y: heightOf(paceAt(stayed, i)), bar: s.ms / longest }));

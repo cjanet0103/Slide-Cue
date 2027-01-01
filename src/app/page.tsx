@@ -9,9 +9,6 @@ import {
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  EyeIcon,
-  FileIcon,
-  FullscreenIcon,
   HomeIcon,
   PauseIcon,
   PlusIcon,
@@ -165,11 +162,6 @@ export default function Home() {
                     </div>
                     <div className={styles.app}>
                       <div className={styles.bar} aria-hidden="true">
-                        <ChevronLeftIcon />
-                        <span className={styles.file}>
-                          <FileIcon />
-                          여러분, 반가워요!
-                        </span>
                         <div className={styles.clocks}>
                           <i className={styles.dot} />
                           <span>연습 중</span>
@@ -181,8 +173,6 @@ export default function Home() {
                             00:00
                           </b>
                         </div>
-                        <EyeIcon />
-                        <FullscreenIcon />
                       </div>
                       <div className={styles.view}>
                         <div className={styles.viewer} aria-hidden="true">
@@ -325,7 +315,7 @@ export default function Home() {
             <h2>
               발표가 다가오기 전에
               <br />
-              소리 내어 연습해 볼까요
+              소리 내어 연습해 볼까요?
             </h2>
             <Link href={START_PATH} className={styles.button}>
               내 자료로 연습하기
