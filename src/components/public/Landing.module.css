@@ -47,6 +47,16 @@
   padding: 0 var(--side);
 }
 
+/* From the results down, wide margins: filling the window felt too tight (SEEUN, 2027-01-01) */
+.result .wrap,
+.stage .wrap,
+.uses .wrap,
+.faq .wrap,
+.end .wrap {
+  --side: clamp(20px, max(5vw, 26vw - 172px), 260px);
+  max-width: calc(1000px + 2 * var(--side));
+}
+
 .lead {
   max-width: 30em;
   font-size: clamp(15px, 1.1vw, 16px);
@@ -821,13 +831,13 @@
 }
 
 .slide strong {
-  font-size: clamp(28px, 3.5vw, 56px);
+  font-size: clamp(26px, 2.9vw, 44px);
   line-height: 1.2;
   letter-spacing: -0.03em;
 }
 
 .slide em {
-  font-size: clamp(14px, 1.25vw, 20px);
+  font-size: clamp(13px, 1.05vw, 16px);
   font-style: normal;
   color: var(--gray-600);
 }
@@ -852,7 +862,7 @@
 }
 
 .note .script {
-  font-size: clamp(18px, 1.65vw, 26px);
+  font-size: clamp(16px, 1.35vw, 20px);
   line-height: 2.1;
 }
 
@@ -882,8 +892,9 @@
   container-type: inline-size;
 }
 
-.uses h2 {
-  font-size: clamp(28px, 3vw, 46px);
+.uses h2,
+.faq h2 {
+  font-size: clamp(22px, 2vw, 30px);
 }
 
 /* One photo open, the others narrow until they are chosen (SEEUN, 2027-01-01). Ours are the star and the line that
@@ -1000,11 +1011,11 @@
 
 .talkName {
   position: absolute;
-  bottom: 28px;
+  bottom: 26px;
   left: 50%;
   display: grid;
   gap: 0.35em;
-  font-size: clamp(15px, 1.2vw, 18px);
+  font-size: clamp(13px, 1vw, 15px);
   font-weight: 700;
   line-height: 1.2;
   transform: translateX(-50%);
@@ -1023,7 +1034,7 @@
   bottom: 0;
   left: 0;
   display: grid;
-  gap: 10px;
+  gap: 7px;
   width: var(--open);
   padding: 140px clamp(24px, 3vw, 40px) clamp(24px, 3vw, 38px);
   background: linear-gradient(transparent, rgb(0 0 0 / 58%) 46%, rgb(0 0 0 / 88%));
@@ -1042,13 +1053,13 @@
 }
 
 .talkText b {
-  font-size: clamp(28px, 3.2vw, 46px);
+  font-size: clamp(20px, 1.7vw, 26px);
   line-height: 1.15;
   letter-spacing: -0.035em;
 }
 
 .talkText > span {
-  font-size: clamp(15px, 1.2vw, 18px);
+  font-size: clamp(13px, 1vw, 15px);
   line-height: 1.5;
   word-break: keep-all;
 }
@@ -1058,10 +1069,10 @@
   position: relative;
   justify-self: start;
   margin-top: 8px;
-  padding: 9px 16px 12px;
+  padding: 7px 13px 9px;
   border-radius: 10px;
   background: rgb(255 255 255 / 16%);
-  font-size: clamp(15px, 1.25vw, 18px);
+  font-size: clamp(13px, 1vw, 15px);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -1070,7 +1081,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 10px;
-  clip-path: path("M0 0A10 10 0 0 0 10 10H2000V6H10A10 6 0 0 1 0 0Z"); /* as linePath.ts draws it */
+  clip-path: path("M0 0A10 10 0 0 0 10 10H2000V7H10A10 7 0 0 1 0 0Z"); /* as linePath.ts draws it */
 }
 
 .talkLine i::before {
@@ -1082,10 +1093,10 @@
 
 .talkLine svg {
   position: absolute;
-  bottom: -7px;
-  left: -9px;
-  width: 18px;
-  height: 18px;
+  bottom: -6px;
+  left: -8px;
+  width: 15px;
+  height: 15px;
   fill: var(--color-primary);
 }
 
@@ -1152,8 +1163,13 @@
     left: 20px;
     display: flex;
     gap: 0;
-    font-size: 16px;
+    font-size: 15px;
     transform: translateY(50%);
+  }
+
+  .talkText > span,
+  .talkText > .talkLine {
+    font-size: 14px;
   }
 
   .talkName span {

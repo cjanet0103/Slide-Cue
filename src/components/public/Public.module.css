@@ -46,6 +46,12 @@
   padding-right: var(--side);
 }
 
+/* level with the wide margins of the landing page's lower half */
+.wide .footerInner {
+  --side: clamp(20px, max(5vw, 26vw - 172px), 260px);
+  max-width: calc(1000px + 2 * var(--side));
+}
+
 .wide .header {
   position: relative;
 }
