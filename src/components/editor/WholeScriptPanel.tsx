@@ -144,7 +144,7 @@ export function WholeScriptPanel(props: Props) {
           </>
         ) : (
           <Button variant="ghost" onClick={() => change({ slides: slides.map(() => ""), byHand: true })}>
-            슬라이드마다 직접 쓰기
+            슬라이드마다 대본 직접 넣기
           </Button>
         )}
       </footer>

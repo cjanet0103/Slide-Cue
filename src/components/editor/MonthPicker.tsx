@@ -10,7 +10,7 @@ const GAP = 6;
 /** Room the calendar needs under its button; with less, it opens above. */
 const HEIGHT = 376;
 
-/** The days of this month at once, arrows for the others; a month without a day will do. "" = not chosen. */
+/** The days of this month at once, arrows for the others. "" = not chosen; older talks may have a month without a day. */
 export function MonthPicker({ value, onChange }: { value: Month | ""; onChange: (month: Month | "") => void }) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -95,9 +95,11 @@ export function MonthPicker({ value, onChange }: { value: Month | ""; onChange: 
               ),
             )}
         </div>
-        <button type="button" className={styles.clear} onClick={() => pick(value ? "" : month)}>
-          {value ? "선택 지우기" : "날짜는 아직 몰라요"}
-        </button>
+        {value && (
+          <button type="button" className={styles.clear} onClick={() => pick("")}>
+            선택 지우기
+          </button>
+        )}
       </div>
     </div>
   );

@@ -3,7 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { unsupportedReason } from "@/lib/speech";
 import { Button } from "@/components/ui/Button";
-import { ArrowDownIcon, ArrowUpIcon, CloseIcon } from "@/components/ui/Icons";
+import { ArrowDownIcon, CloseIcon } from "@/components/ui/Icons";
 import { STYLE_BUTTONS } from "./StyleToolbar";
 import toolbar from "./StyleToolbar.module.css";
 import { TrackedScript } from "./TrackedScript";
@@ -21,7 +21,7 @@ const TITLES: Record<HowToStep, string> = {
   script: "말하는 만큼 대본이 따라와요",
   edit: "두 번 클릭해서 대본을 고쳐요",
   runs: "연습 기록에서 고칠 곳을 확인해요",
-  move: "화살표로 문장을 옮겨요",
+  move: "문장을 한꺼번에 옮겨요",
   ai: "AI에게 대본 피드백을 받아요",
   found: "상황과 청중에 맞춘 피드백이에요",
 };
@@ -153,7 +153,7 @@ export function HowTo({ steps, find, onStep, onClose }: Props) {
             <>
               <Moving />
               <p className={styles.text}>
-                {ipad ? "문장을 누르면" : "문장에 마우스를 올리면"} 화살표가 나와요. 잘못 나뉜 문장을 이전이나 다음 슬라이드로 옮길 수 있어요.
+                ↑를 누르면 <b>그 문장까지</b> 이전 슬라이드로, ↓를 누르면 <b>그 문장부터</b> 다음 슬라이드로 모두 옮겨가요.
               </p>
             </>
           )}
@@ -221,7 +221,7 @@ function Following() {
   );
 }
 
-/** A sentence going over to the next slide and back. */
+/** ↓ takes the sentence and all below it to the next slide. */
 function Moving() {
   return (
     <div className={styles.moving} aria-hidden="true">
@@ -229,11 +229,12 @@ function Moving() {
         <div key={n} className={styles.slide}>
           <span>{n}</span>
           <i />
+          {n === 1 && <i />}
         </div>
       ))}
       <b className={styles.moved}>
-        <ArrowUpIcon width={14} height={14} />
         <ArrowDownIcon width={14} height={14} />
+        <i />
         <i />
       </b>
     </div>

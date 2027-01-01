@@ -105,9 +105,13 @@
   padding: 0 12px 0 33px;
 }
 
-/* Two slides, one under the other; the dark line is the sentence that changes over */
+.text b {
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+/* Two slides, one under the other; the coloured lines are the sentences that change over */
 .moving {
-  --row: 52px;
   position: relative;
   display: grid;
   gap: var(--spacing-8);
@@ -115,11 +119,9 @@
 }
 
 .slide {
+  position: relative;
   box-sizing: border-box;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--spacing-12);
-  height: var(--row);
+  height: 84px;
   padding: var(--spacing-12);
   border-radius: var(--radius-sm);
   background: var(--color-raised);
@@ -128,45 +130,67 @@
   color: var(--color-secondary);
 }
 
+.slide:nth-child(2) {
+  height: 66px;
+}
+
 .slide i,
 .moved i {
+  position: absolute;
+  left: 56px;
   height: 6px;
   border-radius: 3px;
 }
 
 .slide i {
-  width: 50%;
-  margin-left: 32px;
-  margin-top: 2px;
+  top: 14px;
+  width: 62%;
   background: var(--color-outline);
 }
 
+.slide i + i {
+  top: 32px;
+  width: 48%;
+}
+
+/* Below the place the two sentences come to */
 .slide:nth-child(2) i {
-  margin-top: 20px;
+  top: 50px;
+  width: 54%;
 }
 
 .moved {
   position: absolute;
-  top: 28px;
-  left: 26px;
-  right: var(--spacing-24);
-  display: flex;
-  align-items: center;
-  height: 14px;
+  inset: 50px 0 auto;
+  height: 24px;
   animation: moved 4s cubic-bezier(0.45, 0, 0.3, 1) infinite;
 }
 
+.moved svg {
+  position: absolute;
+  top: -4px;
+  left: 32px;
+}
+
 .moved i {
-  flex: 1;
-  margin-left: 10px;
+  top: 0;
+  width: 66%;
   background: var(--color-primary);
 }
 
-/* From the end of the first slide to the start of the second */
+.moved i + i {
+  top: 18px;
+  width: 52%;
+}
+
+/* From the end of the first slide to the start of the second. It fades before starting over: going back up would
+   look like what ↑ does. */
 @keyframes moved {
-  0%, 18% { transform: none; }
-  42%, 78% { transform: translateY(43px); }
-  100% { transform: none; }
+  0%, 20% { transform: none; opacity: 1; }
+  45%, 82% { transform: translateY(56px); opacity: 1; }
+  90% { transform: translateY(56px); opacity: 0; }
+  90.1% { transform: none; opacity: 0; }
+  100% { transform: none; opacity: 1; }
 }
 
 /* A script line in small, edited as in ScriptField */
