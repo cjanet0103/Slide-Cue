@@ -689,9 +689,9 @@
 .footerInner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 64px 48px;
-  padding-top: 72px;
-  padding-bottom: 36px;
+  gap: 36px 48px;
+  padding-top: 44px;
+  padding-bottom: 22px;
 }
 
 .footerName {
@@ -708,11 +708,11 @@
   display: grid;
   align-content: start;
   justify-items: start;
-  gap: 4px;
+  gap: 0;
 }
 
 .footerGroups h2 {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
@@ -746,7 +746,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 24px;
-  padding-top: 24px;
+  padding-top: 16px;
   border-top: 1px solid var(--gray-200);
   font-size: 13px;
 }
@@ -758,8 +758,8 @@
 @media (max-width: 760px) {
   .footerInner {
     grid-template-columns: minmax(0, 1fr);
-    gap: 44px;
-    padding-top: 56px;
+    gap: 32px;
+    padding-top: 40px;
   }
 }
 
