@@ -48,7 +48,7 @@ import { WholeScriptPanel } from "./WholeScriptPanel";
 import { PaneDivider } from "./PaneDivider";
 import { StartRehearsalButton, type StartOptions } from "./StartRehearsalButton";
 import { RunsPanel } from "./RunsPanel";
-import { DECK_STEPS, DRAFT_STEPS, HowTo, type HowToStep } from "./HowTo";
+import { DECK_STEPS, DRAFT_STEPS, FOUND_STEPS, HowTo, type HowToStep } from "./HowTo";
 import { ProjectInfoDialog } from "./ProjectInfoDialog";
 import { TimeSettingsDialog } from "./TimeSettingsDialog";
 import styles from "./Workspace.module.css";
@@ -458,19 +458,20 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   // On the divided draft it shows what is only there, the arrows and the AI button: by itself the first
   // time a script was divided, never while someone writes slide by slide.
   const draftHowTo = pasteView && !!project.scriptDraft?.slides.some((s) => s.trim());
-  const howToSteps = (draftHowTo ? DRAFT_STEPS : DECK_STEPS).filter((s) => s !== "ai" || (FEEDBACK_READY && !(draftHowTo && project.feedback)));
+  const howToSteps = (!draftHowTo ? DECK_STEPS : project.feedback ? FOUND_STEPS : DRAFT_STEPS).filter((s) => s !== "ai" || FEEDBACK_READY);
   const showHowTo =
     (settled || draftHowTo) &&
     !rehearsing &&
     editing === null &&
     !editingInfo &&
     !editingTime &&
-    (howTo ?? (!!doc && titlesReady && mode === "slides" && (draftHowTo ? !howToDraftSeen && !project.scriptDraft?.byHand : !howToSeen)));
+    (howTo ?? (!!doc && titlesReady && mode === "slides" && (draftHowTo ? !howToDraftSeen && !project.feedback && !project.scriptDraft?.byHand : !howToSeen)));
   const howToStep = (step: HowToStep) => {
     setHowTo(true);
     setHowToAt(step);
     if (scriptsClosed) toggleScripts();
     setMode(step === "runs" ? "runs" : "slides");
+    if (step === "found") scriptCol.current?.querySelector("[data-script-scroll]")?.scrollTo({ top: 0 });
   };
   const closeHowTo = () => {
     if (draftHowTo) writeHowToDraftSeen();
@@ -484,6 +485,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     if (step === "script") return cardRefs.current[current];
     if (step === "edit") return cardRefs.current[current]?.querySelector("[data-script-text]");
     if (step === "move") return scriptScroll.current?.querySelector("[data-arrows]")?.closest("li") ?? scriptCol.current;
+    if (step === "found") return scriptCol.current?.querySelector("[data-fitted]");
     if (step === "ai") return barSlot?.querySelector('[aria-label="AI 피드백 받기"]') ?? barSlot ?? scriptCol.current;
     return runCount > 0 ? scriptCol.current : scriptCol.current?.querySelector('[role="tablist"]');
   };
@@ -752,7 +754,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                   scrollRef={scriptScroll}
                   cardRefs={cardRefs}
                   barSlot={barSlot}
-                  showArrows={showHowTo && (howToAt ?? "move") === "move"}
+                  showArrows={showHowTo && (howToAt ?? howToSteps[0]) === "move"}
                   pasted={pasted}
                   onPastedChange={setTypedScript}
                   onConfirm={(confirmed) => {

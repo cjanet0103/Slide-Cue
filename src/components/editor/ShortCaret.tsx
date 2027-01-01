@@ -4,7 +4,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import styles from "./ShortCaret.module.css";
 
 /** The letters' own height: 22px at 18px, 20px at 16px. */
-const letterHeight = (field: HTMLElement) => Math.round(parseFloat(getComputedStyle(field).fontSize) * 1.22);
+export const letterHeight = (field: HTMLElement) => Math.round(parseFloat(getComputedStyle(field).fontSize) * 1.22);
 
 /**
  * Safari stretches the cursor from the line above down to this one, twice as tall as the

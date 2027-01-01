@@ -1,4 +1,4 @@
-import type { ContextKind } from "./db";
+import { contextLabel, type ContextKind } from "./db";
 import { segmentStarts, splitScript } from "./scriptSegments";
 
 /** AI script feedback (PRD 6단계, §4.6). Slides are counted from 0 here. */
@@ -37,6 +37,16 @@ export interface Feedback {
   /** What was looked at, as it is told to the presenter: 심사 기준 4개, 청중, … */
   looked: string[];
   notes: FeedbackNote[];
+  /** What the talk was when it was asked for; missing in older feedback. */
+  kind?: ContextKind;
+  audience?: string[];
+}
+
+/** Tells the presenter that the feedback fits what they chose; null = they chose nothing. */
+export function fittedTo({ kind, audience = [] }: Pick<Feedback, "kind" | "audience">): string | null {
+  const talk = kind && kind !== "other" ? `${contextLabel(kind)} 발표` : "";
+  if (audience.length) return `${talk && `${talk}를 듣는 `}${audience.join(", ")}에게 맞춰 분석했어요.`;
+  return talk ? `${talk}에 맞춰 분석했어요.` : null;
 }
 
 /** As the AI gives it: slides counted from 1, nothing checked yet. */

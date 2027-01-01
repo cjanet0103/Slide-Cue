@@ -116,22 +116,6 @@ export function DraftReview({
   const applied = value.applied ?? [];
   const notes = placeNotes(slides, feedback?.notes ?? [], applied);
 
-  useLayoutEffect(() => {
-    if (!("highlights" in CSS)) return; // The notes stand level with their sentences anyway.
-    const ranges = notes.flatMap((list, i) => {
-      const field = fields.current[i];
-      if (!field) return [];
-      return list.map(({ start, end }) => {
-        const range = document.createRange();
-        range.setStart(...pointAt(field, start, true));
-        range.setEnd(...pointAt(field, end));
-        return range;
-      });
-    });
-    CSS.highlights.set("feedback-note", new Highlight(...ranges));
-    return () => void CSS.highlights.delete("feedback-note");
-  });
-
   const latest = useRef({ slides, current, onFocusSlide });
   useEffect(() => {
     latest.current = { slides, current, onFocusSlide };
@@ -436,7 +420,7 @@ export function DraftReview({
                 <NotedScript
                   notes={notes[i]}
                   text={text}
-                  pointAt={(at) => (fields.current[i] ? pointAt(fields.current[i], at) : null)}
+                  pointAt={(at, before) => (fields.current[i] ? pointAt(fields.current[i], at, before) : null)}
                   onKeep={(note) => feedback && keep({ ...feedback, notes: feedback.notes.filter((n) => n !== note) })}
                   onApply={(note, wording) => applyNote(i, note, wording)}
                 >
@@ -474,9 +458,6 @@ export function DraftReview({
                               onClick={(e) => move(i, spot.sentence, by, e.detail === 0)}
                             >
                               {by < 0 ? <ArrowUpIcon width={20} height={20} strokeWidth={1.5} /> : <ArrowDownIcon width={20} height={20} strokeWidth={1.5} />}
-                              <span className={styles.to} aria-hidden="true">
-                                {to}
-                              </span>
                             </button>
                           );
                         })}

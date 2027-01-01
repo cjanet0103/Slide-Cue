@@ -296,13 +296,23 @@
 }
 
 .sectionNo {
-  padding-top: 4px;
+  align-self: start;
+  justify-self: start;
+  box-sizing: border-box;
+  /* In em: letters are bigger on an iPad, and a line higher than its box would hang out of it below */
+  min-width: 2.2em;
+  /* Its middle on the middle of the title's letters, which stand a little above the middle of their line;
+     the digits stay in line with the rule above */
+  margin: calc((1.3 * var(--text-script-title) - 1.8em) / 2 - 1px) 0 0 -0.5em;
+  padding: 0.12em 0.5em 0;
+  border-radius: 999px;
+  line-height: 1.68;
+  text-align: center;
   font-size: var(--text-caption);
   font-weight: 600;
   color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.5px;
-  transition: color 150ms ease;
+  transition: color 150ms ease, background-color 150ms ease;
 }
 
 .sectionBody {
@@ -401,7 +411,12 @@
   color: var(--color-secondary);
 }
 
-.sectionActive .sectionNo,
+/* Dark digits on the key colour: as the colour of the digits it is too pale on white (SEEUN, 2027-01-01) */
+.sectionActive .sectionNo {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
 .sectionActive .sectionTitle {
   color: var(--primary);
 }

@@ -288,27 +288,6 @@
   color: var(--color-on-surface);
 }
 
-/* Where the sentence would go, in words: arrows alone weren't understood. Under the arrows in
-   the margin, on two lines, so it covers neither the title nor the script */
-.to {
-  position: absolute;
-  top: calc(100% + var(--spacing-4));
-  right: 13px;
-  display: none;
-  width: min-content;
-  font-size: var(--text-caption);
-  line-height: 1.4;
-  text-align: right;
-  word-break: keep-all;
-  color: var(--color-on-surface);
-  pointer-events: none;
-}
-
-.arrows button:hover .to,
-.arrows button:focus-visible .to {
-  display: block;
-}
-
 /* What one does oneself on the left, what the AI does on the right */
 .top {
   container-type: inline-size;

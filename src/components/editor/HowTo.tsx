@@ -2,18 +2,20 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { unsupportedReason } from "@/lib/speech";
-import { SYMBOL_PATH } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/Button";
 import { ArrowDownIcon, ArrowUpIcon, CloseIcon } from "@/components/ui/Icons";
 import { STYLE_BUTTONS } from "./StyleToolbar";
 import toolbar from "./StyleToolbar.module.css";
+import { TrackedScript } from "./TrackedScript";
 import styles from "./HowTo.module.css";
 
-export type HowToStep = "mic" | "script" | "edit" | "runs" | "move" | "ai";
+export type HowToStep = "mic" | "script" | "edit" | "runs" | "move" | "ai" | "found";
 /** With a confirmed script, in the order it is used. */
 export const DECK_STEPS: HowToStep[] = ["edit", "mic", "script", "runs"];
 /** On the divided draft, when the arrows and the AI button are there for the first time (SEEUN, 2027-01-01). */
 export const DRAFT_STEPS: HowToStep[] = ["move", "ai"];
+/** The same draft once the feedback is there; only from the button. */
+export const FOUND_STEPS: HowToStep[] = ["found", "move"];
 const TITLES: Record<HowToStep, string> = {
   mic: "마이크를 누르고 말해 보세요",
   script: "말하는 만큼 대본이 따라와요",
@@ -21,8 +23,9 @@ const TITLES: Record<HowToStep, string> = {
   runs: "연습 기록에서 고칠 곳을 확인해요",
   move: "화살표로 문장을 옮겨요",
   ai: "AI에게 대본 피드백을 받아요",
+  found: "상황과 청중에 맞춘 피드백이에요",
 };
-const PAD: Record<HowToStep, number> = { mic: 8, script: 12, edit: 12, runs: 0, move: 12, ai: 6 };
+const PAD: Record<HowToStep, number> = { mic: 8, script: 12, edit: 12, runs: 0, move: 12, ai: 6, found: 12 };
 
 const EDGE = 16; // between the bubble and the window's edge, and between it and what it points at
 type Box = { left: number; top: number; width: number; height: number };
@@ -157,7 +160,13 @@ export function HowTo({ steps, find, onStep, onClose }: Props) {
           {name === "ai" && (
             <>
               <Advising />
-              <p className={styles.text}>청중과 심사 기준에 맞춰 고칠 곳을 알려 줘요. 완료를 누르기 전에 받을 수 있어요.</p>
+              <p className={styles.text}>발표 정보에 넣은 상황과 청중, 심사 기준에 맞춰 고칠 곳을 알려 줘요. 완료를 누르기 전에 받을 수 있어요.</p>
+            </>
+          )}
+          {name === "found" && (
+            <>
+              <Advising />
+              <p className={styles.text}>같은 문장도 누가 듣는지에 따라 의견이 달라요. 색칠된 문장 옆의 의견을 보고 대본에 반영해 보세요.</p>
             </>
           )}
           {name === "runs" && (
@@ -186,19 +195,28 @@ export function HowTo({ steps, find, onStep, onClose }: Props) {
   );
 }
 
-/** The followed line in small, moving by itself (a still picture with reduced motion). */
+const FOLLOWED = ["안녕하세요, 발표를 시작할게요.", "먼저 문제부터 볼게요."];
+/** Where each word ends, as the recognizer would tell it. */
+const HEARD = FOLLOWED.flatMap((phrase, at) =>
+  [...phrase.matchAll(/\S+/g)].map((word, i, words) => ({
+    at,
+    end: word.index + word[0].length - 1,
+    last: i === words.length - 1,
+  })),
+);
+
+/** The script being followed, drawn by the app's own TrackedScript, so it always looks as it does in a rehearsal. */
 function Following() {
-  const words = "안녕하세요, 발표를 시작할게요.";
+  const [n, setN] = useState(1);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ms = n < 0 ? 900 : n === HEARD.length - 1 ? 2000 : HEARD[n].last ? 900 : 600;
+    const timer = window.setTimeout(() => setN(n === HEARD.length - 1 ? -1 : n + 1), ms);
+    return () => window.clearTimeout(timer);
+  }, [n]);
   return (
-    <div className={styles.demo} aria-hidden="true">
-      <span className={styles.phrase}>
-        {words}
-        <span className={styles.said}>{words}</span>
-        <span className={styles.line} />
-        <svg className={styles.star} viewBox="-18 -18 36 36" width={16} height={16}>
-          <path d={SYMBOL_PATH} fill="currentColor" />
-        </svg>
-      </span>
+    <div className={styles.followed} aria-hidden="true" inert>
+      <TrackedScript text={FOLLOWED.join("\n")} current={HEARD[n]?.at ?? 0} charIndex={HEARD[n]?.end ?? -1} drawn />
     </div>
   );
 }
@@ -273,14 +291,29 @@ function Editing() {
   );
 }
 
-/** A sentence the AI noted and what it says about it. */
+/** The same sentence gets other advice before other listeners. */
+const ADVISING = [
+  { chosen: ["투자", "투자자"], advice: "몇 명이 겪는지 숫자로 보여 주세요." },
+  { chosen: ["수업", "교수"], advice: "어떤 조사에서 나온 말인지 밝혀 주세요." },
+];
+
+/** A sentence the AI noted and what it says about it, for one talk and then for another. */
 function Advising() {
+  const [at, setAt] = useState(0);
+  const { chosen, advice } = ADVISING[at];
   return (
     <div className={styles.advising} aria-hidden="true">
+      <span key={at} className={styles.chips}>
+        {chosen.map((c) => (
+          <span key={c}>{c}</span>
+        ))}
+      </span>
       <span>
         <span className={styles.noted}>많은 사람이 이 문제를 겪습니다.</span>
       </span>
-      <span className={styles.advice}>몇 명인지 숫자로 말해 보세요.</span>
+      <span className={styles.advice} onAnimationIteration={() => setAt((n) => (n + 1) % ADVISING.length)}>
+        {advice}
+      </span>
     </div>
   );
 }

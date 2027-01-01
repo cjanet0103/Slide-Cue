@@ -3,10 +3,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
-import { fitParticle, nextBlank, type Feedback, type FeedbackNote, type Finding, type PlacedNote } from "@/lib/feedback";
+import { fitParticle, fittedTo, nextBlank, type Feedback, type FeedbackNote, type Finding, type PlacedNote } from "@/lib/feedback";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CheckIcon, CloseIcon, WandIcon } from "@/components/ui/Icons";
+import { letterHeight } from "./ShortCaret";
 import styles from "./Feedback.module.css";
 
 /** Before the script first leaves this device: what goes and what doesn't. Which company it is stands in /privacy. */
@@ -50,13 +51,19 @@ function Findings({ title, list }: { title: string; list: Finding[] }) {
 
 /** On top of the draft: what the script holds of each thing it was looked at for. The rest stands beside the sentences. */
 export function FeedbackSummary({ feedback }: { feedback: Feedback }) {
+  const fitted = fittedTo(feedback);
+  // Named in the line above already.
+  const looked = fitted ? feedback.looked.filter((l) => l !== "청중" && l !== "발표 상황") : feedback.looked;
   return (
     <section className={styles.summary} aria-labelledby="feedback-title">
-      <h2 id="feedback-title">
-        <WandIcon width={22} height={22} />
-        분석 결과
-      </h2>
-      <p className={styles.looked}>{feedback.looked.join(", ")}을 함께 보고 분석했어요.</p>
+      <div data-fitted>
+        <h2 id="feedback-title">
+          <WandIcon width={22} height={22} />
+          분석 결과
+        </h2>
+        {fitted && <p className={styles.fitted}>{fitted}</p>}
+        <p className={styles.looked}>{looked.join(", ")}을 {looked.length > 1 && "함께 "}{fitted ? "봤어요." : "보고 분석했어요."}</p>
+      </div>
       <Findings title={feedback.given ? "심사 기준" : "이런 발표에서 보통 보는 것"} list={feedback.criteria} />
       <Findings title="청중과 발표" list={feedback.talk} />
     </section>
@@ -67,6 +74,8 @@ export function FeedbackSummary({ feedback }: { feedback: Feedback }) {
 const BESIDE_PX = 480;
 /** Sets a sentence and its note apart from the script before and after them. */
 const GAP_PX = 28;
+/** The highlighter reaches this far past the letters, above and below, and to the sides. */
+const MARK_PX = 4;
 
 /**
  * One slide's script with its notes. A sentence and the note in the right margin beside it make
@@ -84,13 +93,14 @@ export function NotedScript({
 }: {
   notes: PlacedNote[];
   text: string;
-  /** Where a place in the text is in the field. */
-  pointAt: (at: number) => [Node, number] | null;
+  /** Where a place in the text is in the field; `before`: at the start of what follows it. */
+  pointAt: (at: number, before?: boolean) => [Node, number] | null;
   onKeep: (note: FeedbackNote) => void;
   onApply: (note: FeedbackNote, wording: string) => void;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const marks = useRef<HTMLDivElement>(null);
   const place = () => {
     const el = box.current;
     const field = el?.querySelector<HTMLElement>("[contenteditable]");
@@ -98,6 +108,7 @@ export function NotedScript({
     const parts = ["hold", "gap", "side", "note", "rest"].map((name) => [...el.querySelectorAll<HTMLElement>(`[data-${name}]`)]);
     const beside = el.clientWidth >= BESIDE_PX;
     el.classList.toggle(styles.beside, beside);
+    marks.current?.replaceChildren();
     if (!notes.length) return;
     /** The last letter's box, up to this place in the text. */
     const letterAt = (at: number) => {
@@ -140,6 +151,41 @@ export function NotedScript({
       if (beside) show(rest, `${above - said}px`);
     });
     el.style.minHeight = "";
+
+    // The highlighter on the sentences, a piece per screen line, just as high as the letters. The
+    // browser's own highlight (CSS.highlights) fills the whole line step in Safari, and the gap above a block.
+    const origin = el.getBoundingClientRect();
+    const height = letterHeight(field);
+    for (const { start, end } of notes) {
+      const rows: { left: number; right: number; bottom: number }[] = [];
+      // Word by word, so the space at the end of a screen line stays bare.
+      for (const word of text.slice(start, end).matchAll(/\S+/g)) {
+        const from = pointAt(start + word.index, true);
+        const to = pointAt(start + word.index + word[0].length);
+        if (!from || !to) continue;
+        const range = document.createRange();
+        range.setStart(...from);
+        range.setEnd(...to);
+        for (const { left, right, bottom } of range.getClientRects()) {
+          if (right - left < 1) continue;
+          const row = rows.at(-1);
+          if (row && Math.abs(bottom - row.bottom) < height / 2) {
+            row.left = Math.min(row.left, left);
+            row.right = Math.max(row.right, right);
+            row.bottom = Math.max(row.bottom, bottom);
+          } else rows.push({ left, right, bottom });
+        }
+      }
+      for (const row of rows) {
+        const mark = document.createElement("span");
+        mark.className = styles.mark;
+        mark.style.left = `${row.left - origin.left - MARK_PX}px`;
+        mark.style.top = `${row.bottom - origin.top - height - MARK_PX}px`;
+        mark.style.width = `${row.right - row.left + 2 * MARK_PX}px`;
+        mark.style.height = `${height + 2 * MARK_PX}px`;
+        marks.current?.append(mark);
+      }
+    }
   };
   const latest = useRef(place);
   useLayoutEffect(() => {
@@ -154,11 +200,17 @@ export function NotedScript({
     watch.observe(el);
     // A note grows while its sentence is written.
     el.querySelectorAll("[data-note] > div").forEach((card) => watch.observe(card));
-    return () => watch.disconnect();
+    const fonts = () => latest.current();
+    document.fonts.addEventListener("loadingdone", fonts);
+    return () => {
+      watch.disconnect();
+      document.fonts.removeEventListener("loadingdone", fonts);
+    };
   }, [notes]);
 
   return (
     <div ref={box} className={styles.script}>
+      <div ref={marks} aria-hidden="true" />
       {notes.map(({ note }) => (
         <NoteFloat key={note.id} note={note} onKeep={() => onKeep(note)} onApply={(wording) => onApply(note, wording)} />
       ))}

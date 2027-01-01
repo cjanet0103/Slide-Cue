@@ -19,6 +19,17 @@
   margin: 0;
 }
 
+.summary .fitted {
+  margin-top: var(--spacing-12);
+  font-size: var(--text-body-m);
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.summary .fitted + .looked {
+  margin-top: 0;
+}
+
 .summary .looked {
   margin-top: var(--spacing-8);
   font-size: var(--text-body-s);
@@ -99,6 +110,13 @@
   position: relative;
   display: flow-root;
   margin: -4px 0; /* its first line stands where the slide cards have it */
+}
+
+/* The highlighter on a sentence with a note, behind the letters (the field stands over it) */
+.mark {
+  position: absolute;
+  border-radius: 4px;
+  background: var(--color-marked);
 }
 
 /* One block: hold (down to the sentence), gap, the note, and beside it side (as tall as the

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkFeedback, fitParticle, nextBlank, placeNotes, type FeedbackAnswer } from "./feedback";
+import { checkFeedback, fitParticle, fittedTo, nextBlank, placeNotes, type FeedbackAnswer } from "./feedback";
 
 const slides = ["안녕하세요.\n20명에게 물었습니다.", "마지막입니다."];
 const note = (slide: number, original: string, suggestion = "고친 문장입니다.", add = false) => ({
@@ -74,4 +74,13 @@ it("fits the particle to the word that was filled in", () => {
   expect(fitParticle("운영팀", "가능해요")).toBe("가능해요");
   expect(fitParticle("SNS", "를 써요")).toBe("를 써요");
   expect(fitParticle("[담당자]", "가 맡아요")).toBe("가 맡아요");
+});
+
+describe("fittedTo", () => {
+  it("names the situation and who listens, as far as they were chosen", () => {
+    expect(fittedTo({ kind: "pitch", audience: ["투자자", "평가위원"] })).toBe("투자 발표를 듣는 투자자, 평가위원에게 맞춰 분석했어요.");
+    expect(fittedTo({ kind: "class" })).toBe("수업 발표에 맞춰 분석했어요.");
+    expect(fittedTo({ kind: "other", audience: ["가족"] })).toBe("가족에게 맞춰 분석했어요.");
+    expect(fittedTo({})).toBeNull();
+  });
 });

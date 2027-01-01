@@ -43,5 +43,5 @@ export async function requestFeedback(project: Project, slides: string[]): Promi
   const answer = await fetch("/api/feedback", { method: "POST", body });
   const said = await answer.json().catch(() => null);
   if (!answer.ok || !said) throw new FeedbackError(FEEDBACK_PROBLEMS.find((p) => p === said?.problem) ?? "failed");
-  return said;
+  return { ...said, kind: talk.kind, audience: talk.audience };
 }
