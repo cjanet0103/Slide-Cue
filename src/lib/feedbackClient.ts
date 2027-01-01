@@ -31,6 +31,7 @@ export async function requestFeedback(project: Project, slides: string[]): Promi
   const talk: FeedbackTalk = {
     slides,
     kind: project.context?.kind,
+    other: (project.context?.kind === "other" && project.context.name) || undefined,
     audience: project.audience ?? [],
     targetSec: project.targetSec,
     criteriaText: project.criteriaText ?? "",

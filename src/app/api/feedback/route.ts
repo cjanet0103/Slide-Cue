@@ -32,6 +32,7 @@ function readTalk(raw: unknown): FeedbackTalk | null {
     audience: t.audience,
     criteriaText: t.criteriaText,
     kind: CONTEXT_KINDS.find((k) => k.kind === t.kind)?.kind,
+    other: typeof t.other === "string" ? t.other.slice(0, 40) : undefined,
     targetSec: Number.isFinite(t.targetSec) && t.targetSec > 0 ? t.targetSec : undefined,
   };
 }

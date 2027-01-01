@@ -27,6 +27,35 @@
   background: var(--color-raised);
 }
 
+/* The same place as the PDF's, with something in it */
+.zoned {
+  justify-content: space-between;
+  min-height: 128px;
+  border: 1.5px dashed var(--color-outline);
+  border-radius: var(--rounded-lg);
+  background: var(--color-raised);
+}
+
+.zoned .upload:hover {
+  background: var(--color-raised-hover);
+}
+
+.write {
+  align-self: center;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: var(--text-caption);
+  color: var(--color-secondary);
+  cursor: pointer;
+}
+
+.write:hover {
+  background: var(--color-raised);
+  color: var(--color-on-surface);
+}
+
 .files {
   display: flex;
   flex-wrap: wrap;

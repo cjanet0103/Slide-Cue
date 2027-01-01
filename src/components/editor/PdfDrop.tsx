@@ -62,7 +62,7 @@ export function PdfDrop({ pick, busy, onFile }: { pick: PdfPick | null; busy: bo
             <span className={styles.icon}>
               <UploadIcon width={22} height={22} />
             </span>
-            <strong>PDF를 끌어다 놓거나 눌러서 선택</strong>
+            <strong>발표 PDF를 끌어다 놓거나 눌러서 선택</strong>
             <span className={styles.sub}>PowerPoint 파일은 PDF로 저장한 뒤 올려 주세요</span>
           </span>
         )}

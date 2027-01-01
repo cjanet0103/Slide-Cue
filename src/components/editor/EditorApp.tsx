@@ -10,7 +10,7 @@ import { createFolder, createProject, db, deleteFolder, deleteProject, markOpene
 import { dayOf } from "@/lib/calendar";
 import { byRecent, starred } from "@/lib/library";
 import { PASS_READY } from "@/lib/passClient";
-import { offerSample } from "@/lib/sample";
+import { offerSample, SAMPLE_ID } from "@/lib/sample";
 import { FileIcon, FolderIcon, FolderOpenIcon, HomeIcon, MoreIcon, PlusIcon, SidebarIcon, StickerIcon, TrashIcon } from "@/components/ui/Icons";
 import { Menu, MenuItem } from "@/components/ui/Menu";
 import { Account } from "./Account";
@@ -18,6 +18,7 @@ import { AccountPage } from "./AccountPage";
 import { CalendarPage } from "./CalendarPage";
 import { DecorateFolder } from "./DecorateFolder";
 import { DeleteDialog } from "./DeleteDialog";
+import { FirstTalk } from "./FirstTalk";
 import { FolderDialog } from "./FolderDialog";
 import { InquiryDialog } from "./InquiryDialog";
 import { Library, StarItem } from "./Library";
@@ -25,7 +26,7 @@ import { LoginDialog } from "./LoginDialog";
 import { MiniCalendar } from "./MiniCalendar";
 import { NewMenu } from "./NewMenu";
 import { PassPage } from "./PassPage";
-import { useTheme } from "@/lib/prefs";
+import { useFirstTalkSeen, useTheme, writeFirstTalkSeen } from "@/lib/prefs";
 import { Settings } from "./Settings";
 import { Workspace } from "./Workspace";
 import { ProjectInfoDialog } from "./ProjectInfoDialog";
@@ -73,6 +74,15 @@ export function EditorApp() {
   const openId = over ? null : deckId;
 
   const folder = openId === null && !over ? folders?.find((f) => f.id === params.get("folder")) : undefined;
+
+  /** Someone without a talk of their own is asked about their first one; it stays until they open what they made. */
+  const firstTalkSeen = useFirstTalkSeen();
+  const [firstMade, setFirstMade] = useState(false);
+  const hasOwn = projects && folders && (folders.length > 0 || projects.some((p) => p.id !== SAMPLE_ID));
+  const firstTalk = !firstTalkSeen && !over && !requested && (firstMade || hasOwn === false);
+  useEffect(() => {
+    if (hasOwn && !firstTalkSeen && !firstMade) writeFirstTalkSeen();
+  }, [hasOwn, firstTalkSeen, firstMade]);
 
   const empty = projects && folders && projects.length + folders.length === 0;
   useEffect(() => {
@@ -207,16 +217,49 @@ export function EditorApp() {
   const backFromLogin = params.get("new") === "deck";
   const loginFailed = params.has("error");
   useEffect(() => {
-    if (!backFromLogin) return;
+    if (!backFromLogin || hasOwn === undefined) return;
     // Not the router: it left the address as it was, and a reload would open the upload again.
     window.history.replaceState(null, "", here);
+    if (firstTalk) return; // it goes on where they left it
     void needsLogin().then((ask) => (ask ? setAskLogin("upload") : setCreating("deck")));
-  }, [backFromLogin, here]);
+  }, [backFromLogin, here, firstTalk, hasOwn]);
 
   const closeInquiry = useCallback(() => setWriting(false), []);
   const newFolder = () => setCreating("folder");
 
   const goBehind = () => (deckId ? openProject(deckId) : goLibrary(params.get("folder") ?? undefined));
+
+  const loginDialog = (askLogin || loginFailed) && (
+    <LoginDialog
+      backTo={here}
+      failed={loginFailed}
+      forUpload={askLogin ? askLogin === "upload" : params.get("login") !== "only"}
+      onClose={() => {
+        setAskLogin(null);
+        if (loginFailed) window.history.replaceState(null, "", here);
+      }}
+    />
+  );
+
+  if (firstTalk)
+    return (
+      <>
+        <FirstTalk
+          needsLogin={needsLogin}
+          onLogin={() => setAskLogin("upload")}
+          onCreate={async (info, file, pageCount, thumbnail) => {
+            setFirstMade(true);
+            return (await createProject(info, file, pageCount, thumbnail)).id;
+          }}
+          onOpen={(id) => {
+            writeFirstTalkSeen();
+            openProject(id);
+          }}
+          onSkip={writeFirstTalkSeen}
+        />
+        {loginDialog}
+      </>
+    );
 
   return (
     <div data-app className={`${styles.shell} ${collapsed ? styles.collapsed : ""}`}>
@@ -344,17 +387,7 @@ export function EditorApp() {
       {writing && (
         <InquiryDialog email={session.data?.user.email} onClose={closeInquiry} />
       )}
-      {(askLogin || loginFailed) && (
-        <LoginDialog
-          backTo={here}
-          failed={loginFailed}
-          forUpload={askLogin ? askLogin === "upload" : params.get("login") !== "only"}
-          onClose={() => {
-            setAskLogin(null);
-            if (loginFailed) window.history.replaceState(null, "", here);
-          }}
-        />
-      )}
+      {loginDialog}
       {creating === "deck" && (
         <ProjectInfoDialog
           initialWhen={newDay}

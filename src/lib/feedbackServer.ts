@@ -65,12 +65,16 @@ const SCHEMA = object({
 
 const minutes = (sec: number) => Math.round((sec / 60) * 10) / 10;
 
-function describe({ slides, kind, audience, targetSec, criteriaText }: FeedbackTalk, files: number): string {
+/** What the presenter called the situation; "" = not told. */
+const situationOf = ({ kind, other }: FeedbackTalk) => (kind === "other" ? (other?.trim() ?? "") : kind ? contextLabel(kind) : "");
+
+function describe(talk: FeedbackTalk, files: number): string {
+  const { slides, kind, audience, targetSec, criteriaText } = talk;
   const all = slides.join("\n");
   const korean = /[가-힣]/.test(all);
   const read = spokenSize(all, korean ? "ko" : "en") / (korean ? 300 : 130);
   const given = [
-    kind && kind !== "other" && `발표 상황: ${contextLabel(kind)}`,
+    situationOf(talk) && `발표 상황: ${situationOf(talk)}`,
     audience.length && `청중: ${audience.join(", ")}`,
     targetSec && `발표 시간: ${minutes(targetSec)}분 (대본을 보통 빠르기로 읽으면 약 ${read.toFixed(1)}분)`,
     files > 0 && "심사 기준: 함께 보낸 파일에 있습니다.",
@@ -108,7 +112,7 @@ export async function analyse(ai: Anthropic, talk: FeedbackTalk, files: File[], 
   // Only what the presenter gave is named.
   const names = {
     audience: talk.audience.join(", "),
-    situation: talk.kind && talk.kind !== "other" ? contextLabel(talk.kind) : "",
+    situation: situationOf(talk),
     time: talk.targetSec ? `발표 시간 ${minutes(talk.targetSec)}분` : "",
   };
   const looked = [

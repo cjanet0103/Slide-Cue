@@ -60,6 +60,8 @@ export interface FeedbackAnswer {
 export interface FeedbackTalk {
   slides: string[];
   kind?: ContextKind;
+  /** Their own word for the situation, for 기타: 졸업 작품 */
+  other?: string;
   audience: string[];
   targetSec?: number;
   criteriaText: string;

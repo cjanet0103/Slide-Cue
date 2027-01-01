@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { CloseIcon, FileIcon, UploadIcon } from "@/components/ui/Icons";
+import drop from "./PdfDrop.module.css";
 import styles from "./CriteriaField.module.css";
 
 const TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf"];
@@ -14,17 +15,20 @@ interface Props {
   onFiles: (files: File[]) => void;
   text: string;
   onText: (text: string) => void;
+  /** Looks like the place for the PDF, as a step of its own before it (SEEUN, 2027-01-01). */
+  asZone?: boolean;
 }
 
 /**
  * Judging criteria (PRD 6단계). Most presenters paste a screenshot, so Ctrl+V works anywhere
  * in the dialog; picking a file and typing come after it.
  */
-export function CriteriaField({ files, onFiles, text, onText }: Props) {
+export function CriteriaField({ files, onFiles, text, onText, asZone }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const [over, setOver] = useState(false);
+  const [writing, setWriting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   const add = (picked: File[]) => {
@@ -66,18 +70,61 @@ export function CriteriaField({ files, onFiles, text, onText }: Props) {
     return () => window.removeEventListener("paste", onPaste);
   }, []);
 
+  const dropping = {
+    onDragEnter: () => setOver(true),
+    onDragLeave: (e: React.DragEvent) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setOver(false),
+    onDrop: (e: React.DragEvent) => {
+      setOver(false);
+      if (e.dataTransfer.files.length) add([...e.dataTransfer.files]);
+    },
+  };
+  const picker = (
+    <input
+      ref={input}
+      type="file"
+      accept={TYPES.join(",")}
+      multiple
+      hidden
+      aria-label="심사 기준 파일 선택"
+      onChange={(e) => {
+        add([...(e.target.files ?? [])]);
+        e.target.value = "";
+      }}
+    />
+  );
+  const trouble = problem && (
+    <p className={styles.problem} role="alert">
+      {problem}
+    </p>
+  );
+
+  if (asZone && !writing && !files.length && !text)
+    return (
+      <div className={styles.field}>
+        <button type="button" className={`${drop.zone} ${over ? drop.over : ""}`} onClick={() => input.current?.click()} {...dropping}>
+          <span className={drop.prompt}>
+            <span className={drop.icon}>
+              <UploadIcon width={22} height={22} />
+            </span>
+            <strong>심사 기준표를 끌어다 놓거나 눌러서 선택</strong>
+            <span className={drop.sub}>캡처한 사진은 바로 붙여 넣어도 돼요</span>
+          </span>
+        </button>
+        {picker}
+        {trouble}
+        <button type="button" className={styles.write} onClick={() => setWriting(true)}>
+          직접 쓰기
+        </button>
+      </div>
+    );
+
   return (
     <div className={styles.field}>
       {/* One box takes it all: a pasted picture or text, a file, or typing */}
       <div
         ref={box}
-        className={`${styles.box} ${over ? styles.over : ""}`}
-        onDragEnter={() => setOver(true)}
-        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setOver(false)}
-        onDrop={(e) => {
-          setOver(false);
-          if (e.dataTransfer.files.length) add([...e.dataTransfer.files]);
-        }}
+        className={`${styles.box} ${asZone ? styles.zoned : ""} ${over ? styles.over : ""}`}
+        {...dropping}
         onClick={(e) => e.target === e.currentTarget && area.current?.focus()}
       >
         {files.length > 0 && (
@@ -100,37 +147,25 @@ export function CriteriaField({ files, onFiles, text, onText }: Props) {
             ))}
           </ul>
         )}
-        <textarea
-          ref={area}
-          className={styles.text}
-          value={text}
-          onChange={(e) => onText(e.target.value)}
-          placeholder={files.length ? "" : "심사 기준 표를 붙여 넣어 주세요"}
-          aria-label="심사 기준"
-          rows={files.length ? 1 : 2}
-        />
+        {!(asZone && files.length > 0 && !text && !writing) && (
+          <textarea
+            ref={area}
+            autoFocus={writing}
+            className={styles.text}
+            value={text}
+            onChange={(e) => onText(e.target.value)}
+            placeholder={files.length ? "" : "심사 기준 표를 붙여 넣어 주세요"}
+            aria-label="심사 기준"
+            rows={files.length ? 1 : 2}
+          />
+        )}
         <button type="button" className={styles.upload} onClick={() => input.current?.click()}>
           <UploadIcon width={16} height={16} />
-          파일 올리기
+          {asZone && files.length ? "더 올리기" : "파일 올리기"}
         </button>
-        <input
-          ref={input}
-          type="file"
-          accept={TYPES.join(",")}
-          multiple
-          hidden
-          aria-label="심사 기준 파일 선택"
-          onChange={(e) => {
-            add([...(e.target.files ?? [])]);
-            e.target.value = "";
-          }}
-        />
+        {picker}
       </div>
-      {problem && (
-        <p className={styles.problem} role="alert">
-          {problem}
-        </p>
-      )}
+      {trouble}
     </div>
   );
 }
