@@ -9,6 +9,15 @@
   overscroll-behavior: contain;
   padding: var(--spacing-16) var(--spacing-16) var(--spacing-48);
   background: var(--color-raised);
+  /* As grey as the slide pane beside it: a pale line parts the two (SEEUN, 2027-01-02) */
+  border-left: 1px solid var(--color-border);
+}
+
+/* iPad portrait: the slide is above, with a line of its own */
+@media (max-width: 900px) {
+  .panel {
+    border-left: 0;
+  }
 }
 
 .part {
@@ -104,6 +113,14 @@
   font-size: var(--text-caption);
   font-weight: 400;
   letter-spacing: 0;
+  color: var(--ink-muted);
+}
+
+.unknown {
+  margin: 0;
+  font-size: var(--text-body-s);
+  line-height: 1.6;
+  word-break: keep-all;
   color: var(--ink-muted);
 }
 

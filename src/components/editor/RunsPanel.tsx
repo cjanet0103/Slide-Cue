@@ -120,7 +120,10 @@ function Card({ title, children }: { title?: string; children: ReactNode }) {
 function RunCards({ run, titles, onFocusSlide, head }: { run: Run; titles: string[]; onFocusSlide: (index: number) => void; head: ReactNode }) {
   const results = useRunResults(run);
   const stayed = results ? stayedSlides(results.slides) : [];
-  const pace = results && overallPace(results.slides);
+  // Nothing heard on a single slide: its pace would be the whole script over the time, far too
+  // fast for someone who stopped halfway, so it is left out.
+  const unknown = results !== null && !results.tracked && stayed.length < 2;
+  const pace = results && !unknown ? overallPace(results.slides) : null;
   const fixes = results?.slides.reduce((n, s) => n + s.findings.length, 0);
 
   return (
@@ -159,6 +162,11 @@ function RunCards({ run, titles, onFocusSlide, head }: { run: Run; titles: strin
       {stayed.length === 1 && pace !== null && (
         <Card title="말 빠르기">
           <PaceGauge pace={pace} />
+        </Card>
+      )}
+      {unknown && (
+        <Card>
+          <p className={styles.unknown}>말소리가 기록되지 않아서 말 빠르기와 고칠 문장을 알 수 없어요.</p>
         </Card>
       )}
       {results?.tracked && (

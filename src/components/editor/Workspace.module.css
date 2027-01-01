@@ -83,11 +83,6 @@
   outline: none;
 }
 
-/* 연습 기록 is light grey like the slide pane, so there a line parts the two (SEEUN, 2027-01-02) */
-.split[data-runs] > .scriptCol {
-  border-left: 1px solid var(--color-outline);
-}
-
 .divider::before {
   content: "";
   position: absolute;
@@ -451,10 +446,6 @@
 
   .slidesCol {
     border-bottom: 1px solid var(--hairline);
-  }
-
-  .split[data-runs] > .scriptCol {
-    border-left: 0;
   }
 
   .viewer {
