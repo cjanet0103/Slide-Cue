@@ -390,7 +390,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className={styles.faq}>
+        <section className={styles.faq} id="faq">
           <div className={styles.wrap}>
             <h2>시작하기 전에</h2>
             <dl>
@@ -405,12 +405,17 @@ export default function Home() {
         </section>
 
         <section className={styles.end} data-l="end">
-          <canvas className={styles.pile} data-l="pile" aria-hidden="true" />
+          <canvas className={styles.days} data-l="days" aria-hidden="true" />
           <div className={styles.wrap}>
+            <div className={styles.dial} data-l="dial" aria-hidden="true">
+              <svg viewBox="-18 -18 36 36">
+                <path d={SYMBOL_PATH} />
+              </svg>
+            </div>
             <h2>
-              이제 소리 내어
+              발표가 다가오기 전에
               <br />
-              연습해 볼까요
+              소리 내어 연습해 볼까요
             </h2>
             <Link href="/app" className={styles.button}>
               내 자료로 연습하기

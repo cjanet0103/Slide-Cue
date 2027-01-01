@@ -5,6 +5,7 @@ import { SYMBOL_PATH } from "@/components/brand/Logo";
 import { HEARD_BARS, REST_BARS } from "@/components/brand/starBars";
 import { linePath } from "@/lib/linePath";
 import paceStyles from "@/components/editor/PaceBadge.module.css";
+import { BANG, DONE, drawDday } from "./dDay";
 import styles from "./Landing.module.css";
 
 /*
@@ -33,7 +34,6 @@ const fall = (u: number) => {
 
 type Spot = { x: number; y: number; s: number };
 type Pose = Spot & { rx: number; ry: number; rz: number };
-type Ball = { x: number; y: number; vx: number; vy: number; r: number; a: number; w: number };
 
 export function LandingMotion() {
   const skyRef = useRef<HTMLCanvasElement>(null);
@@ -45,8 +45,9 @@ export function LandingMotion() {
     if (!sky || !g || !root) return;
     const part = (name: string) => root.querySelector<HTMLElement>(`[data-l="${name}"]`)!;
     const end = part("end");
-    const pile = part("pile") as HTMLCanvasElement;
-    const pg = pile.getContext("2d")!;
+    const days = part("days") as HTMLCanvasElement;
+    const dg = days.getContext("2d")!;
+    const dial = part("dial");
     const stage = part("stage");
     const spot = part("spot");
     const rows = [...root.querySelectorAll<HTMLElement>("[data-row]")];
@@ -193,20 +194,10 @@ export function LandingMotion() {
       paceWord.textContent = word < 3 ? "듣고\u00a0있어요" : look === "fast" ? "빨라요" : "적당해요";
     };
     const laptop = part("laptop");
-    /** How big the laptop gets, and where its screen ends in the window before it grows. */
-    let shrink = 1;
-    let full = { k: 1, top: 0, end: 0 };
-    const buttons = laptop.querySelector<HTMLElement>(`.${styles.fab}`)!;
-    /**
-     * The laptop grows while the star falls, below its title, until the foot of its screen runs out of the window (SEEUN).
-     * The round buttons ride up, as they would in a lower window, so the pace stays to be seen.
-     */
+    /** The laptop grows to its full size slowly, from coming into the window until well into the first slide (SEEUN: softly, its keyboard to be seen). */
     const grow = (u: number) => {
-      const k = W > 600 ? mix(0.76, full.k, ease(u)) : 1;
-      laptop.style.transform = k === 1 ? "" : `translateX(-50%) scale(${k})`;
-      const below = full.top + full.end * k - H;
-      laptop.classList.toggle(styles.cut, k > 1 && below > 0);
-      buttons.style.transform = k > 1 && below > 0 ? `translateY(${-below / (k * shrink)}px)` : "";
+      const k = W > 600 ? mix(0.76, 1, ease(u)) : 1;
+      laptop.style.transform = k < 1 ? `translateX(-50%) scale(${k})` : "";
     };
     const shown = part("shown");
     const count = part("count");
@@ -241,15 +232,7 @@ export function LandingMotion() {
       scenes = { a: box("read"), b: box("result"), c: box("stage") };
       const glass = laptop.firstElementChild as HTMLElement;
       const desk = glass.firstElementChild as HTMLElement;
-      shrink = glass.clientWidth / desk.offsetWidth;
-      desk.style.setProperty("--shrink", String(shrink));
-      // Three quarters of the window's width (SEEUN), but never so much that the third slide's title is cut off.
-      const wide = W > 820 && W >= H ? Math.min(W * 0.76, H * 1.5) / glass.clientWidth : 1;
-      full = {
-        k: Math.max(1, wide),
-        top: laptop.offsetTop + (laptop.offsetParent as HTMLElement).offsetTop,
-        end: glass.offsetTop + glass.offsetHeight,
-      };
+      desk.style.setProperty("--shrink", String(glass.clientWidth / desk.offsetWidth));
     };
     const center = (el: HTMLElement): Spot => {
       const r = el.getBoundingClientRect();
@@ -272,6 +255,9 @@ export function LandingMotion() {
     /* ---- the falling star ---- */
     let s = window.scrollY;
     let drawnAt = -1;
+    /** How far the laptop has grown (0 to 1). It goes after the scroll slowly, so a quick turn of the wheel never makes it jump. */
+    let grown = -1;
+    let passed = 0;
     let time = 0;
     let mx = 0;
     let my = 0;
@@ -289,11 +275,15 @@ export function LandingMotion() {
       const c2 = c.t + c.L * 0.72;
       const c3 = c.t + c.L;
       // Only the hanging star moves by itself; everything else changes with the scroll.
-      if (s === drawnAt && s >= a1) return;
+      const goal = seg(a.t - H * 0.55, a.t + a.L * 0.24);
+      const before = grown;
+      grown = grown < 0 ? goal : grown + (goal - grown) * (1 - Math.exp(-passed / 260));
+      if (Math.abs(goal - grown) < 0.001) grown = goal;
+      if (s === drawnAt && s >= a1 && grown === before) return;
       drawnAt = s;
       const near = (q: { t: number; L: number }) => s > q.t - H * 1.2 && s < q.t + q.L + H * 1.2;
       const said1 = seg(a0, a2);
-      if (near(a)) grow(seg(a.t - H * 0.1, a0));
+      if (near(a)) grow(grown);
       const said2 = seg(c1, c2);
       const h1 = near(a) ? read1(said1) : { x: 0, y: -999, s: 30 };
       const h2 = near(c) ? follow2(said2) : { x: 0, y: -999, s: 20 };
@@ -343,151 +333,39 @@ export function LandingMotion() {
       }
     };
 
-    /* ---- the pile ---- */
-    let pw = 0;
-    let ph = 0;
-    let balls: Ball[] = [];
-    let alive = false;
-    let rest = 0;
-    let pointer: { x: number; y: number } | null = null;
-    const setup = () => {
-      const r = pile.getBoundingClientRect();
-      pw = r.width;
-      ph = r.height;
-      pile.width = pw * D;
-      pile.height = ph * D;
-      const k = clamp(pw / 1440, 0.5, 1.1);
-      const sizes = [112, 92, 74, 58, 44, 32];
-      balls = [];
-      let area = pw * ph * 0.25;
-      for (let i = 0; area > 0 && i < 90; i++) {
-        const q = (sizes[(i * 7 + 3) % 6] * k * (0.9 + ((i * 37) % 20) / 100)) / 2;
-        balls.push({
-          x: pw * (0.06 + 0.88 * ((i * 0.618) % 1)),
-          y: -q - i * ph * 0.055,
-          vx: (((i * 53) % 9) - 4) * 0.4,
-          vy: 0,
-          r: q,
-          a: i * 1.3,
-          w: (((i * 31) % 7) - 3) * 0.02,
-        });
-        area -= q * q * 4;
-      }
+    /* ---- the days until the talk ---- */
+    /** Seconds into the countdown; below 0 it isn't on the screen. */
+    let day = -1;
+    const look = { key: FACE, ink: getComputedStyle(end).color, font: "", shape };
+    const countDown = (dt: number) => {
+      if (day < 0 || day > DONE) return;
+      day += dt / 1000;
+      const box = end.getBoundingClientRect();
+      const at = dial.getBoundingClientRect();
+      const [w, h] = [Math.round(box.width * D), Math.round(box.height * D)];
+      if (days.width !== w || days.height !== h) [days.width, days.height] = [w, h];
+      dg.setTransform(D, 0, 0, D, 0, 0);
+      dg.clearRect(0, 0, box.width, box.height);
+      drawDday(dg, day, at.left - box.left + at.width / 2, at.top - box.top + at.height / 2, at.height, box.height, look);
+      // The words below hop when the star lands.
+      end.classList.toggle(styles.bang, day >= BANG && day < DONE);
     };
-    const collide = (p: Ball, q: Ball) => {
-      const dx = q.x - p.x;
-      const dy = q.y - p.y;
-      const m = (p.r + q.r) * 0.95;
-      if (Math.abs(dx) > m || Math.abs(dy) > m) return;
-      const d = Math.hypot(dx, dy) || 0.01;
-      if (d >= m) return;
-      const nx = dx / d;
-      const ny = dy / d;
-      const mp = p.r * p.r;
-      const mq = q.r * q.r;
-      const ip = mq / (mp + mq);
-      const iq = mp / (mp + mq);
-      const push = (m - d) * 0.8;
-      p.x -= nx * push * ip;
-      p.y -= ny * push * ip;
-      q.x += nx * push * iq;
-      q.y += ny * push * iq;
-      const v = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
-      if (v < 0) {
-        const J = -v * 1.15;
-        p.vx -= nx * J * ip;
-        p.vy -= ny * J * ip;
-        q.vx += nx * J * iq;
-        q.vy += ny * J * iq;
-      }
-      const slip = ((q.vx - p.vx) * -ny + (q.vy - p.vy) * nx) * 0.04;
-      p.vx += -ny * slip * ip;
-      p.vy += nx * slip * ip;
-      q.vx -= -ny * slip * iq;
-      q.vy -= nx * slip * iq;
-      p.w += (slip / p.r) * 0.5;
-      q.w += (slip / q.r) * 0.5;
+    const again = () => {
+      day = 0;
     };
-    const physics = () => {
-      for (const b of balls) {
-        b.vy += 0.62;
-        b.vx *= 0.995;
-        b.x += b.vx;
-        b.y += b.vy;
-        b.a += b.w;
-        b.w *= 0.985;
-        if (!pointer) continue;
-        const dx = b.x - pointer.x;
-        const dy = b.y - pointer.y;
-        const d = Math.hypot(dx, dy);
-        const m = b.r + 60;
-        if (d < m && d > 0) {
-          b.vx += (dx / d) * (m - d) * 0.05;
-          b.vy += (dy / d) * (m - d) * 0.05;
-        }
-      }
-      for (let n = 0; n < 8; n++)
-        balls.forEach((p, i) => {
-          for (let j = i + 1; j < balls.length; j++) collide(p, balls[j]);
-          if (p.x < p.r) {
-            p.x = p.r;
-            p.vx = Math.abs(p.vx) * 0.4;
-          }
-          if (p.x > pw - p.r) {
-            p.x = pw - p.r;
-            p.vx = -Math.abs(p.vx) * 0.4;
-          }
-          if (p.y > ph - p.r) {
-            p.y = ph - p.r;
-            if (p.vy > 0) p.vy *= -0.32;
-            p.vx *= 0.97;
-            p.w = mix(p.w, p.vx / p.r, 0.3);
-          }
-        });
-      for (const b of balls)
-        if (Math.hypot(b.vx, b.vy) < 0.7) {
-          b.vx *= 0.8;
-          b.vy *= 0.8;
-          b.w *= 0.8;
-        }
-    };
-    const drawPile = () => {
-      pg.setTransform(D, 0, 0, D, 0, 0);
-      pg.clearRect(0, 0, pw, ph);
-      for (const b of balls) if (b.y > -b.r * 2) star(pg, { x: b.x, y: b.y, s: b.r * 2, rx: 0.34, ry: -0.3, rz: b.a });
-    };
-    end.addEventListener(
-      "pointermove",
-      (e) => {
-        const r = pile.getBoundingClientRect();
-        pointer = { x: e.clientX - r.left, y: e.clientY - r.top };
-      },
-      on,
-    );
-    end.addEventListener(
-      "pointerleave",
-      () => {
-        pointer = null;
-        rest = 0;
-      },
-      on,
-    );
+    if (!calm) {
+      end.classList.add(styles.counting);
+      dial.addEventListener("click", again, on);
+    }
     const seen = new IntersectionObserver(
       ([e]) => {
-        if (e.intersectionRatio >= 0.3 && !alive) {
-          alive = true;
-          rest = 0;
-          setup();
-          if (calm) {
-            for (let i = 0; i < 700; i++) physics();
-            drawPile();
-          }
-        } else if (!e.isIntersecting) {
-          alive = false;
-          pg.clearRect(0, 0, pw, ph);
+        if (e.intersectionRatio >= 0.55 && day < 0) again();
+        else if (!e.isIntersecting) {
+          day = -1;
+          dg.clearRect(0, 0, days.width, days.height);
         }
       },
-      { threshold: [0, 0.3] },
+      { threshold: [0, 0.55] },
     );
 
     /** One picture, no movement. */
@@ -503,24 +381,16 @@ export function LandingMotion() {
 
     let raf = 0;
     let last = 0;
-    let acc = 0;
     const loop = (now: number) => {
       const dt = Math.min(50, now - last);
       last = now;
       time += dt / 1000;
+      passed = dt;
       const y = window.scrollY;
       s += (y - s) * (1 - Math.exp(-dt / 90));
       if (Math.abs(y - s) < 0.3) s = y;
       frame();
-      if (alive && (pointer || rest < 40)) {
-        rest = balls.every((b) => b.y > 0 && Math.hypot(b.vx, b.vy) < 0.8) ? rest + 1 : 0;
-        acc += dt;
-        for (let n = 0; acc >= 16.6 && n < 3; n++) {
-          physics();
-          acc -= 16.6;
-        }
-        drawPile();
-      }
+      countDown(dt);
       raf = requestAnimationFrame(loop);
     };
 
@@ -534,10 +404,7 @@ export function LandingMotion() {
       "resize",
       () => {
         layout();
-        if (alive) {
-          rest = 0;
-          setup();
-        }
+        if (day > DONE) day = DONE; // drawn once more in the new size
       },
       on,
     );
@@ -554,8 +421,10 @@ export function LandingMotion() {
       if (off.signal.aborted) return;
       layout();
       s = window.scrollY;
+      if (calm) return;
+      look.font = getComputedStyle(end).fontFamily;
       seen.observe(end);
-      if (!calm) raf = requestAnimationFrame(loop);
+      raf = requestAnimationFrame(loop);
     });
 
     return () => {

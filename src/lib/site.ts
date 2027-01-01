@@ -15,3 +15,7 @@ export const CONTACT_EMAIL = process.env.CONTACT_EMAIL ?? "(출시 전에 채워
 
 /** Public, indexable pages (for the sitemap). */
 export const PUBLIC_PATHS = ["/", "/guides/presentation-rehearsal"] as const;
+
+/** Where anyone can reach us (SEEUN, 2027-01-01), named at the foot of the public pages. */
+export const SERVICE_EMAIL = "slidecue@gmail.com";
+export const INSTAGRAM = "slidecue.official";
