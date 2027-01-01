@@ -622,173 +622,206 @@
   font-size: clamp(24px, 2.2vw, 34px);
 }
 
-.rows li {
-  display: grid;
-  grid-template-columns: clamp(40px, 4vw, 60px) minmax(0, 1fr);
-  padding: clamp(16px, 2.6vh, 26px) 0;
-  border-top: 1px solid var(--color-border);
+/* The app's results as one sheet (SEEUN, 2027-01-01, over a list of sentences). Everything in it starts on one left
+   line; the star stands in the margin. No fixed heights around letters: some browsers enlarge small ones. */
+.report {
+  --in: clamp(24px, 3vw, 40px);
+  padding: 32px var(--in) 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--white);
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 14%);
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--color-secondary);
-  transition: color 0.3s;
 }
 
-.rows li:last-child {
-  border-bottom: 1px solid var(--color-border);
+.report b {
+  font-weight: 600;
+  color: var(--color-on-surface);
+  white-space: nowrap;
 }
 
-.rows [data-slot] {
-  width: clamp(24px, 2vw, 30px);
-  height: clamp(24px, 2vw, 30px);
+.reportTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
 }
 
-/* As in the app's 연습 결과: what the script says (grey), what was said, and what to do about it */
-.found {
+.reportTop > b {
+  font-size: 15px;
+}
+
+.reportTop p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.reportTop span {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 30px;
-  margin-bottom: 8px;
+  gap: 6px;
 }
 
-.rows b {
-  font-size: clamp(16px, 1.2vw, 18px);
-  line-height: 1.4;
-  letter-spacing: -0.02em;
-  color: var(--color-on-surface);
-  transition: color 0.3s;
+.reportTop span::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--color-outline);
 }
 
-.rows small {
-  font-size: 13px;
+.reportTop span:nth-child(1)::before {
+  width: 14px;
+  height: 3px;
+  background: var(--key);
 }
 
-.rows em {
-  margin-left: auto;
-  padding: 0 12px;
+.reportTop span:nth-child(2)::before {
+  background: color-mix(in srgb, var(--key) 22%, white);
+}
+
+.curve {
+  position: relative;
+  height: 120px;
+  margin-top: 24px;
+}
+
+/* what is easy to listen to */
+.curve::before {
+  content: "";
+  position: absolute;
+  inset: 33.3% 0;
   border-radius: 8px;
-  background: var(--color-raised);
-  color: var(--color-on-surface);
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 500;
-  line-height: 30px;
+  background: color-mix(in srgb, var(--key) 10%, white);
+}
+
+.curve svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.curve path {
+  fill: none;
+  stroke: var(--key);
+  stroke-width: 4px;
+  stroke-linecap: round;
+}
+
+.curve > span {
+  position: absolute;
+  top: 0;
+  left: 43%;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--color-on-surface);
+  color: var(--color-inverse);
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
-  transition:
-    background 0.3s,
-    color 0.3s;
+  transition: opacity 0.3s;
 }
 
-.rows p {
-  display: flex;
-  gap: 8px;
-  margin: 2px 0 0;
-  font-size: clamp(14px, 1.1vw, 16px);
-  line-height: 1.65;
+.curve > .off {
+  opacity: 0;
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  margin: 20px 0 24px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.bars i {
+  display: block;
+  width: 32px;
+  margin: 4px auto 6px;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--color-outline);
+  transform-origin: bottom;
+  transition: transform 0.5s cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+.bars li {
+  transition: color 0.4s;
+}
+
+.bars .waiting {
+  color: transparent;
+}
+
+.bars .waiting i {
+  transform: scaleY(0);
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 24px;
+}
+
+.rows li {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+/* the star's place: the middle of the sheet's margin, level with the first line */
+.rows [data-slot] {
+  position: absolute;
+  top: calc(14px + 0.75em - 10px);
+  left: calc(var(--in) / -2 - 10px);
+  width: 20px;
+  height: 20px;
+}
+
+.rows li > :not([data-slot]) {
+  transition: opacity 0.35s, transform 0.45s cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+.rows li > :last-child {
+  font-size: 14px;
+}
+
+.rows li > span {
   color: var(--color-on-surface);
-  transition: color 0.3s;
 }
 
-.rows p small {
-  flex: 0 0 2.6em;
-  line-height: calc(1.65 * clamp(14px, 1.1vw, 16px)); /* level with the sentence */
-  color: var(--color-secondary);
-}
-
-.rows p.written,
-.rows .unsaid {
-  color: var(--color-secondary);
-}
-
-/* The line runs behind the letters, as in the app */
 .rows del {
-  background: linear-gradient(var(--color-outline), var(--color-outline)) 0 54% / 100% 1.5px no-repeat;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  text-decoration: none;
+  text-decoration-color: var(--color-script-said);
 }
 
 .rows mark {
-  padding: 1px 4px;
+  padding: 2px 0;
   border-radius: 4px;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  -webkit-box-decoration-break: clone;
+  background: color-mix(in srgb, var(--key) 45%, white);
   box-decoration-break: clone;
-  transition:
-    background 0.3s,
-    color 0.3s;
-}
-
-.rows mark:first-child {
-  margin-left: -4px;
-}
-
-/* The words said go into the script: both wordings lie in one place */
-.swap,
-.adopt {
-  display: grid;
-  justify-items: start;
-}
-
-.swap > *,
-.adopt > * {
-  grid-area: 1 / 1;
-  transition:
-    opacity 0.35s,
-    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.adopt > * {
-  display: flex;
-  align-items: center;
-  justify-self: center;
-  gap: 4px;
-}
-
-.adopt svg {
-  width: 14px;
-  height: 14px;
-}
-
-.swap > :last-child,
-.adopt > :last-child {
-  opacity: 0;
-  transform: translateY(0.5em);
-}
-
-.fixed .swap > :first-child,
-.fixed .adopt > :first-child {
-  opacity: 0;
-  transform: translateY(-0.5em);
-}
-
-.fixed .swap > :last-child,
-.fixed .adopt > :last-child {
-  opacity: 1;
-  transform: none;
-}
-
-.rows .fixed .written {
-  color: var(--color-on-surface);
-}
-
-.rows .fixed .adopt {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-/* not reached by the star yet */
-.rows .waiting,
-.rows .waiting :is(b, p, p small, .unsaid) {
-  color: var(--color-script-said);
-}
-
-.rows .waiting :is(mark, del) {
-  background: none;
+  -webkit-box-decoration-break: clone;
   color: inherit;
 }
 
-.rows .waiting em {
+/* not reached by the star yet */
+.rows .waiting > :not([data-slot]) {
   opacity: 0;
+  transform: translateY(8px);
 }
 
 /* ---- the day of the talk: a dark hall ---- */
@@ -1435,5 +1468,53 @@
   .note {
     width: 82%;
     margin-left: auto;
+  }
+}
+
+/* A phone: what was found stands over its sentence, and all of it has to fit the height */
+@media (max-width: 600px) {
+  .result .wrap {
+    gap: 20px;
+  }
+
+  .pin.result h2 + .lead {
+    margin-top: 8px;
+    font-size: 14px;
+  }
+
+  .report {
+    padding-top: 20px;
+    padding-bottom: 6px;
+  }
+
+  .reportTop {
+    gap: 4px;
+  }
+
+  .curve {
+    height: 84px;
+    margin-top: 14px;
+  }
+
+  .bars {
+    margin: 10px 0 14px;
+  }
+
+  .rows [data-slot] {
+    top: calc(9px + 0.75em - 10px);
+  }
+
+  .rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rows li {
+    row-gap: 1px;
+    padding: 9px 0;
+  }
+
+  .rows li > :last-child {
+    font-size: 13px;
+    letter-spacing: -0.03em;
   }
 }

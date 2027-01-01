@@ -53,6 +53,12 @@ export function LandingMotion() {
     const rows = [...root.querySelectorAll<HTMLElement>("[data-row]")];
     const slots = rows.map((r) => r.querySelector<HTMLElement>("[data-slot]")!);
 
+    const curve = root.querySelector<SVGPathElement>('[data-l="curve"]')!;
+    const chart = curve.ownerSVGElement!;
+    const curveLong = curve.getTotalLength();
+    const fast = part("fast");
+    const slideBars = [...root.querySelectorAll<HTMLElement>("[data-bar]")];
+
     const css = getComputedStyle(document.documentElement);
     const FACE = css.getPropertyValue("--key").trim() || "#00ebf8";
     const SIDE = "#00b4c4";
@@ -262,7 +268,17 @@ export function LandingMotion() {
     let mx = 0;
     let my = 0;
     let dirty: [number, number, number, number] | null = null;
-    const STEP = [0, 0.36, 0.7];
+    /** In the results the star draws the pace curve first, then goes from finding to finding. */
+    const DRAWN = 0.44;
+    const STEP = [0.56, 0.7, 0.84];
+    const HOP = 0.11;
+    /** Where the curve's end is once so much of it is drawn. */
+    const penAt = (u: number) => {
+      const q = curve.getPointAtLength(curveLong * u);
+      const r = chart.getBoundingClientRect();
+      const { width, height } = chart.viewBox.baseVal;
+      return { far: q.x / width, spot: { x: r.left + (q.x / width) * r.width, y: r.top + (q.y / height) * r.height, s: 30 } };
+    };
     const frame = () => {
       const { a, b, c } = scenes;
       const seg = (p: number, q: number) => clamp((s - p) / (q - p));
@@ -289,9 +305,13 @@ export function LandingMotion() {
       const h2 = near(c) ? follow2(said2) : { x: 0, y: -999, s: 20 };
       stage.classList.toggle(styles.turned, said2 >= 1);
       const u2 = seg(b1, b2);
-      rows.forEach((r, i) => r.classList.toggle(styles.waiting, !(s >= b1 - (b1 - a2) * 0.38 && u2 >= STEP[i])));
-      // While the star still stands beside it, the first finding goes into the script.
-      rows[0].classList.toggle(styles.fixed, u2 >= 0.1);
+      const pen = penAt(ease(clamp(u2 / DRAWN)));
+      if (near(b)) {
+        chart.style.clipPath = `inset(-9px ${(1 - pen.far) * 100}% -9px -9px)`;
+        fast.classList.toggle(styles.off, pen.far < 0.34);
+        slideBars.forEach((e, i) => e.classList.toggle(styles.waiting, pen.far < (i + 0.4) / slideBars.length));
+        rows.forEach((r, i) => r.classList.toggle(styles.waiting, u2 < STEP[i] - 0.02));
+      }
 
       let o: Pose;
       if (s < a1) {
@@ -303,17 +323,17 @@ export function LandingMotion() {
         o.rz += k * (-0.12 + Math.sin(time * 0.5) * 0.05);
         o.y += k * Math.sin(time * 1.1) * 8;
       } else if (s < a2) o = { ...h1, rx: 0, ry: 0, rz: said1 * TAU * 5 };
-      else if (s < b1) o = drop(h1, center(slots[0]), seg(a2, b1), W * 0.13);
+      else if (s < b1) o = drop(h1, penAt(0).spot, seg(a2, b1), W * 0.13);
       else if (s < b2) {
-        let i = 0;
-        while (i < 2 && u2 >= STEP[i + 1]) i++;
-        const A = center(slots[i]);
-        o = { ...A, rx: 0, ry: 0, rz: 0 };
-        const next = STEP[i + 1];
-        if (i < 2 && u2 > next - 0.16) {
-          const u = (u2 - next + 0.16) / 0.16;
-          const B = center(slots[i + 1]);
-          o = { x: A.x, y: mix(A.y, B.y, u * u) - Math.sin(Math.PI * u) * H * 0.07, s: A.s, rx: TAU * u, ry: 0, rz: 0 };
+        // The next finding still ahead, or the hop to it; 3: standing at the last one.
+        const i = STEP.findIndex((at) => u2 < at);
+        const A = i === 0 ? pen.spot : center(slots[i < 0 ? 2 : i - 1]);
+        o = { ...A, rx: 0, ry: 0, rz: i === 0 ? pen.far * TAU * 2 : 0 };
+        const u = i < 0 ? 0 : clamp((u2 - STEP[i] + HOP) / HOP);
+        if (u > 0) {
+          const B = center(slots[i]);
+          const lift = Math.sin(Math.PI * u) * H * (i ? 0.05 : 0.09);
+          o = { x: mix(A.x, B.x, ease(u)), y: mix(A.y, B.y, u * u) - lift, s: mix(A.s, B.s, u), rx: TAU * u, ry: 0, rz: 0 };
         }
       } else if (s < c1) o = drop(center(slots[2]), h2, seg(b2, c1), W * 0.2);
       else if (s < c2) o = { ...h2, rx: 0, ry: 0, rz: said2 * TAU * 3 };

@@ -44,7 +44,6 @@ export function PublicShell({ children, wide = false }: { children: React.ReactN
         <div className={`${styles.wrap} ${styles.footerInner}`}>
           <div className={styles.footerName}>
             <Logo height={22} />
-            <p>발표 PDF와 말소리는 이 브라우저 밖으로 나가지 않아요.</p>
           </div>
           <div className={styles.footerGroups}>
             <section>

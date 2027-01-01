@@ -678,11 +678,11 @@
   color: var(--graphite);
 }
 
-/* ---- footer: dark, the places to go in columns (SEEUN, 2027-01-01) ---- */
+/* ---- footer: light grey (dark was tried), the places to go in columns (SEEUN, 2027-01-01) ---- */
 .footer {
   margin-top: auto;
-  background: var(--ink-0);
-  color: #a6a6a6;
+  background: var(--gray-100);
+  color: var(--gray-600);
   font-size: 14px;
 }
 
@@ -695,14 +695,7 @@
 }
 
 .footerName {
-  color: #fff;
-}
-
-.footerName p {
-  max-width: 17em;
-  margin: 18px 0 0;
-  line-height: 1.6;
-  color: #a6a6a6;
+  color: var(--ink-0);
 }
 
 .footerGroups {
@@ -724,7 +717,7 @@
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: 0;
-  color: #fff;
+  color: var(--ink-0);
 }
 
 .footer a {
@@ -738,11 +731,11 @@
 }
 
 .footer a:hover {
-  color: #fff;
+  color: var(--ink-0);
 }
 
 .footer a:focus-visible {
-  outline: 2px solid var(--key);
+  outline: 2px solid var(--ink-0);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -754,7 +747,7 @@
   align-items: center;
   gap: 4px 24px;
   padding-top: 24px;
-  border-top: 1px solid #2c2c2c;
+  border-top: 1px solid var(--gray-200);
   font-size: 13px;
 }
 

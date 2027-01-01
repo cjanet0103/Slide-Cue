@@ -8,7 +8,6 @@ import pace from "@/components/editor/PaceBadge.module.css";
 import {
   ArrowLeftIcon,
   CalendarIcon,
-  CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   EyeIcon,
@@ -47,6 +46,11 @@ const SLIDES = [
   },
 ];
 const STAGE_SCRIPT = ["말하는 만큼 대본이 따라옵니다.", "이제 *고칠~곳*+을 함께 볼까요?"];
+
+/** The results scene: seconds on each slide, and how fast the words came (the second slide too fast). */
+const TIMES = [18, 12, 24, 31, 20];
+const PACE_CURVE =
+  "M0 68C25 66 30 62 50 61C95 57 105 10 150 10C195 10 205 60 250 62C295 64 305 102 350 102C395 102 405 58 450 55C470 54 480 56 500 56";
 
 /** The kinds of talk a deck can have in the app (연구·학회, 강연·행사 and 기타 left out), each with the first line of such a talk. */
 const USES = [
@@ -222,80 +226,55 @@ export default function Home() {
                 <h2>
                   연습이 끝나면
                   <br />
-                  고칠 문장만 남아요
+                  고칠 곳이 한눈에 보여요
                 </h2>
-                <p className={styles.lead}>말 빠르기와 슬라이드마다 걸린 시간도 함께 보여 줘요.</p>
+                <p className={styles.lead}>말 빠르기, 걸린 시간, 고칠 문장을 함께 보여 줘요.</p>
               </div>
-              <ul className={styles.rows}>
-                <li data-row>
-                  <i data-slot />
-                  <div>
-                    <div className={styles.found}>
-                      <b>대본과 달라요</b>
-                      <small>슬라이드 1</small>
-                      <em className={styles.adopt}>
-                        <span>대본에 반영</span>
-                        <span aria-hidden="true">
-                          <CheckIcon />
-                          반영했어요
-                        </span>
-                      </em>
-                    </div>
-                    <p className={styles.written}>
-                      <small>대본</small>
-                      <span className={styles.swap}>
-                        <span>대본을 다시 봐도 읽던 줄을 못 찾습니다.</span>
-                        <span aria-hidden="true">고개를 들었다 다시 보면 읽던 줄을 못 찾습니다.</span>
-                      </span>
-                    </p>
-                    <p>
-                      <small>한 말</small>
-                      <span>
-                        <mark>고개를 들었다 다시 보면</mark> 읽던 줄을 못 찾습니다.
-                      </span>
-                    </p>
-                  </div>
-                </li>
-                <li data-row>
-                  <i data-slot />
-                  <div>
-                    <div className={styles.found}>
-                      <b>빠뜨렸어요</b>
-                      <small>슬라이드 2</small>
-                      <em>대본에서 빼기</em>
-                    </div>
-                    <p className={styles.written}>
-                      <small>대본</small>
-                      <span>
-                        <del>청중을 보다가도 다음 문장이 바로 보입니다.</del>
-                      </span>
-                    </p>
-                    <p>
-                      <small>한 말</small>
-                      <span className={styles.unsaid}>이 문장은 말하지 않았어요</span>
-                    </p>
-                  </div>
-                </li>
-                <li data-row>
-                  <i data-slot />
-                  <div>
-                    <div className={styles.found}>
-                      <b>말이 꼬였어요</b>
-                      <small>슬라이드 3</small>
-                    </div>
-                    <p className={styles.written}>
-                      <small>대본</small>
-                      <span>빠뜨린 문장과 말이 꼬인 곳을 찾아 줍니다.</span>
-                    </p>
-                    <p>
-                      <small>한 말</small>
-                      <span>
-                        <mark>빠뜨린 문장과 빠뜨린 문장과</mark> 말이 꼬인 곳을 찾아 줍니다.
-                      </span>
-                    </p>
-                  </div>
-                </li>
-              </ul>
+              <div className={styles.report}>
+                <div className={styles.reportTop}>
+                  <b>말 빠르기와 시간</b>
+                  <p aria-hidden="true">
+                    <span>말 빠르기</span>
+                    <span>듣기 편한 빠르기</span>
+                    <span>걸린 시간</span>
+                  </p>
+                </div>
+                <div className={styles.curve} aria-hidden="true">
+                  <svg viewBox="0 0 500 120" preserveAspectRatio="none">
+                    <path data-l="curve" d={PACE_CURVE} vectorEffect="non-scaling-stroke" />
+                  </svg>
+                  <span data-l="fast">조금 빨라요</span>
+                </div>
+                <ol className={styles.bars} aria-label="슬라이드마다 걸린 시간">
+                  {TIMES.map((sec, i) => (
+                    <li key={i} data-bar>
+                      {sec}초
+                      <i style={{ height: sec * 1.4 }} />S{i + 1}
+                    </li>
+                  ))}
+                </ol>
+                <ul className={styles.rows}>
+                  <li data-row>
+                    <i data-slot />
+                    <b>대본과 달라요</b>
+                    <span>
+                      <mark>고개를 들었다 다시 보면</mark> 읽던 줄을 못 찾습니다.
+                    </span>
+                  </li>
+                  <li data-row>
+                    <i data-slot />
+                    <b>빠뜨렸어요</b>
+                    <del>청중을 보다가도 다음 문장이 바로 보입니다.</del>
+                  </li>
+                  <li data-row>
+                    <i data-slot />
+                    <b>말이 꼬였어요</b>
+                    <span>
+                      <mark>빠뜨린 문장과 빠뜨린 문장과</mark> 말이 꼬인 곳을 찾아 줍니다.
+                    </span>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
         </section>
