@@ -154,6 +154,206 @@
   animation: star 5s linear infinite;
 }
 
+/* Two slides, one under the other; the dark line is the sentence that changes over */
+.moving {
+  --row: 52px;
+  position: relative;
+  display: grid;
+  gap: var(--spacing-8);
+  margin: var(--spacing-16) 0;
+}
+
+.slide {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+  height: var(--row);
+  padding: var(--spacing-12);
+  border-radius: var(--radius-sm);
+  background: var(--color-raised);
+  font-size: var(--text-caption);
+  line-height: 10px;
+  color: var(--color-secondary);
+}
+
+.slide i,
+.moved i {
+  height: 6px;
+  border-radius: 3px;
+}
+
+.slide i {
+  width: 50%;
+  margin-left: 32px;
+  margin-top: 2px;
+  background: var(--color-outline);
+}
+
+.slide:nth-child(2) i {
+  margin-top: 20px;
+}
+
+.moved {
+  position: absolute;
+  top: 28px;
+  left: 26px;
+  right: var(--spacing-24);
+  display: flex;
+  align-items: center;
+  height: 14px;
+  animation: moved 4s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+.moved i {
+  flex: 1;
+  margin-left: 10px;
+  background: var(--color-primary);
+}
+
+/* From the end of the first slide to the start of the second */
+@keyframes moved {
+  0%, 18% { transform: none; }
+  42%, 78% { transform: translateY(43px); }
+  100% { transform: none; }
+}
+
+/* A script line in small, edited as in ScriptField */
+.editing {
+  position: relative;
+  margin: var(--spacing-16) 0 var(--spacing-12);
+  padding: 44px var(--spacing-16) var(--spacing-16);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-body-m);
+  line-height: 1.5;
+}
+
+.field {
+  position: relative;
+  display: block;
+  margin: 0 -8px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  transition: background-color 200ms ease;
+}
+
+.field[data-open="true"] {
+  background: var(--color-raised);
+}
+
+.chosen {
+  background: var(--color-marked);
+  box-shadow: 0 0 0 2px var(--color-marked);
+}
+
+.caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.2em;
+  margin: 0 -0.75px;
+  vertical-align: -0.2em;
+  background: var(--color-on-surface);
+}
+
+.tools {
+  left: 40px;
+  top: 6px;
+  width: 104px;
+  height: 34px;
+  animation: rise 180ms ease both;
+}
+
+.tools span {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  transition: background-color 150ms ease;
+}
+
+.tools span[data-on="true"] {
+  background: var(--brand-pill);
+}
+
+.pointer {
+  position: absolute;
+  left: 96px;
+  top: 14px;
+  overflow: visible;
+  opacity: 0;
+  transform: translate(48px, 20px);
+  transition: transform 600ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease;
+}
+
+.pointer[data-here="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+.pointer path {
+  fill: var(--color-on-surface);
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.pointer circle {
+  fill: var(--color-primary);
+  opacity: 0;
+  transform-origin: 4px 3px;
+}
+
+.pointer[data-clicks="true"] circle {
+  animation: click 260ms ease-out 2;
+}
+
+@keyframes click {
+  from { opacity: 0.7; transform: scale(0.3); }
+  to { opacity: 0; transform: scale(1.4); }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+.advising {
+  display: grid;
+  justify-items: start;
+  gap: var(--spacing-12);
+  margin: var(--spacing-16) 0;
+  padding: var(--spacing-16);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-body-m);
+  line-height: 1.5;
+}
+
+/* First the light over the sentence, then what is said about it */
+.noted {
+  padding: 3px 0;
+  background: linear-gradient(var(--color-marked), var(--color-marked)) no-repeat 0 0 / 100% 100%;
+  animation: noted 5s ease-in-out infinite;
+}
+
+.advice {
+  color: var(--color-secondary);
+  font-size: var(--text-body-s);
+  animation: advice 5s ease infinite;
+}
+
+@keyframes noted {
+  0%, 12% { background-size: 0 100%; }
+  42%, 100% { background-size: 100% 100%; }
+}
+
+@keyframes advice {
+  0%, 44% { opacity: 0; transform: translateY(4px); }
+  54%, 96% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+
 @keyframes said {
   0%, 8% { clip-path: inset(0 100% 0 0); }
   80%, 100% { clip-path: inset(0 0 0 0); }
@@ -177,7 +377,10 @@
 
   .said,
   .line,
-  .star {
+  .star,
+  .moved,
+  .noted,
+  .advice {
     animation: none;
   }
 }

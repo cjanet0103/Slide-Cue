@@ -233,7 +233,7 @@ export const ScriptCard = forwardRef<HTMLLIElement, Props>(function ScriptCard(
         ) : (
           // Double-click is caught here: while paused, the first click can swap what is inside
           // (another slide's script becomes the followed one).
-          <div className={covered ? tracked.covered : undefined} onDoubleClick={startScript} title={editHint}>
+          <div data-script-text className={covered ? tracked.covered : undefined} onDoubleClick={startScript} title={editHint}>
             {trackedIndex !== null ? (
               <TrackedScript
                 text={text}

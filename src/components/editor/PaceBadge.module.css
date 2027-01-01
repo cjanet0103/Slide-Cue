@@ -1,0 +1,56 @@
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  margin: 0;
+  padding: 0 14px 0 11px;
+  border-radius: var(--rounded-full);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--color-outline);
+  color: var(--ink);
+  font-size: var(--text-body-s);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: color 0.25s ease;
+}
+
+.badge svg {
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke 0.25s ease;
+}
+
+.badge line {
+  transition: stroke-dasharray 0.32s ease-in-out;
+}
+
+.fast {
+  color: var(--color-error-line);
+}
+
+.fast svg {
+  stroke: var(--color-error-line);
+}
+
+.slow svg {
+  stroke: var(--ink);
+}
+
+.still {
+  color: var(--ink-muted);
+}
+
+.still svg {
+  stroke: var(--ink-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge line {
+    transition: none;
+  }
+}

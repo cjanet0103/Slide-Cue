@@ -825,13 +825,6 @@
   color: var(--color-secondary);
 }
 
-/* Following stopped on its own */
-.trackStopped {
-  font-size: var(--text-caption);
-  color: var(--ink-muted);
-  white-space: nowrap;
-}
-
 /* Room under the last slide so the round button never covers it */
 .scriptScrollFabRoom {
   padding-bottom: 116px;
@@ -977,7 +970,7 @@
   --lines: calc(3 * (1.65 * var(--text-script)));
   --closed: calc(var(--lines) + 2 * var(--grip));
   --strip: min(var(--closed) + var(--raise, 0px), 100vh - 310px);
-  --beside: 232px; /* the time on the left, the buttons on the right: equal, so the script is in the middle */
+  --beside: 264px; /* the time on the left, the buttons on the right: equal, so the script is in the middle */
   --wide: calc(100vw - 2 * var(--edge));
   /* As wide as a 16:9 slide gets in the height left (drawn in steps of 10px), with room for the arrows beside it */
   --slide: min(
@@ -1203,15 +1196,6 @@
   order: 3;
 }
 
-.full .trackStopped {
-  order: 4;
-  flex-basis: 100%;
-}
-
-.full .trackStopped:empty {
-  display: none;
-}
-
 .full .topActions {
   order: 5;
   flex-basis: 100%;
@@ -1284,6 +1268,22 @@
   bottom: calc((var(--closed) - var(--round-button)) / 2);
 }
 
+/* On the sheet the pace needs no pill of its own; longer words take two short lines, clear of the script */
+.full [data-pace] {
+  height: auto;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.full [data-pace] span {
+  width: min-content;
+  font-size: var(--text-caption);
+  line-height: 1.4;
+  white-space: normal;
+  word-break: keep-all;
+}
+
 /* iPad and narrow windows: the time and the buttons above the script, which gets the whole width */
 @media (max-width: 1100px) {
   .full {
@@ -1305,7 +1305,7 @@
   .full .topbar {
     align-self: start;
     height: var(--head);
-    margin-right: 220px;
+    margin-right: 280px;
     padding-top: var(--spacing-16);
   }
 

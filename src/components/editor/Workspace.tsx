@@ -15,7 +15,8 @@ import { useRehearsal } from "@/hooks/useRehearsal";
 import { useAudienceLink } from "@/hooks/useAudienceLink";
 import { useScriptTracking } from "@/hooks/useScriptTracking";
 import { detectLang } from "@/lib/matching";
-import { useHowToSeen, writeHowToSeen, useSheet, writeSheet, useFullTheme } from "@/lib/prefs";
+import { FEEDBACK_READY } from "@/lib/feedback";
+import { useHowToSeen, writeHowToSeen, useHowToDraftSeen, writeHowToDraftSeen, useSheet, writeSheet, useFullTheme } from "@/lib/prefs";
 import { usePdfDocument } from "@/hooks/usePdfDocument";
 import { useSlideTitles } from "@/hooks/useSlideTitles";
 import { LoadingStar } from "@/components/brand/LoadingStar";
@@ -40,13 +41,14 @@ import {
   StopIcon,
 } from "@/components/ui/Icons";
 import { SlideViewer } from "./SlideViewer";
+import { PaceBadge } from "./PaceBadge";
 import { ScriptSheet } from "./ScriptSheet";
 import { ScriptCard } from "./ScriptCard";
 import { WholeScriptPanel } from "./WholeScriptPanel";
 import { PaneDivider } from "./PaneDivider";
 import { StartRehearsalButton, type StartOptions } from "./StartRehearsalButton";
 import { RunsPanel } from "./RunsPanel";
-import { HowTo, type HowToStep } from "./HowTo";
+import { DECK_STEPS, DRAFT_STEPS, HowTo, type HowToStep } from "./HowTo";
 import { ProjectInfoDialog } from "./ProjectInfoDialog";
 import { TimeSettingsDialog } from "./TimeSettingsDialog";
 import styles from "./Workspace.module.css";
@@ -131,6 +133,9 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   /** 사용 방법: null = not asked for or closed here, so it opens by itself if never seen. */
   const [howTo, setHowTo] = useState<boolean | null>(null);
   const howToSeen = useHowToSeen();
+  const howToDraftSeen = useHowToDraftSeen();
+  /** The step it is at; null = its first. */
+  const [howToAt, setHowToAt] = useState<HowToStep | null>(null);
   const scriptCol = useRef<HTMLElement>(null);
   // Text in the paste box; null = untouched here, so the one kept on this device counts.
   const [typedScript, setTypedScript] = useState<string | null>(null);
@@ -450,21 +455,36 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
         ]
       : [];
 
-  // It points at the mic, the script and the 연습 기록 tab, so there has to be a confirmed script.
-  const showHowTo = settled && !rehearsing && editing === null && !editingInfo && !editingTime && (howTo ?? (!howToSeen && !!doc && mode === "slides"));
+  // On the divided draft it shows what is only there, the arrows and the AI button: by itself the first
+  // time a script was divided, never while someone writes slide by slide.
+  const draftHowTo = pasteView && !!project.scriptDraft?.slides.some((s) => s.trim());
+  const howToSteps = (draftHowTo ? DRAFT_STEPS : DECK_STEPS).filter((s) => s !== "ai" || (FEEDBACK_READY && !(draftHowTo && project.feedback)));
+  const showHowTo =
+    (settled || draftHowTo) &&
+    !rehearsing &&
+    editing === null &&
+    !editingInfo &&
+    !editingTime &&
+    (howTo ?? (!!doc && titlesReady && mode === "slides" && (draftHowTo ? !howToDraftSeen && !project.scriptDraft?.byHand : !howToSeen)));
   const howToStep = (step: HowToStep) => {
     setHowTo(true);
+    setHowToAt(step);
     if (scriptsClosed) toggleScripts();
     setMode(step === "runs" ? "runs" : "slides");
   };
   const closeHowTo = () => {
-    writeHowToSeen();
+    if (draftHowTo) writeHowToDraftSeen();
+    else writeHowToSeen();
     setHowTo(false);
+    setHowToAt(null);
     setMode("slides");
   };
   const findForHowTo = (step: HowToStep) => {
     if (step === "mic") return endingRef.current?.querySelector('[aria-label="연습 시작"]');
     if (step === "script") return cardRefs.current[current];
+    if (step === "edit") return cardRefs.current[current]?.querySelector("[data-script-text]");
+    if (step === "move") return scriptScroll.current?.querySelector("[data-arrows]")?.closest("li") ?? scriptCol.current;
+    if (step === "ai") return barSlot?.querySelector('[aria-label="AI 피드백 받기"]') ?? barSlot ?? scriptCol.current;
     return runCount > 0 ? scriptCol.current : scriptCol.current?.querySelector('[role="tablist"]');
   };
 
@@ -557,11 +577,6 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                 <FullscreenIcon width={18} height={18} />
               </button>
             )}
-            {/* Following is seen in the script itself; only say so when it stopped. */}
-            <span className={styles.trackStopped} role="status">
-              {tracking.status === "manual" &&
-                (tracking.manualReason === "denied" ? "마이크 권한이 꺼져 있어요" : "음성 인식이 멈췄어요")}
-            </span>
           </div>
         ) : (
           <div className={styles.infoGroup}>
@@ -597,11 +612,11 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
             </button>
           </div>
         )}
-        {settled && !rehearsing && (
+        {(settled || draftHowTo) && !rehearsing && (
           <button
             type="button"
             className={`${styles.infoBtn} ${styles.howToBtn}`}
-            onClick={() => howToStep("mic")}
+            onClick={() => howToStep(howToSteps[0])}
             aria-haspopup="dialog"
           >
             <span className={styles.infoItem}>
@@ -737,12 +752,14 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                   scrollRef={scriptScroll}
                   cardRefs={cardRefs}
                   barSlot={barSlot}
+                  showArrows={showHowTo && (howToAt ?? "move") === "move"}
                   pasted={pasted}
                   onPastedChange={setTypedScript}
                   onConfirm={(confirmed) => {
                     // Back to the slides, each page now holding its part.
                     applyScript({ slides: confirmed.slides, marks: confirmed.marks });
                     setTypedScript(null);
+                    setHowTo(null); // the steps for the confirmed script, if never seen
                   }}
                 />
               ) : (
@@ -831,6 +848,21 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                     </div>
                   </div>
                 )}
+                {tracking.status !== "off" && (
+                  <PaceBadge
+                    key={String(rehearsal.paused)} // going on is a new start: heard, not still silent
+                    heard={tracking.heard}
+                    pace={tracking.pace}
+                    paused={rehearsal.paused}
+                    stopped={
+                      tracking.status === "manual"
+                        ? tracking.manualReason === "denied"
+                          ? "마이크가 꺼져\u00a0있어요"
+                          : "음성\u00a0인식이 멈췄어요"
+                        : null
+                    }
+                  />
+                )}
                 {rehearsal.paused && (
                   <button
                     type="button"
@@ -893,7 +925,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
         )}
       </div>
 
-      {showHowTo && <HowTo find={findForHowTo} onStep={howToStep} onClose={closeHowTo} />}
+      {showHowTo && <HowTo steps={howToSteps} find={findForHowTo} onStep={howToStep} onClose={closeHowTo} />}
 
       {editingTime && (
         <TimeSettingsDialog

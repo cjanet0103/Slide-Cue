@@ -149,12 +149,15 @@
   color: var(--color-inverse);
 }
 
+/* Right beside the month they turn */
 .steps {
   display: flex;
+  margin-left: calc(-1 * var(--spacing-8));
   align-items: center;
 }
 
 .steps button {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;

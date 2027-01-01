@@ -13,6 +13,7 @@ const LANG_KEY = "slidecue.lang";
 const VIEW_KEY = "slidecue.libraryView";
 const AI_KEY = "slidecue.aiAgreed";
 const HOWTO_KEY = "slidecue.howToSeen";
+const HOWTO_DRAFT_KEY = "slidecue.howToDraftSeen";
 const SHEET_KEY = "slidecue.scriptSheet";
 
 export type SwitchPref = keyof typeof KEYS;
@@ -73,6 +74,9 @@ export const useSheet = () => useSyncExternalStore(subscribe, readSheet, () => 0
 /** 사용 방법 comes up by itself once in this browser. */
 export const writeHowToSeen = () => write(HOWTO_KEY, "1");
 export const useHowToSeen = () => useSyncExternalStore(subscribe, () => read(HOWTO_KEY) === "1", () => true);
+/** The same on the divided draft, which has steps of its own. */
+export const writeHowToDraftSeen = () => write(HOWTO_DRAFT_KEY, "1");
+export const useHowToDraftSeen = () => useSyncExternalStore(subscribe, () => read(HOWTO_DRAFT_KEY) === "1", () => true);
 
 export function readView(): LibraryView {
   const stored = read(VIEW_KEY);

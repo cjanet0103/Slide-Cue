@@ -4,21 +4,31 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { unsupportedReason } from "@/lib/speech";
 import { SYMBOL_PATH } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/Button";
-import { CloseIcon } from "@/components/ui/Icons";
+import { ArrowDownIcon, ArrowUpIcon, CloseIcon } from "@/components/ui/Icons";
+import { STYLE_BUTTONS } from "./StyleToolbar";
+import toolbar from "./StyleToolbar.module.css";
 import styles from "./HowTo.module.css";
 
-export type HowToStep = "mic" | "script" | "runs";
-const STEPS: HowToStep[] = ["mic", "script", "runs"];
+export type HowToStep = "mic" | "script" | "edit" | "runs" | "move" | "ai";
+/** With a confirmed script, in the order it is used. */
+export const DECK_STEPS: HowToStep[] = ["edit", "mic", "script", "runs"];
+/** On the divided draft, when the arrows and the AI button are there for the first time (SEEUN, 2027-01-01). */
+export const DRAFT_STEPS: HowToStep[] = ["move", "ai"];
 const TITLES: Record<HowToStep, string> = {
   mic: "마이크를 누르고 말해 보세요",
   script: "말하는 만큼 대본이 따라와요",
+  edit: "두 번 클릭해서 대본을 고쳐요",
   runs: "연습 기록에서 고칠 곳을 확인해요",
+  move: "화살표로 문장을 옮겨요",
+  ai: "AI에게 대본 피드백을 받아요",
 };
+const PAD: Record<HowToStep, number> = { mic: 8, script: 12, edit: 12, runs: 0, move: 12, ai: 6 };
 
 const EDGE = 16; // between the bubble and the window's edge, and between it and what it points at
 type Box = { left: number; top: number; width: number; height: number };
 
 interface Props {
+  steps: HowToStep[];
   /** What a step points at, once it is on the screen. */
   find: (step: HowToStep) => Element | null | undefined;
   /** The screen turns to what the step is about. */
@@ -26,8 +36,8 @@ interface Props {
   onClose: () => void;
 }
 
-/** 사용 방법 (SEEUN, 2026-12-31): three coach marks on the real screen. Shown once by itself, then from the top bar. */
-export function HowTo({ find, onStep, onClose }: Props) {
+/** 사용 방법 (SEEUN, 2026-12-31): coach marks on the real screen. Shown once by themselves, then from the top bar. */
+export function HowTo({ steps, find, onStep, onClose }: Props) {
   const [step, setStep] = useState(0);
   const [hole, setHole] = useState<Box | null>(null);
   const [spot, setSpot] = useState<{ left: number; top: number } | null>(null);
@@ -35,8 +45,9 @@ export function HowTo({ find, onStep, onClose }: Props) {
   const bubbleRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-  const name = STEPS[step];
-  const last = step === STEPS.length - 1;
+  const name = steps[step];
+  const last = step === steps.length - 1;
+  const ipad = unsupportedReason(navigator) === "ipad";
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -58,7 +69,7 @@ export function HowTo({ find, onStep, onClose }: Props) {
       const target = findRef.current(name)?.getBoundingClientRect();
       const bubble = bubbleRef.current;
       if (!target?.width || !bubble) return;
-      const pad = { mic: 8, script: 12, runs: 0 }[name];
+      const pad = PAD[name];
       const left = Math.max(4, target.left - pad);
       const top = Math.max(4, target.top - pad);
       const box = {
@@ -86,9 +97,9 @@ export function HowTo({ find, onStep, onClose }: Props) {
   }, [name]);
 
   const go = (to: number) => {
-    if (to >= STEPS.length) return onClose();
+    if (to >= steps.length) return onClose();
     setStep(to);
-    onStep(STEPS[to]);
+    onStep(steps[to]);
   };
 
   return (
@@ -116,17 +127,37 @@ export function HowTo({ find, onStep, onClose }: Props) {
         </button>
         <div aria-live="polite">
           <h2 id={titleId} className={styles.title}>
-            {TITLES[name]}
+            {name === "edit" && ipad ? "두 번 눌러서 대본을 고쳐요" : TITLES[name]}
           </h2>
           {name === "mic" && <p className={styles.text}>대본을 소리 내어 읽으면 전체 시간과 슬라이드마다 걸린 시간을 재요.</p>}
           {name === "script" && (
             <>
               <Following />
               <p className={styles.text}>
-                {unsupportedReason(navigator) === "ipad"
+                {ipad
                   ? "컴퓨터에서 쓸 수 있어요. 아이패드에서는 슬라이드를 직접 넘기며 연습해요."
                   : "지금 읽는 곳을 선과 별이 보여 줘요. 마지막 문장까지 말하면 다음 슬라이드로 넘어가요."}
               </p>
+            </>
+          )}
+          {name === "edit" && (
+            <>
+              <Editing />
+              <p className={styles.text}>고친 내용은 바로 저장돼요. 글자를 선택하면 굵게, 기울임, 밑줄도 넣을 수 있어요.</p>
+            </>
+          )}
+          {name === "move" && (
+            <>
+              <Moving />
+              <p className={styles.text}>
+                {ipad ? "문장을 누르면" : "문장에 마우스를 올리면"} 화살표가 나와요. 잘못 나뉜 문장을 이전이나 다음 슬라이드로 옮길 수 있어요.
+              </p>
+            </>
+          )}
+          {name === "ai" && (
+            <>
+              <Advising />
+              <p className={styles.text}>청중과 심사 기준에 맞춰 고칠 곳을 알려 줘요. 완료를 누르기 전에 받을 수 있어요.</p>
             </>
           )}
           {name === "runs" && (
@@ -138,8 +169,8 @@ export function HowTo({ find, onStep, onClose }: Props) {
           )}
         </div>
         <div className={styles.foot}>
-          <span className={styles.count} aria-label={`${STEPS.length}단계 중 ${step + 1}단계`}>
-            {step + 1} / {STEPS.length}
+          <span className={styles.count} aria-label={`${steps.length}단계 중 ${step + 1}단계`}>
+            {step + 1} / {steps.length}
           </span>
           {step > 0 && (
             <Button variant="soft" onClick={() => go(step - 1)}>
@@ -168,6 +199,88 @@ function Following() {
           <path d={SYMBOL_PATH} fill="currentColor" />
         </svg>
       </span>
+    </div>
+  );
+}
+
+/** A sentence going over to the next slide and back. */
+function Moving() {
+  return (
+    <div className={styles.moving} aria-hidden="true">
+      {[1, 2].map((n) => (
+        <div key={n} className={styles.slide}>
+          <span>{n}</span>
+          <i />
+        </div>
+      ))}
+      <b className={styles.moved}>
+        <ArrowUpIcon width={14} height={14} />
+        <ArrowDownIcon width={14} height={14} />
+        <i />
+      </b>
+    </div>
+  );
+}
+
+/** What is shown, and for how long: two clicks, typing, choosing the word, 굵게. */
+const EDITING = [
+  { ms: 900 },
+  { ms: 700, pointer: true },
+  { ms: 600, pointer: true, clicks: true },
+  { ms: 600, open: true },
+  { ms: 260, open: true, typed: "바" },
+  { ms: 800, open: true, typed: "바로" },
+  { ms: 1000, open: true, typed: "바로", chosen: true },
+  { ms: 1500, open: true, typed: "바로", chosen: true, bold: true },
+  { ms: 1500, typed: "바로", bold: true },
+];
+
+/** A script line being edited, over and over (with reduced motion: the moment 굵게 is pressed). */
+function Editing() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const still = setTimeout(() => setAt(7));
+      return () => clearTimeout(still);
+    }
+    const timer = setTimeout(() => setAt((at + 1) % EDITING.length), EDITING[at].ms);
+    return () => clearTimeout(timer);
+  }, [at]);
+  const { pointer, clicks, open, typed, chosen, bold } = EDITING[at];
+  return (
+    <div className={styles.editing} aria-hidden="true">
+      {chosen && (
+        <span className={`${toolbar.toolbar} ${styles.tools}`}>
+          {STYLE_BUTTONS.map(({ style, Icon }) => (
+            <span key={style} data-on={bold && style === "bold"}>
+              <Icon width={16} height={16} />
+            </span>
+          ))}
+        </span>
+      )}
+      <span className={styles.field} data-open={open}>
+        대본을{" "}
+        {typed && <span className={chosen ? styles.chosen : undefined}>{bold ? <b>{typed}</b> : typed}</span>}
+        {open && !chosen && <span className={styles.caret} />}
+        {typed && " "}
+        고칠 수 있어요.
+        <svg className={styles.pointer} data-here={pointer} data-clicks={clicks} viewBox="0 0 20 20" width={20} height={20}>
+          <circle cx="4" cy="3" r="10" />
+          <path d="M4 3l4.2 12.4 2-5.2 5.2-2z" />
+        </svg>
+      </span>
+    </div>
+  );
+}
+
+/** A sentence the AI noted and what it says about it. */
+function Advising() {
+  return (
+    <div className={styles.advising} aria-hidden="true">
+      <span>
+        <span className={styles.noted}>많은 사람이 이 문제를 겪습니다.</span>
+      </span>
+      <span className={styles.advice}>몇 명인지 숫자로 말해 보세요.</span>
     </div>
   );
 }

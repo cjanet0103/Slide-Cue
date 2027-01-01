@@ -170,12 +170,14 @@ export function CalendarPage({ projects, events, at, onOpenDeck, onNewDeck }: Pr
               <button type="button" onClick={() => go(shiftMonth(month, -1))} aria-label="이전 달">
                 <ChevronLeftIcon width={18} height={18} />
               </button>
-              <button type="button" onClick={() => go(monthOfDay(today))}>
-                오늘
-              </button>
               <button type="button" onClick={() => go(shiftMonth(month, 1))} aria-label="다음 달">
                 <ChevronRightIcon width={18} height={18} />
               </button>
+              {month !== monthOfDay(today) && (
+                <button type="button" onClick={() => go(monthOfDay(today))}>
+                  이번 달로
+                </button>
+              )}
             </div>
             <Button
               variant="soft"

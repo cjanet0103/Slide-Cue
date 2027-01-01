@@ -16,6 +16,8 @@ import {
 } from "@/lib/matching";
 import { startRecognition, type RecognitionHandle, type StopReason } from "@/lib/speech";
 import { cosine, embed, embedOnce, semanticState } from "@/lib/semantic";
+import { hear, NO_PACE, type LivePace, type PaceWord } from "@/lib/livePace";
+import { spokenSize } from "@/lib/pace";
 import { splitScript } from "@/lib/scriptSegments";
 
 export type TrackingStatus = "off" | "listening" | "manual";
@@ -74,6 +76,10 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
   const [tracker, setTracker] = useState<TrackerState | null>(null);
   // Last spoken character of the highlighted phrase (display index; -1 = not started).
   const [charIndex, setCharIndex] = useState(-1);
+  // Goes up with everything recognized: shows that the presenter is heard. And how fast they talk.
+  const [heard, setHeard] = useState(0);
+  const [pace, setPace] = useState<PaceWord | null>(null);
+  const livePace = useRef<LivePace>(NO_PACE);
   const charRef = useRef<{ key: string; at: number }>({ key: "", at: -1 });
 
   const finals = useRef("");
@@ -230,6 +236,9 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
   const onSpeech = (allFinals: string, now: string) => {
     finals.current = allFinals;
     interim.current = now;
+    setHeard((n) => n + 1);
+    livePace.current = hear(livePace.current, clock(), spokenSize(spokenSoFar(allFinals, now), lang.current), lang.current);
+    setPace(livePace.current.word);
     update();
     runSemantic();
   };
@@ -250,6 +259,9 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
     slideRef.current = slide;
     finals.current = "";
     interim.current = "";
+    setHeard(0);
+    setPace(null);
+    livePace.current = NO_PACE;
     visits.current = [{ slide, start: 0 }];
     setManualReason(null);
     commit(createTracker(segmentsOf(slide), language, 0));
@@ -338,7 +350,11 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
   };
 
   /** Rehearsal paused: don't listen until it goes on. */
-  const setPaused = (paused: boolean) => handle.current?.setPaused?.(paused);
+  const setPaused = (paused: boolean) => {
+    handle.current?.setPaused?.(paused);
+    livePace.current = NO_PACE;
+    setPace(null);
+  };
 
   // Stop the microphone if the editor goes away mid-rehearsal.
   useEffect(() => () => handle.current?.stop(), []);
@@ -377,6 +393,8 @@ export function useScriptTracking(slides: string[], onAdvance: (nextSlide: numbe
     segmentIndex: tracker ? tracker.index : null,
     /** Last spoken character in the highlighted phrase (-1 = not started); drives the star marker. */
     charIndex,
+    heard,
+    pace,
     start,
     changeSlide,
     selectSegment,

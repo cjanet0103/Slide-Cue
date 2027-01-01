@@ -65,6 +65,8 @@ export interface DraftReviewProps {
   /** Where the bar goes: the row the tabs will take; null while tabs are there. */
   barSlot: HTMLElement | null;
   onConfirm: (confirmed: ScriptDraft) => void;
+  /** 사용 방법 points at the arrows, so they are shown without a pointer. */
+  showArrows: boolean;
 }
 
 /**
@@ -89,6 +91,7 @@ export function DraftReview({
   cardRefs,
   barSlot,
   onConfirm,
+  showArrows,
 }: DraftReviewProps) {
   const { slides } = value;
   const fields = useRef<(HTMLDivElement | null)[]>([]);
@@ -97,6 +100,7 @@ export function DraftReview({
   /** The sentence the arrows stand beside. */
   const [spot, setSpot] = useState<{ slide: number; sentence: number; top: number } | null>(null);
   /** What an arrow would take along, or what it just moved. */
+  const [example, setExample] = useState<{ slide: number; top: number; height: number } | null>(null);
   const [tint, setTint] = useState<{ slide: number; top: number; height: number } | null>(null);
   const [past, setPast] = useState<ScriptDraft[]>([]);
   const [future, setFuture] = useState<ScriptDraft[]>([]);
@@ -280,6 +284,25 @@ export function DraftReview({
     return () => clearTimeout(timer);
   }, [shown]);
 
+  // For 사용 방법: the first sentence of the second slide, or of whichever has one.
+  useEffect(() => {
+    if (!showArrows) return;
+    const has = (s: string) => !!s.trim();
+    const slide = Math.max(slides.findIndex((s, i) => i > 0 && has(s)), 0);
+    const field = fields.current[slide];
+    if (!field) return;
+    cardRefs.current[slide]?.scrollIntoView({ block: "nearest" });
+    const observer = new ResizeObserver(() => {
+      const rows = sentenceRows(field, readField(field).text)[0];
+      if (rows?.length) setExample({ slide, top: rows[0].top, height: rows[rows.length - 1].bottom - rows[0].top });
+    });
+    observer.observe(field);
+    return () => {
+      observer.disconnect();
+      setExample(null);
+    };
+  }, [showArrows, slides, cardRefs]);
+
   const ask = async () => {
     setAsking(false);
     setReading(true);
@@ -421,7 +444,16 @@ export function DraftReview({
                     <span key={readAt.sentence} className={styles.reading} style={{ top: readAt.top, height: readAt.height, width: readAt.width }} />
                   )}
                   {tint?.slide === i && <span className={styles.tint} style={{ top: tint.top, height: tint.height }} />}
-                  {spot?.slide === i && (
+                  {example?.slide === i && (
+                    <>
+                      <span className={styles.tint} style={{ top: example.top - 5, height: example.height + 10 }} />
+                      <span data-arrows className={`${styles.arrows} ${styles.example}`} style={{ top: example.top }} aria-hidden="true">
+                        <ArrowUpIcon width={20} height={24} strokeWidth={1.5} />
+                        <ArrowDownIcon width={20} height={24} strokeWidth={1.5} />
+                      </span>
+                    </>
+                  )}
+                  {spot?.slide === i && !example && (
                     <span data-arrows className={styles.arrows} style={{ top: spot.top }}>
                       {([-1, 1] as const)
                         .filter((by) => slides[i + by] !== undefined)

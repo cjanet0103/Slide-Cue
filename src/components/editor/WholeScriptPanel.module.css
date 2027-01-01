@@ -283,6 +283,11 @@
   color: var(--color-on-surface);
 }
 
+/* While 사용 방법 points at them */
+.example {
+  color: var(--color-on-surface);
+}
+
 /* Where the sentence would go, in words: arrows alone weren't understood. Under the arrows in
    the margin, on two lines, so it covers neither the title nor the script */
 .to {
