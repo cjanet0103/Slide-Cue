@@ -6,6 +6,7 @@ import { deleteRun, listRuns, saveRunMemo, type Run } from "@/lib/db";
 import { overallPace, stayedSlides } from "@/lib/results";
 import { formatDuration } from "@/lib/timing";
 import { ChevronRightIcon, MoreIcon, NoteIcon, TrashIcon } from "@/components/ui/Icons";
+import { LoadingPercent } from "@/components/brand/LoadingPercent";
 import { PaceChart } from "./PaceChart";
 import { Sentences, useRunResults } from "./RunResults";
 import menu from "@/components/ui/Menu.module.css";
@@ -120,9 +121,10 @@ function Card({ title, children }: { title?: string; children: ReactNode }) {
 function RunCards({ run, titles, onFocusSlide, head }: { run: Run; titles: string[]; onFocusSlide: (index: number) => void; head: ReactNode }) {
   const results = useRunResults(run);
   const stayed = results ? stayedSlides(results.slides) : [];
+  const writing = results?.writing ?? null;
   // Nothing heard on a single slide: its pace would be the whole script over the time, far too
   // fast for someone who stopped halfway, so it is left out.
-  const unknown = results !== null && !results.tracked && stayed.length < 2;
+  const unknown = results !== null && writing === null && !results.tracked && stayed.length < 2;
   const pace = results && !unknown ? overallPace(results.slides) : null;
   const fixes = results?.slides.reduce((n, s) => n + s.findings.length, 0);
 
@@ -145,7 +147,7 @@ function RunCards({ run, titles, onFocusSlide, head }: { run: Run; titles: strin
               <dd>{paceWord(pace)}</dd>
             </div>
           )}
-          {results?.tracked && (
+          {results?.tracked && writing === null && (
             <div>
               <dt>고칠 문장</dt>
               <dd>{fixes}개</dd>
@@ -169,7 +171,14 @@ function RunCards({ run, titles, onFocusSlide, head }: { run: Run; titles: strin
           <p className={styles.unknown}>말소리가 기록되지 않아서 말 빠르기와 고칠 문장을 알 수 없어요.</p>
         </Card>
       )}
-      {results?.tracked && (
+      {writing !== null && (
+        <Card title="고칠 문장">
+          <div className={styles.writing}>
+            <LoadingPercent share={writing} label="말한 내용을 확인하고 있어요" />
+          </div>
+        </Card>
+      )}
+      {results?.tracked && writing === null && (
         <Card title="고칠 문장">
           <Sentences
             slides={results.slides}

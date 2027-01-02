@@ -11,6 +11,7 @@ export interface ResultRun {
   slideMs: number[];
   targetSec?: number;
   transcripts?: { slide: number; text: string }[];
+  exact?: { slide: number; text: string }[];
 }
 
 /** A piece of the sentence shown; `mark`: said on top of the script, or said twice. */
@@ -75,7 +76,7 @@ const OTHER_SHARE = 0.33;
 const wordsOf = (s: string) => s.split(/\s+/).filter((w) => letters(w));
 
 /** 0..1: how alike two words sound, by their consonants and vowels. */
-function soundsLike(a: string, b: string): number {
+export function soundsLike(a: string, b: string): number {
   const x = letters(a).normalize("NFD");
   const y = letters(b).normalize("NFD");
   let row = Array.from({ length: y.length + 1 }, (_, j) => j);
@@ -265,6 +266,17 @@ function slideFindings(script: string, heard: string, around: Around): Finding[]
     from = span.end;
   }
 
+  /** Where the words of sentence `i` end and those of the next paired one begin: at a full stop close by, if recognition wrote one. */
+  const border = (i: number): number => {
+    const from = spans[i]!.end;
+    const next = spans[i + 1]!.start;
+    if (/[.?!]$/.test(words[next - 1])) return next;
+    let best = next;
+    for (let k = Math.max(1, from - 2); k <= next + 2 && k < spans[i + 1]!.end; k++)
+      if (/[.?!]$/.test(words[k - 1]) && (best === next || Math.abs(k - next) <= Math.abs(best - next))) best = k;
+    return best;
+  };
+
   const found: Finding[] = [];
   let i = 0;
   while (i < sentences.length) {
@@ -273,8 +285,8 @@ function slideFindings(script: string, heard: string, around: Around): Finding[]
       const sentence = sentences[i];
       // What was added before the next sentence belongs to this one; so does what was said
       // before the first sentence or after the last, unless it is a neighbouring slide's.
-      let start = span.start;
-      let end = spans[i + 1]?.start ?? span.end;
+      let start = spans[i - 1] ? border(i - 1) : span.start;
+      let end = spans[i + 1] ? border(i) : span.end;
       if (i === 0 && !elsewhere(words.slice(0, start).join(" "), around.before)) start = 0;
       if (i === sentences.length - 1 && !elsewhere(words.slice(end).join(" "), around.after)) end = words.length;
       const said = words.slice(start, end).join(" ");
@@ -317,15 +329,22 @@ function tangle(words: string[], twice: Stumble[], own: number[]): Part[] | null
 }
 
 export function runResults(scripts: string[], run: ResultRun): RunResults {
-  const tracked = (run.transcripts ?? []).some((t) => t.text.trim() !== "");
+  const tracked = [...(run.transcripts ?? []), ...(run.exact ?? [])].some((t) => t.text.trim() !== "");
   const lang = detectLang(scripts.join(" "));
   const slides = scripts.flatMap((script, slide): SlideResult[] => {
     const ms = run.slideMs[slide] ?? 0;
     if (ms <= 0) return [];
-    const heard = tracked ? spokenOnSlide(run.transcripts, slide) : "";
+    const rough = tracked ? spokenOnSlide(run.transcripts, slide) : "";
+    const heard = spokenOnSlide(run.exact, slide) || rough;
     const around = { before: scripts[slide - 1] ?? "", after: scripts[slide + 1] ?? "" };
     const size = ms >= PASSED_BY_MS ? spokenSize(script, lang) : 0;
     const findings = script.trim() && heard ? slideFindings(script, heard, around) : [];
+    // Exact words are tidied up: only the quick recognizer's show a stumble.
+    if (script.trim() && rough && heard !== rough) {
+      const stumbles = slideFindings(script, rough, around).filter((f) => f.kind === "tangled" && !findings.some((g) => g.sentence === f.sentence));
+      findings.push(...stumbles);
+      findings.sort((a, b) => script.indexOf(a.sentence) - script.indexOf(b.sentence));
+    }
     const missed = findings.reduce((n, f) => n + (f.kind === "missed" ? spokenSize(f.sentence, lang) : 0), 0);
     // Not only what was heard: words recognition missed must not make a slide look slow.
     const said = size === 0 || (tracked && !heard) ? 0 : Math.max(size - missed, spokenSize(heard, lang));

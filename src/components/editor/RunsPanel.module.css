@@ -40,6 +40,11 @@
   margin-top: 0;
 }
 
+/* The sentences are still being written down: the star with how much is done */
+.writing {
+  display: flex;
+}
+
 .empty {
   padding: var(--space-xxl) var(--space-lg);
   text-align: center;

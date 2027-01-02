@@ -3,7 +3,7 @@
  * Audio comes in from src/lib/localSpeech.ts and is never stored or sent anywhere.
  * The model files are read from the browser cache that localSpeech.ts filled.
  */
-import { MODEL_CACHE, MODEL_FILES, modelUrl } from "../lib/speechModel";
+import { MODEL_CACHE, MODEL_FILES } from "../lib/speechModel";
 
 interface Stream {
   acceptWaveform(sampleRate: number, samples: Float32Array): void;
@@ -45,8 +45,8 @@ async function load(): Promise<Recognizer> {
   const engine = { wasmBinary, print: () => {}, printErr: () => {} } as unknown as Engine;
   await createEngine(engine);
   const cache = await caches.open(MODEL_CACHE);
-  for (const { name } of MODEL_FILES) {
-    const file = await cache.match(modelUrl(name));
+  for (const { name, url } of MODEL_FILES) {
+    const file = await cache.match(url);
     if (!file) throw new Error("model missing");
     engine.FS.writeFile(`/${name}`, new Uint8Array(await file.arrayBuffer()));
   }

@@ -136,6 +136,8 @@ interface StartOptions {
   onResult: (finals: string, interim: string) => void;
   /** The microphone is allowed and on. May come again after a silence. */
   onReady: () => void;
+  /** What our own recognizer hears (usesLocal), so the microphone is opened only once. Keep a copy: the sound is passed on. */
+  onSound?: (samples: Float32Array<ArrayBuffer>, rate: number) => void;
   /** Recognition can't continue (permission denied or a hard error). */
   onStop: (reason: StopReason) => void;
 }
@@ -144,8 +146,8 @@ interface StartOptions {
 const MAX_RESTARTS_PER_MINUTE = 20;
 
 /** Listens until `stop()` is called. The browser ends a session after silence; we start the next one. */
-export function startRecognition({ lang, onResult, onReady, onStop }: StartOptions): RecognitionHandle | null {
-  if (usesLocal(lang)) return startLocal(onResult, onReady, onStop);
+export function startRecognition({ lang, onResult, onReady, onStop, onSound }: StartOptions): RecognitionHandle | null {
+  if (usesLocal(lang)) return startLocal(onResult, onReady, onStop, onSound);
   const Ctor = getCtor();
   if (!Ctor) return null;
 

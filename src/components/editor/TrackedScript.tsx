@@ -118,25 +118,23 @@ export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSe
   const segments = useMemo(() => splitMarked(text, marks), [text, marks]);
   const [listRef, breaks] = useLineBreaks<HTMLOListElement>(segments);
   const currentRef = useRef<HTMLButtonElement>(null);
+  const centred = useRef(false);
 
-  // When a phrase was said to its end, the star first finishes it, then the emphasis
-  // moves. If the speaker left some of it out, the emphasis moves at once: running
-  // through words nobody said looked like the line was racing to catch up.
+  // On to a later phrase: the star first runs quickly to the end of this one, however much of it is left,
+  // also when some are skipped (the user, 2027-01-02: leaving from the middle looked unfinished). Back at once.
   const [shownIndex, setShownIndex] = useState(current);
   const [prevCurrent, setPrevCurrent] = useState(current);
-  const [prevChar, setPrevChar] = useState(charIndex);
   if (current !== prevCurrent) {
     setPrevCurrent(current);
-    const unsaid = (segments[prevCurrent]?.seg.length ?? 0) - 1 - prevChar;
-    if (current !== shownIndex + 1 || unsaid > WORD_LEFT) setShownIndex(current);
+    if (current < shownIndex) setShownIndex(current);
   }
-  if (charIndex !== prevChar) setPrevChar(charIndex);
   const finishing = shownIndex !== current;
   const shown = shownIndex;
 
   // Keep the slide's title and script together in the middle, level with the slide
   // picture; a script too long to show whole keeps the spoken phrase there instead.
   // The first slides simply start at the top: there is nothing above to scroll to.
+  // In full screen it is always the spoken phrase, from the first one on (the user, 2027-01-02).
   useEffect(() => {
     const el = currentRef.current;
     const box = el?.closest("[data-script-scroll]") as HTMLElement | null;
@@ -147,11 +145,16 @@ export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSe
       // Room above and below the middle that is really visible.
       const room = 2 * (middle - box.getBoundingClientRect().top);
       const card = el.closest("ol")?.closest("li");
-      const whole = card && card.getBoundingClientRect().height <= room ? card : el;
+      const byLine = box.dataset.scriptScroll === "line";
+      const whole = !byLine && card && card.getBoundingClientRect().height <= room ? card : el;
       const r = whole.getBoundingClientRect();
-      box.scrollTo({ top: box.scrollTop + r.top + r.height / 2 - middle, behavior });
+      // A phrase taller than the pane starts with its first line; the next ones come as they are read (SpokenPhrase).
+      const half = Math.min(r.height, pane.height - 2 * TINT) / 2;
+      box.scrollTo({ top: box.scrollTop + r.top + half - middle, behavior });
     };
-    center("smooth");
+    // Full screen shows one slide's script: a new slide's stands there at once, without rolling back through it.
+    center(centred.current || box.dataset.scriptScroll !== "line" ? "smooth" : "instant");
+    centred.current = true;
     // The pane got taller or lower: the phrase stays in its middle. The observer's first call is no change.
     let height = box.clientHeight;
     const resized = new ResizeObserver(() => {
@@ -174,7 +177,11 @@ export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSe
             type="button"
             className={`${styles.phrase} ${i === shown ? styles.now : i < shown ? styles.past : ""}`}
             aria-current={i === shown ? "true" : undefined}
-            onClick={() => onSelect?.(i)}
+            onClick={() => {
+              if (!onSelect) return;
+              setShownIndex(i); // a correction by hand: at once
+              onSelect(i);
+            }}
           >
             {i === shown ? (
               <SpokenPhrase
@@ -182,7 +189,7 @@ export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSe
                 text={seg}
                 marks={own}
                 breaks={breaks[i] ?? NO_BREAKS}
-                target={finishing ? seg.length - 1 : charIndex}
+                target={finishing ? Infinity : charIndex}
                 onFinished={finishing ? () => setShownIndex(current) : undefined}
                 drawn={drawn}
               />
@@ -203,15 +210,13 @@ export function TrackedScript({ text, marks = NO_MARKS, current, charIndex, onSe
  * CATCH_UP_S and changes speed softly (SPEED_EASE_S), so it is still gliding when the
  * next burst comes instead of darting, stopping and darting again. On a real recording's
  * timing 29 stops became 6, for 0.1 s more delay; a slower catch-up lags too much.
- * Finishing a phrase is quicker: the next one is already being said.
+ * Finishing a phrase takes at most about 0.4 s: the next one is already being said (the user: 사삭).
  */
 const CATCH_UP_S = 0.3;
 const SPEED_EASE_S = 0.08;
 const MIN_SPEED = 2; // characters per second
-const FINISH_S = 0.22;
-const FINISH_MIN_SPEED = 8;
-/** A phrase with no more than this unsaid (its last word) is finished before moving on. */
-const WORD_LEFT = 8;
+const FINISH_S = 0.12;
+const FINISH_MIN_SPEED = 30;
 /** Spin: one turn per 2.4 s while moving, easing in and out of motion. */
 const SPIN_DEG_PER_S = 150;
 const SPIN_EASE = 6; // per second; higher = quicker start/stop
@@ -265,8 +270,10 @@ function SpokenPhrase({
     return acc;
   }, []);
   // Goal in characters completed (0 = not started, chars.length = whole phrase).
-  const targetPos = target < 0 ? -1 : chars.findIndex((c) => c.at >= target);
-  const goal = targetPos < 0 ? 0 : targetPos + 1;
+  const targetPos = chars.findIndex((c) => c.at >= target);
+  const goal = target < 0 ? 0 : targetPos < 0 ? chars.length : targetPos + 1;
+  // To the end at once: the next phrase or the next slide is waiting.
+  const hurry = target === Infinity;
 
   const rootRef = useRef<HTMLSpanElement>(null);
   const backRef = useRef<HTMLSpanElement>(null);
@@ -275,9 +282,11 @@ function SpokenPhrase({
   const charRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
   const goalRef = useRef(goal);
+  const hurryRef = useRef(hurry);
   const finishRef = useRef(onFinished);
   useEffect(() => {
     finishRef.current = onFinished;
+    hurryRef.current = hurry;
   });
 
   // Animation state, kept outside React so each frame only touches styles.
@@ -341,6 +350,11 @@ function SpokenPhrase({
       // At the end of a screen line the star stays inside the tint.
       const endX = Math.min(at.left + f * (at.right - at.left), now.right + TINT - STAR - STAR_GAP - 2);
       if (now !== a.row) {
+        const pane = root.closest<HTMLElement>("[data-script-scroll]");
+        if (a.row && pane && root.offsetHeight > pane.clientHeight) {
+          const down = root.getBoundingClientRect().top + (now.top + now.bottom) / 2 - pane.getBoundingClientRect().top;
+          pane.scrollBy({ top: down - pane.clientHeight / 2, behavior: "smooth" });
+        }
         a.row = now;
         const from = r > 0 ? a.rows[r - 1].to : -1;
         charRefs.current.forEach((el, k) => el?.classList.toggle(styles.current, k > from && k <= now.to));
@@ -399,7 +413,7 @@ function SpokenPhrase({
       const gap = goalRef.current - a.pos;
       const moving = gap > 0;
       if (moving) {
-        if (finishRef.current) a.speed = Math.max(FINISH_MIN_SPEED, gap / FINISH_S);
+        if (hurryRef.current) a.speed = Math.max(FINISH_MIN_SPEED, gap / FINISH_S);
         else a.speed += (Math.max(MIN_SPEED, gap / CATCH_UP_S) - a.speed) * Math.min(1, dt / SPEED_EASE_S);
         a.pos = Math.min(goalRef.current, a.pos + a.speed * dt);
         // Land exactly on the goal instead of creeping toward it.
@@ -462,7 +476,7 @@ function SpokenPhrase({
     goalRef.current = goal;
     if (finishing) anim.current.done = false;
     kickRef.current();
-  }, [goal, finishing]);
+  }, [goal, finishing, hurry]);
 
   return (
     <span ref={rootRef} className={styles.spoken}>

@@ -129,6 +129,27 @@ describe("results: sentences to fix (T14)", () => {
   });
 });
 
+describe("results: exact words", () => {
+  const script = "먼저 성과입니다. 목표의 두 배를 넘겼습니다. 광고 효율도 좋았습니다.";
+  const both = (exact: string, quick: string) =>
+    runResults([script], { slideMs: [20_000], transcripts: [{ slide: 0, text: quick }], exact: [{ slide: 0, text: exact }] }).slides[0].findings;
+
+  it("go before the quick recognizer's, which still shows the stumbles", () => {
+    const f = both("먼저 성과입니다. 목표의 두 배를 넘겼습니다. 광고 효율도 좋았습니다.", "먼저 성건데요 목표의 목표의 두 배를 넘겼습니다 광고 효율도 좋았습니다");
+    expect(f.map((x) => [x.kind, x.sentence])).toEqual([["tangled", "목표의 두 배를 넘겼습니다."]]);
+  });
+  it("keep a short first word with its own sentence", () => {
+    const deck = ["먼저 성과를 말씀드리겠습니다. 네, 안녕하세요 여러분 반갑습니다."];
+    const text = "먼저 성과를 말씀드리겠습니다. 네. 안녕하세요 여러분 오늘 이렇게 와 주셔서 정말로 반갑습니다.";
+    expect(runResults(deck, { slideMs: [9000], exact: [{ slide: 0, text }] }).slides[0].findings[0]).toMatchObject({ spoken: text.slice(text.indexOf("네.")) });
+  });
+  it("end a sentence at its full stop: the next one doesn't get its last word", () => {
+    const f = both("먼저 성과입니다. 목표의 두 배를 넘길 수 있었습니다. 그리고 여러분이 도와주신 덕분에 광고 효율도 좋았습니다.", "");
+    expect(f).toHaveLength(1);
+    expect(f[0]).toMatchObject({ kind: "longer", sentence: "광고 효율도 좋았습니다.", spoken: "그리고 여러분이 도와주신 덕분에 광고 효율도 좋았습니다." });
+  });
+});
+
 describe("results: pace", () => {
   const deck = ["가".repeat(100), "나".repeat(100), "다".repeat(200)];
   const paces = (slideMs: number[], over = {}) => runResults(deck, { slideMs, ...over }).slides.map((s) => s.pace);

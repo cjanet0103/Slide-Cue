@@ -25,6 +25,8 @@ export function useRehearsal({ projectId, pageCount, scriptVersionId, targetSec,
   const versionAtStart = useRef(scriptVersionId);
   const targetAtStart = useRef(targetSec);
   const pending = useRef<Run | null>(null);
+  /** Tells whoever called `finish` that the run is stored, also when it took 다시 저장. */
+  const stored = useRef<() => void>(() => {});
 
   const running = timing.status === "running";
   const active = timing.status === "running" || timing.status === "paused";
@@ -62,6 +64,7 @@ export function useRehearsal({ projectId, pageCount, scriptVersionId, targetSec,
     try {
       await saveRun(run);
       pending.current = null;
+      stored.current();
       setSaving(false);
       dispatch({ type: "reset", slideCount: pageCount });
       onSaved(run);
@@ -72,8 +75,8 @@ export function useRehearsal({ projectId, pageCount, scriptVersionId, targetSec,
     }
   };
 
-  /** Ends the rehearsal; saves it if any time was recorded. Returns false if nothing was saved. */
-  const finish = async (extra?: Pick<Run, "transcripts">): Promise<boolean> => {
+  /** Ends the rehearsal; saves it if any time was recorded. Resolves once it is stored (after a failure: once 다시 저장 worked), false if there is nothing to save. */
+  const finish = async ({ id = newId(), transcripts }: Partial<Pick<Run, "id" | "transcripts">> = {}): Promise<boolean> => {
     const at = stamp();
     const ended = applyTiming(timing, { type: "end", at });
     dispatch({ type: "end", at });
@@ -81,8 +84,9 @@ export function useRehearsal({ projectId, pageCount, scriptVersionId, targetSec,
       dispatch({ type: "reset", slideCount: pageCount });
       return false;
     }
-    await persist({
-      id: newId(),
+    const done = new Promise<boolean>((resolve) => (stored.current = () => resolve(true)));
+    void persist({
+      id,
       projectId,
       mode: "rehearsal",
       scriptVersionId: versionAtStart.current,
@@ -92,9 +96,9 @@ export function useRehearsal({ projectId, pageCount, scriptVersionId, targetSec,
       slideMs: ended.slideMs,
       visits: ended.visits,
       targetSec: targetAtStart.current,
-      transcripts: extra?.transcripts?.length ? extra.transcripts : undefined,
+      transcripts: transcripts?.length ? transcripts : undefined,
     });
-    return true;
+    return done;
   };
 
   /** Ends without saving (a talk shown on the audience screen isn't kept as a run). */

@@ -4,17 +4,22 @@
  * Only the model files are downloaded (once); audio never leaves this page and isn't kept.
  */
 import type { RecognitionHandle, StopReason } from "./speech";
-import { MODEL_CACHE, MODEL_FILES, modelUrl } from "./speechModel";
+import { MODEL_CACHE, MODEL_FILES } from "./speechModel";
 
 export function localSupported(): boolean {
   return typeof WebAssembly !== "undefined" && typeof AudioWorkletNode !== "undefined" && typeof caches !== "undefined";
 }
 
-export async function localInstalled(): Promise<boolean> {
-  const cache = await caches.open(MODEL_CACHE);
-  const found = await Promise.all(MODEL_FILES.map((f) => cache.match(modelUrl(f.name))));
-  return found.every(Boolean);
+interface ModelFile {
+  url: string;
+  bytes: number;
 }
+
+export async function downloaded(cacheName: string, files: ModelFile[]): Promise<boolean> {
+  const cache = await caches.open(cacheName);
+  return (await Promise.all(files.map((f) => cache.match(f.url)))).every(Boolean);
+}
+export const localInstalled = () => downloaded(MODEL_CACHE, MODEL_FILES);
 
 let installing: Promise<void> | null = null;
 let report: (pct: number) => void = () => {};
@@ -23,18 +28,17 @@ let report: (pct: number) => void = () => {};
 export function installLocal(onProgress: (pct: number) => void): Promise<void> {
   report = onProgress;
   // The menu may be closed and reopened meanwhile: join the running download, don't start another.
-  installing ??= download().finally(() => {
+  installing ??= download(MODEL_CACHE, MODEL_FILES, (pct) => report(pct)).finally(() => {
     installing = null;
   });
   return installing;
 }
 
-async function download(): Promise<void> {
-  const cache = await caches.open(MODEL_CACHE);
-  const total = MODEL_FILES.reduce((sum, f) => sum + f.bytes, 0);
+export async function download(cacheName: string, files: ModelFile[], onProgress: (pct: number) => void): Promise<void> {
+  const cache = await caches.open(cacheName);
+  const total = files.reduce((sum, f) => sum + f.bytes, 0);
   let done = 0;
-  for (const { name, bytes } of MODEL_FILES) {
-    const url = modelUrl(name);
+  for (const { url, bytes } of files) {
     if (await cache.match(url)) {
       done += bytes;
       continue;
@@ -46,7 +50,7 @@ async function download(): Promise<void> {
       new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
         transform(chunk, out) {
           got += chunk.byteLength;
-          report(Math.floor(((done + got) / total) * 100));
+          onProgress(Math.floor(((done + got) / total) * 100));
           out.enqueue(chunk);
         },
         // A connection cut short must not leave half a file in the cache.
@@ -106,10 +110,33 @@ const TAP = `registerProcessor("tap", class extends AudioWorkletProcessor {
   }
 });`;
 
+/** The browser's clean-up is made for calls: in a test it cut most of the speech before we heard it. */
+export const openMicrophone = () =>
+  navigator.mediaDevices.getUserMedia({
+    audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  });
+
+/** Hands over what the microphone hears, about 0.1 s at a time. */
+export async function hearMicrophone(audio: AudioContext, mic: MediaStream, onSound: (samples: Float32Array<ArrayBuffer>) => void) {
+  const tapUrl = URL.createObjectURL(new Blob([TAP], { type: "text/javascript" }));
+  try {
+    await audio.audioWorklet.addModule(tapUrl);
+  } finally {
+    URL.revokeObjectURL(tapUrl);
+  }
+  if (audio.state === "closed") return;
+  const tap = new AudioWorkletNode(audio, "tap", { numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit" });
+  tap.port.onmessage = (e: MessageEvent<Float32Array<ArrayBuffer>>) => onSound(e.data);
+  audio.createMediaStreamSource(mic).connect(tap);
+  await audio.resume();
+}
+
 export function startLocal(
   onResult: (finals: string, interim: string) => void,
   onReady: () => void,
   onStop: (reason: StopReason) => void,
+  /** Everything heard, for whoever else needs the microphone. */
+  onSound: (samples: Float32Array<ArrayBuffer>, rate: number) => void = () => {},
 ): RecognitionHandle {
   const id = ++session;
   // Made during the click: browsers keep audio paused otherwise.
@@ -134,28 +161,17 @@ export function startLocal(
   getWorker().postMessage({ type: "start", session: id });
 
   const listen = async () => {
-    // The browser's clean-up is made for calls: in a test it cut most of the speech before we heard it.
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-    });
+    const stream = await openMicrophone();
     mic = stream;
     // Stopped while the permission question was open: let go of the microphone.
     if (stopped) return stream.getTracks().forEach((t) => t.stop());
     onReady();
     stream.getTracks().forEach((t) => (t.onended = () => fail("error")));
-    const tapUrl = URL.createObjectURL(new Blob([TAP], { type: "text/javascript" }));
-    try {
-      await audio.audioWorklet.addModule(tapUrl);
-    } finally {
-      URL.revokeObjectURL(tapUrl);
-    }
-    if (stopped) return;
-    const tap = new AudioWorkletNode(audio, "tap", { numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit" });
-    tap.port.onmessage = (e: MessageEvent<Float32Array<ArrayBuffer>>) => {
-      if (!stopped) worker?.postMessage({ type: "audio", session: id, rate: audio.sampleRate, samples: e.data }, [e.data.buffer]);
-    };
-    audio.createMediaStreamSource(stream).connect(tap);
-    await audio.resume();
+    await hearMicrophone(audio, stream, (samples) => {
+      if (stopped) return;
+      onSound(samples, audio.sampleRate);
+      worker?.postMessage({ type: "audio", session: id, rate: audio.sampleRate, samples }, [samples.buffer]);
+    });
   };
   listen().catch((e: unknown) => fail(e instanceof DOMException && e.name === "NotAllowedError" ? "denied" : "error"));
   return { stop };

@@ -985,6 +985,9 @@
   --lines: calc(3 * (1.65 * var(--text-script)));
   --closed: calc(var(--lines) + 2 * var(--grip));
   --strip: min(var(--closed) + var(--raise, 0px), 100vh - 310px);
+  --peek: 22px; /* above and below the script: the lines fading out reach a little into the margin */
+  --pane: calc(var(--strip) - 2 * var(--peek));
+  --fade: 10px; /* as much as a box of three lines leaves free */
   --beside: 264px; /* the time on the left, the buttons on the right: equal, so the script is in the middle */
   --wide: calc(100vw - 2 * var(--edge));
   /* As wide as a 16:9 slide gets in the height left (drawn in steps of 10px), with room for the arrows beside it */
@@ -1023,7 +1026,6 @@
   position: relative;
   grid-column: 1 / -1;
   grid-row: 2;
-  border-radius: 28px 28px 0 0;
   background: var(--sheet);
   box-shadow: var(--shadow-slide);
 }
@@ -1061,8 +1063,7 @@
   position: absolute;
   inset: 0 0 auto;
   z-index: 2;
-  height: var(--grip);
-  border-radius: 28px 28px 0 0;
+  height: var(--peek);
   cursor: ns-resize;
   touch-action: none;
 }
@@ -1228,18 +1229,48 @@
   z-index: 1;
   grid-column: 3;
   grid-row: 2;
-  margin: var(--grip) 0;
+  margin: var(--peek) 0;
   background: transparent;
 }
 
-/* Three whole lines (more when pulled up): the one being said between the one before and the next */
+/* Three lines (more when pulled up): the one being said between the one before and the next */
 .full .scriptScroll {
-  padding: 0 10px 0 44px; /* the star waits on the left */
+  padding: calc(var(--grip) - var(--peek)) 10px 0 44px; /* the star waits on the left */
   scrollbar-width: none;
 }
 
-.full .scriptScrollFabRoom {
-  padding-bottom: calc(var(--strip) / 2); /* so the last line can come to the middle */
+/* Following: the line being said always stands in the middle, the first and the last one too */
+.full .scriptScrollCentered {
+  padding-top: calc(var(--pane) / 2);
+  padding-bottom: calc(var(--pane) / 2);
+  mask-image: linear-gradient(transparent, #000 var(--fade) calc(100% - var(--fade)), transparent);
+}
+
+/* Like a softly turning wheel (the user's pick, 2027-01-02, over flat lines and an iPhone-like drum):
+   the further from the middle, the paler and smaller. Tied to the scrolling, so nothing runs by itself. */
+@keyframes wheel {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  20%,
+  80% {
+    opacity: 0.9;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .full .scriptScrollCentered li li button:not([aria-current]) {
+    transform-origin: 0 50%;
+    animation: wheel linear both;
+    animation-timeline: view();
+  }
 }
 
 .full .section {
@@ -1306,6 +1337,8 @@
     --gap: 16px;
     --inset: 8px;
     --head: 92px; /* with the grip */
+    --pane: calc(var(--strip) - var(--head) - 12px);
+    --fade: 4px;
     --closed: calc(var(--head) + var(--lines) + 24px);
     --block: var(--wide);
     grid-template-columns: var(--edge) minmax(0, 1fr) var(--edge);
@@ -1335,11 +1368,12 @@
   .full .scriptCol {
     grid-column: 2;
     grid-row: 3;
-    margin: 0 0 24px;
+    margin: 0 0 12px;
   }
 
   .full .scriptScroll {
-    padding: 0 var(--inset) 0 36px;
+    padding-right: var(--inset);
+    padding-left: 36px;
   }
 
   .full .fab {

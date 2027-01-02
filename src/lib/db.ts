@@ -148,6 +148,8 @@ export interface Run {
   targetSec?: number;
   /** What was said on each slide visit (on-device recognition), when tracking was on. */
   transcripts?: { slide: number; text: string }[];
+  /** The same in exact words (exactSpeech.ts), which leave out 어 and words said twice: those are in `transcripts`. Not indexed. */
+  exact?: { slide: number; text: string }[];
   /** The presenter's own review note for this run (PRD 개인 회고 메모). Not indexed. */
   memo?: string;
 }

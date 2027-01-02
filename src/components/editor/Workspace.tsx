@@ -5,6 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import {
   contextLabel,
   db,
+  newId,
   saveSlideTitle,
   updateProjectInfo,
   updateProjectTiming,
@@ -338,13 +339,16 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   const finishRehearsal = () => {
     setEnding(null);
     showFull(false, presenting);
-    const transcripts = tracking.stop();
+    const { transcripts, texts, exact } = tracking.stop();
     if (presenting) {
+      exact?.cancel();
       rehearsal.discard();
       audience.close();
       setPresenting(false);
     } else {
-      void rehearsal.finish({ transcripts });
+      const id = newId();
+      const saved = rehearsal.finish({ id, transcripts });
+      exact?.finish(id, saved, texts);
     }
   };
 
@@ -352,7 +356,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
   const [askingMic, setAskingMic] = useState(false);
   const cancelStart = () => {
     setAskingMic(false);
-    tracking.stop();
+    tracking.stop().exact?.cancel();
     if (presenting) audience.close();
     setPresenting(false);
   };
@@ -375,6 +379,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
     tracking.start(fromSlide, {
       lang: options.lang,
       autoAdvance: options.autoAdvance,
+      exact: options.exact && !options.audience,
       // The slide may have been changed while the question was open.
       onSettled: begin,
     });
@@ -770,7 +775,7 @@ export function Workspace({ projectId, initialRunId, onBack }: Props) {
                   className={`${styles.scriptScroll} ${styles.scriptScrollFabRoom} ${
                     tracking.segmentIndex !== null ? styles.scriptScrollCentered : ""
                   }`}
-                  data-script-scroll
+                  data-script-scroll={fullView ? "line" : ""} // "line": the spoken line in the middle, never the whole script
                 >
                   <ol className={styles.scriptList}>
                     {Array.from({ length: pageCount }, (_, i) => (

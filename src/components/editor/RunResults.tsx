@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { adoptSpokenSentence, db, dropSentence, putSentenceBack, type DroppedSentence, type Run } from "@/lib/db";
+import { useExactProgress } from "@/lib/exactSpeech";
 import { runResults, type Finding, type Part, type SlideResult } from "@/lib/results";
 import { splitScript } from "@/lib/scriptSegments";
 import { CheckIcon, CloseIcon, PencilIcon, ScriptIcon, SpeechIcon } from "@/components/ui/Icons";
@@ -25,7 +26,9 @@ export function useRunResults(run: Run) {
   const currentId = project?.currentScriptVersionId;
   const current = useLiveQuery(() => (currentId ? db.scriptVersions.get(currentId) : undefined), [currentId]);
   const results = useMemo(() => used && runResults(used.slides, run), [used, run]);
-  return results && used ? { ...results, scripts: used.slides, current: current?.slides } : null;
+  /** How much of the exact words is written down, 0 to 1; null once they are. */
+  const writing = useExactProgress(run.id);
+  return results && used ? { ...results, scripts: used.slides, current: current?.slides, writing } : null;
 }
 
 interface SentencesProps {

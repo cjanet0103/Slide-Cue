@@ -4,6 +4,7 @@ import { LoadingStar } from "@/components/brand/LoadingStar";
 import { useEffect, useRef, useState } from "react";
 import type { Lang } from "@/lib/matching";
 import { checkOnDevice, installOnDevice, usesLocal, type OnDeviceSupport } from "@/lib/speech";
+import { exactInstalled, exactSupported, installExact } from "@/lib/exactSpeech";
 import { readSwitch, useLangPref, useSwitchPref, writeSwitch } from "@/lib/prefs";
 import { prepareSemantic } from "@/lib/semantic";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -17,6 +18,8 @@ export interface StartOptions {
   lang: Lang;
   /** Move to the next slide when its opening is said (only with tracking). */
   autoAdvance: boolean;
+  /** Also write down exactly what is said, for the results. */
+  exact: boolean;
   /** Show the slides on the projector (only offered when one is connected). Such talks aren't saved. */
   audience: boolean;
   /** The slide nearly fills the screen, the script stands below it. */
@@ -101,6 +104,8 @@ export function StartRehearsalButton({
   const lang = pickedLang ?? (langPref === "auto" ? defaultLang : langPref);
   const [support, setSupport] = useState<Support>("checking");
   const [asking, setAsking] = useState(false);
+  /** The model for exact results (Korean only): there, still to be downloaded, or not for this language or browser. */
+  const [exact, setExact] = useState<"ready" | "missing" | null>(null);
   const [justInstalled, setJustInstalled] = useState(false);
   const [installPct, setInstallPct] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -143,6 +148,12 @@ export function StartRehearsalButton({
 
   const check = (l: Lang) => {
     setSupport("checking");
+    setExact(null);
+    if (l === "ko" && exactSupported())
+      exactInstalled().then(
+        (there) => setExact(there ? "ready" : "missing"),
+        () => {},
+      );
     checkOnDevice(l).then((result) => {
       setSupport(result);
       // Fetch the meaning model ahead of time so it's ready when speaking starts.
@@ -183,7 +194,12 @@ export function StartRehearsalButton({
     setAsking(false);
     setSupport("installing");
     setInstallPct(0);
-    const ok = await installOnDevice(lang, setInstallPct);
+    // Following the script comes first; if only the exact results fail, they are offered again.
+    const needed = support !== "available";
+    const first = !needed ? 0 : usesLocal(lang) ? 75 : 1;
+    const ok = !needed || (await installOnDevice(lang, (pct) => setInstallPct(Math.floor((pct * first) / 100))));
+    if (ok && exact === "missing")
+      await installExact((pct) => setInstallPct(first + Math.floor((pct * (100 - first)) / 100))).catch(() => {});
     setJustInstalled(ok);
     if (ok) check(lang);
     else setSupport("install-failed");
@@ -195,6 +211,7 @@ export function StartRehearsalButton({
       tracking: trackingOn,
       lang,
       autoAdvance: trackingOn && autoAdvancePref,
+      exact: exact === "ready" && lang === "ko",
       audience: audienceOn,
       fullscreen,
     });
@@ -256,7 +273,7 @@ export function StartRehearsalButton({
                 <span className={styles.itemSub} aria-live="polite">
                   {justInstalled && trackingUsable && "설치를 마쳤어요"}
                   {(support === "checking" || support === "installing") && <LoadingStar size={14} className={styles.waitStar} />}
-                  {SUPPORT_TEXT[support]}
+                  {SUPPORT_TEXT[support] || (exact === "missing" && "언어팩을 추가하면 연습 결과가 더 정확해져요")}
                   {support === "installing" && installPct > 0 && ` ${installPct}%`}
                 </span>
                 {support === "other-browser" && <CopyAddressButton className={styles.copy} />}
@@ -274,9 +291,9 @@ export function StartRehearsalButton({
               </button>
             </div>
 
-            {(support === "needs-install" || support === "install-failed") && (
+            {(support === "needs-install" || support === "install-failed" || (trackingUsable && exact === "missing")) && (
               <button type="button" className={styles.install} onClick={() => setAsking(true)}>
-                {support === "install-failed" ? "언어팩 다시 설치하기" : "언어팩 설치하기"}
+                {support === "install-failed" ? "언어팩 다시 설치하기" : trackingUsable ? "언어팩 추가하기" : "언어팩 설치하기"}
               </button>
             )}
 
@@ -358,17 +375,17 @@ export function StartRehearsalButton({
 
       {asking && (
         <ConfirmDialog
-          title="언어팩을 설치하시겠어요?"
+          title={trackingUsable ? "언어팩을 추가하시겠어요?" : "언어팩을 설치하시겠어요?"}
           confirmLabel="동의하고 설치하기"
           onConfirm={install}
           onCancel={() => setAsking(false)}
         >
-          {/* Sizes: Chrome's Korean pack + recognizer measured at ~90 MB, our model ~130 MB, the meaning model ~120 MB */}
+          {/* Sizes: Chrome's Korean pack + recognizer measured at ~90 MB, our model ~130 MB, the meaning model ~120 MB, exact results 40 MB */}
           <dl className={styles.facts}>
             <dt>용도</dt>
-            <dd>발표 음성을 인식해 대본의 현재 위치를 표시</dd>
+            <dd>{trackingUsable ? "말한 내용을 더 정확하게 받아 적어 연습 결과에 표시" : "발표 음성을 인식해 대본의 현재 위치와 연습 결과를 표시"}</dd>
             <dt>용량</dt>
-            <dd>약 {usesLocal(lang) ? 250 : 200}MB, 처음 한 번만 설치</dd>
+            <dd>약 {trackingUsable ? 40 : (usesLocal(lang) ? 250 : 200) + (exact === "missing" ? 40 : 0)}MB, 처음 한 번만 설치</dd>
             <dt>개인정보</dt>
             <dd>음성은 기기에서만 처리, 외부 전송 없음</dd>
           </dl>

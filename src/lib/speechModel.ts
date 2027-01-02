@@ -11,6 +11,12 @@ export const MODEL_FILES = [
   { name: "decoder-epoch-99-avg-1.int8.onnx", bytes: 2_844_692 },
   { name: "joiner-epoch-99-avg-1.int8.onnx", bytes: 2_581_421 },
   { name: "tokens.txt", bytes: 60_246 },
-];
+].map((f) => ({ ...f, url: BASE + f.name }));
 
-export const modelUrl = (name: string) => BASE + name;
+/** The exact Korean model for 연습 결과 (tinyasr, Apache-2.0) and the finder of speech it needs. Order matters (exact.worker.ts). */
+export const EXACT_CACHE = "slidecue-exact-ko-688bb32";
+const EXACT_BASE = "https://huggingface.co/TelegramMessenger/TinyASR/resolve/688bb321efd4609a4ff1378647faba0a6ce4e48e/models/";
+export const EXACT_FILES = [
+  { url: `${EXACT_BASE}ko.tzf.gz`, bytes: 37_771_646 },
+  { url: `${EXACT_BASE}silero_vad.onnx.gz`, bytes: 1_936_861 },
+];
